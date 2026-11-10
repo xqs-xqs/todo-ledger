@@ -4,22 +4,13 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { copy } from "@/copy";
 import type { DateString } from "@/domain/dates";
-import { delayLevel, taskDelayDays } from "@/domain/delay";
 import { completeTask, uncompleteTask } from "@/domain/schedule";
 import type { Item, Settings } from "@/domain/types";
 import { useSubmit } from "@/hooks/useSubmit";
-import { formatTaskMeta } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 import { TaskActions } from "./TaskActions";
-
-// 类名要写完整，Tailwind 靠扫描源码里的字面量生成样式
-const delayTextClasses = [
-  "text-muted-foreground",
-  "text-delay-1",
-  "text-delay-2",
-  "text-delay-3",
-] as const;
+import { TaskMeta } from "./TaskMeta";
 
 interface Props {
   item: Item;
@@ -30,14 +21,12 @@ interface Props {
 
 /**
  * 一条任务：勾选完成 / 取消完成，标题，“原定 · 已拖 · 改期”一行按拖延天数变色。
- * 没完成的右边有“更多操作”：挪日期、放弃。
+ * 没完成的右边有“更多操作”：挪日期、拆分、放弃。
  */
 export function TaskCard({ item, today, settings, items }: Props) {
   const { run, busy } = useSubmit();
   const [actionsOpen, setActionsOpen] = useState(false);
   const done = item.state === "done";
-  const delay = taskDelayDays(item, today);
-  const level = done ? 0 : delayLevel(delay, settings.delay_levels);
 
   async function toggle() {
     const ctx = { now: new Date(), settings, items };
@@ -73,9 +62,7 @@ export function TaskCard({ item, today, settings, items }: Props) {
         >
           {item.title}
         </p>
-        <p className={cn("text-sm", delayTextClasses[level])}>
-          {formatTaskMeta(item, delay, today)}
-        </p>
+        <TaskMeta item={item} today={today} settings={settings} />
       </div>
       {!done && (
         <Button

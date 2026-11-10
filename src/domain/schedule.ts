@@ -1,10 +1,12 @@
-// 日程动作：新建、排期、挪日期（调整计划 / 改期）、完成、取消完成、放弃，以及每日上限。
+// 日程动作：新建、排期、挪日期（调整计划 / 改期）、完成、取消完成、放弃、顺延、拆分，以及每日上限。
 // 每个动作返回一组一起提交的写入（条目 + 操作记录），或者拒绝原因。
 
-import { isValidDate, logicalDate, type DateString } from "./dates";
+import { addDays, isValidDate, logicalDate, type DateString } from "./dates";
+import { taskDelayDays } from "./delay";
 import type {
   ActionContext,
   ActionResult,
+  DeferContext,
   EventAction,
   Item,
   ItemUpdate,
@@ -14,6 +16,12 @@ import type {
 } from "./types";
 
 type Countable = Pick<Item, "state" | "planned_date">;
+
+/**
+ * 一次最多拆成几条。这不是习惯上的阈值，是提交的技术上限：一次拆分要
+ * 1 个新标签 + 1 个改动 + N 个子任务 + (1 + N) 条操作记录，batch 最多 50 个请求。
+ */
+export const MAX_SPLIT_PARTS = 10;
 
 /** 某天占了几个名额：计划日期正好是那天、还没处理的任务。 */
 export function countOnDay(items: readonly Countable[], date: DateString) {
@@ -125,13 +133,18 @@ export function moveTask(
   );
 }
 
-/** 完成一条日程任务，记下完成那天。不要标签。 */
+/**
+ * 完成一条日程任务，记下完成那天。不要标签。
+ * 过期没处理的（只会出现在补做里）是“其实做了，补勾”，完成日期记在计划那天，
+ * 拖延天数也定格在那天；其余的记今天。操作记录的所属日期都是今天。
+ */
 export function completeTask(item: Item, ctx: ActionContext): ActionResult {
   if (item.state !== "scheduled") return reject("wrong_state");
   const today = todayOf(ctx);
+  const doneDate = item.planned_date < today ? item.planned_date : today;
   return updated(
     item,
-    { state: "done", done_date: today },
+    { state: "done", done_date: doneDate },
     newEvent(item.id, "complete", ctx, today),
   );
 }
@@ -164,6 +177,151 @@ export function abandonTask(
       tag: input.tag,
     }),
   );
+}
+
+/** 顺延挪到哪天：过期没处理的（补做时）挪到今天，今天的挪到明天。 */
+export function deferTarget(
+  item: Pick<Item, "planned_date">,
+  today: DateString,
+): DateString {
+  return item.planned_date < today ? today : addDays(today, 1);
+}
+
+/**
+ * 这条现在能不能顺延，不能的话为什么。界面用它把“顺延”置灰并写出原因。
+ * 阈值依据是拖延天数时看从原定日期算到今天的拖延天数，是连续顺延次数时看 defer_streak；
+ * 达到阈值就不能再顺延。目标那天满了也不行。
+ */
+export function deferBlocker(
+  item: Item,
+  ctx: DeferContext,
+): RejectReason | null {
+  if (item.state !== "scheduled") return "wrong_state";
+  const today = todayOf(ctx);
+  if (item.planned_date > today) return "not_due";
+  const { defer_basis, defer_threshold, daily_limit } = ctx.settings;
+  const used =
+    defer_basis === "delay_days"
+      ? taskDelayDays(item, today)
+      : item.defer_streak;
+  if (used >= defer_threshold) return "defer_limit";
+  if (isDayFull(ctx.items, deferTarget(item, today), daily_limit)) {
+    return "day_full";
+  }
+  return null;
+}
+
+/**
+ * 顺延：挪到明天（补做时挪到今天），要标签。
+ * 原定日期和改期次数不动，拖延天数照算；连续顺延次数 +1。
+ */
+export function deferTask(
+  item: Item,
+  input: { tag?: string },
+  ctx: DeferContext,
+): ActionResult {
+  const blocker = deferBlocker(item, ctx);
+  if (blocker) return reject(blocker);
+  if (!input.tag) return reject("tag_required");
+  const today = todayOf(ctx);
+  const target = deferTarget(item, today);
+  return updated(
+    item,
+    { planned_date: target, defer_streak: item.defer_streak + 1 },
+    newEvent(item.id, "defer", ctx, today, {
+      from_date: item.planned_date,
+      to_date: target,
+      tag: input.tag,
+    }),
+  );
+}
+
+/** 拆分表单里的一行。id 由调用方先生成，重试时沿用。 */
+export interface SplitPart {
+  id: string;
+  title: string;
+  date: DateString;
+}
+
+/** 标题空着的行不算（表单默认给两行，只写一条时不用先删掉另一行）。 */
+function filledParts(parts: readonly SplitPart[]): SplitPart[] {
+  return parts.filter((part) => part.title.trim() !== "");
+}
+
+/**
+ * 每条子任务排进去后那天一共几条，用来和每日上限比。原任务会关闭，不算它自己的名额；
+ * 同一天的子任务按顺序累加。标题空着的行不算，对应位置是 null。
+ */
+export function splitDayLoads(
+  item: Pick<Item, "id">,
+  parts: readonly SplitPart[],
+  items: ActionContext["items"],
+): (number | null)[] {
+  const others = items.filter((other) => other.id !== item.id);
+  const added = new Map<DateString, number>();
+  return parts.map((part) => {
+    if (part.title.trim() === "") return null;
+    const count = (added.get(part.date) ?? 0) + 1;
+    added.set(part.date, count);
+    return countOnDay(others, part.date) + count;
+  });
+}
+
+/**
+ * 拆分：建几条子任务，各自选日期；原任务关闭为“已拆分”。要标签。
+ * 子任务继承所属池子、改期次数和连续顺延次数，parent 指向原任务。
+ * 原定日期：原任务已经到期的，子任务继承它，拖延天数照算；还没到期的，
+ * 和调整计划一样，子任务的原定日期就是自己的日期。
+ * 操作记录：原任务一条拆分（带标签），每条子任务一条新建。
+ */
+export function splitTask(
+  item: Item,
+  input: { parts: readonly SplitPart[]; tag?: string },
+  ctx: ActionContext,
+): ActionResult {
+  if (item.state !== "scheduled") return reject("wrong_state");
+  const parts = filledParts(input.parts);
+  if (parts.length === 0) return reject("no_parts");
+  if (parts.length > MAX_SPLIT_PARTS) return reject("too_many_parts");
+  const today = todayOf(ctx);
+  const loads = splitDayLoads(item, parts, ctx.items);
+  for (const [index, part] of parts.entries()) {
+    if (!isValidDate(part.date)) return reject("invalid_date");
+    if (part.date < today) return reject("past_date");
+    if ((loads[index] ?? 0) > ctx.settings.daily_limit) {
+      return reject("day_full");
+    }
+  }
+  if (!input.tag) return reject("tag_required");
+
+  const beforeDue = moveKind(item, today) === "adjust";
+  const creates = parts.map((part): NewItem => ({
+    id: part.id,
+    pool: item.pool,
+    state: "scheduled",
+    title: part.title.trim(),
+    planned_date: part.date,
+    original_date: beforeDue ? part.date : item.original_date,
+    reschedule_count: item.reschedule_count,
+    defer_streak: item.defer_streak,
+    parent: item.id,
+  }));
+  return {
+    ok: true,
+    creates,
+    updates: [
+      { id: item.id, version: item.version, changes: { state: "split" } },
+    ],
+    events: [
+      newEvent(item.id, "split", ctx, today, {
+        from_date: item.planned_date,
+        tag: input.tag,
+      }),
+      ...parts.map((part) =>
+        newEvent(part.id, "create", ctx, today, { to_date: part.date }),
+      ),
+    ],
+  };
 }
 
 function todayOf(ctx: ActionContext): DateString {

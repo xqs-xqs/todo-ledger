@@ -1,7 +1,13 @@
 // 把 domain 动作的结果拼成一个 batch 提交：条目和操作记录要么都成功，要么都不成功。
 import type PocketBase from "pocketbase";
 
-import type { ItemUpdate, NewEvent, NewItem, NewTag } from "../domain/types";
+import type {
+  Item,
+  ItemUpdate,
+  NewEvent,
+  NewItem,
+  NewTag,
+} from "../domain/types";
 
 /** 一个动作要一起提交的写入：domain 动作成功时返回的三组，加上当场新建的标签。 */
 export interface Writes {
@@ -18,7 +24,8 @@ export type BatchStep =
   | { collection: "items"; method: "update"; id: string; body: Body };
 
 /**
- * batch 里的请求顺序：先建标签，再建条目、改条目，最后写操作记录（记录要指向已经存在的条目和标签）。
+ * batch 里的请求顺序：先建标签，再改条目、建条目，最后写操作记录（记录要指向已经存在的条目和标签）。
+ * 改条目在建条目前面：拆分时原任务先关闭、让出名额，钩子数子任务那天的名额时才不会把它算进去。
  * 更新的请求体是改动加上读到的 version，服务器拿它做乐观锁。
  */
 export function batchSteps(writes: Writes): BatchStep[] {
@@ -28,16 +35,16 @@ export function batchSteps(writes: Writes): BatchStep[] {
       method: "create",
       body: { ...tag },
     })),
-    ...writes.creates.map((item): BatchStep => ({
-      collection: "items",
-      method: "create",
-      body: { ...item },
-    })),
     ...writes.updates.map((update): BatchStep => ({
       collection: "items",
       method: "update",
       id: update.id,
       body: { ...update.changes, version: update.version },
+    })),
+    ...writes.creates.map((item): BatchStep => ({
+      collection: "items",
+      method: "create",
+      body: { ...item },
     })),
     ...writes.events.map((event): BatchStep => ({
       collection: "events",
@@ -59,4 +66,12 @@ export async function submitWrites(
     else target.update(step.id, step.body);
   }
   await batch.send();
+}
+
+/**
+ * 提交成功后这条在服务器上的样子：改动生效，版本号由钩子 +1。
+ * 紧接着撤销时用它，不用再读一次（补做里完成的任务不在今天的列表里）。
+ */
+export function savedItem<T extends Item>(item: T, update: ItemUpdate): T {
+  return { ...item, ...update.changes, version: update.version + 1 };
 }

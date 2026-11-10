@@ -1,0 +1,146 @@
+import { useState } from "react";
+import { toast } from "sonner";
+
+import { Button } from "@/components/ui/button";
+import { copy } from "@/copy";
+import { savedItem } from "@/data/writes";
+import type { DateString } from "@/domain/dates";
+import { taskDelayDays } from "@/domain/delay";
+import {
+  completeTask,
+  deferBlocker,
+  deferTarget,
+  uncompleteTask,
+} from "@/domain/schedule";
+import type { Item, RejectReason, Settings } from "@/domain/types";
+import { useSubmit } from "@/hooks/useSubmit";
+import { TaskActions, type Step } from "@/features/today/TaskActions";
+import { TaskMeta } from "@/features/today/TaskMeta";
+
+interface Props {
+  item: Item;
+  today: DateString;
+  settings: Settings;
+  items: readonly Item[];
+}
+
+/**
+ * 收尾里的一条：动作按钮直接摆在任务上，选动作、选标签两次点击处理完。
+ * 完成一点就提交，提示里可以撤销；顺延、放弃接着选标签；改期先选日子、拆分先写子任务，再选标签。
+ * 不能顺延时按钮置灰，下面写原因。
+ */
+export function ReviewCard({ item, today, settings, items }: Props) {
+  const { run, busy } = useSubmit();
+  const [step, setStep] = useState<Step | null>(null);
+  const ctx = () => ({ now: new Date(), settings, items });
+  const blocker = deferBlocker(item, ctx());
+
+  async function complete() {
+    const result = completeTask(item, ctx());
+    if (!(await run(result, { retry: () => void complete() }))) return;
+    const update = result.ok ? result.updates[0] : undefined;
+    if (!update) return;
+    // 补做里完成的不在今天的“已完成”里，撤销只能从这里点
+    toast.success(copy.review.completed, {
+      action: {
+        label: copy.review.undo,
+        onClick: () => void undo(savedItem(item, update)),
+      },
+    });
+  }
+
+  async function undo(done: Item) {
+    await run(uncompleteTask(done, ctx()), { retry: () => void undo(done) });
+  }
+
+  return (
+    <li className="bg-card text-card-foreground space-y-3 rounded-xl border p-3">
+      <div className="space-y-0.5">
+        <p className="break-words">{item.title}</p>
+        <TaskMeta item={item} today={today} settings={settings} />
+      </div>
+      <div className="grid grid-cols-5 gap-1.5">
+        <Button
+          size="sm"
+          variant="secondary"
+          disabled={busy}
+          onClick={() => void complete()}
+        >
+          {copy.review.complete}
+        </Button>
+        <Button
+          size="sm"
+          variant="secondary"
+          disabled={busy || blocker !== null}
+          onClick={() => setStep({ kind: "tag", action: "defer" })}
+        >
+          {copy.review.defer}
+        </Button>
+        <Button
+          size="sm"
+          variant="secondary"
+          disabled={busy}
+          onClick={() => setStep({ kind: "move" })}
+        >
+          {copy.review.reschedule}
+        </Button>
+        <Button
+          size="sm"
+          variant="secondary"
+          disabled={busy}
+          onClick={() => setStep({ kind: "split" })}
+        >
+          {copy.review.split}
+        </Button>
+        <Button
+          size="sm"
+          variant="secondary"
+          className="text-destructive"
+          disabled={busy}
+          onClick={() => setStep({ kind: "tag", action: "abandon" })}
+        >
+          {copy.review.abandon}
+        </Button>
+      </div>
+      {blocker && (
+        <p className="text-muted-foreground text-xs">
+          {blockedText(blocker, item, today, settings)}
+        </p>
+      )}
+      {step && (
+        <TaskActions
+          item={item}
+          today={today}
+          settings={settings}
+          items={items}
+          start={step}
+          // 收尾里拆出来的默认排到顺延会去的那天：平时是明天，补做时是今天
+          splitDate={deferTarget(item, today)}
+          onClose={() => setStep(null)}
+        />
+      )}
+    </li>
+  );
+}
+
+/** 顺延为什么不能点。 */
+function blockedText(
+  reason: RejectReason,
+  item: Item,
+  today: DateString,
+  settings: Settings,
+): string {
+  const text = copy.review.deferBlocked;
+  switch (reason) {
+    case "defer_limit":
+      return settings.defer_basis === "delay_days"
+        ? text.delayDays(taskDelayDays(item, today))
+        : text.deferStreak(item.defer_streak);
+    case "day_full":
+      return text.dayFull(
+        deferTarget(item, today) === today ? text.today : text.tomorrow,
+      );
+    default:
+      return copy.rejections[reason];
+  }
+}

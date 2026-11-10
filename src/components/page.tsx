@@ -18,9 +18,12 @@ export function Page({ children }: { children: ReactNode }) {
 export function PageHeader({
   title,
   subtitle,
+  actions,
 }: {
   title: string;
   subtitle?: string;
+  /** 放在退出登录左边的按钮 */
+  actions?: ReactNode;
 }) {
   const queryClient = useQueryClient();
   return (
@@ -31,18 +34,21 @@ export function PageHeader({
           <p className="text-muted-foreground text-sm">{subtitle}</p>
         )}
       </div>
-      <Button
-        variant="ghost"
-        size="icon"
-        aria-label={copy.home.logout}
-        title={copy.home.logout}
-        onClick={() => {
-          logout();
-          queryClient.clear();
-        }}
-      >
-        <LogOut />
-      </Button>
+      <div className="flex shrink-0 items-center gap-1">
+        {actions}
+        <Button
+          variant="ghost"
+          size="icon"
+          aria-label={copy.home.logout}
+          title={copy.home.logout}
+          onClick={() => {
+            logout();
+            queryClient.clear();
+          }}
+        >
+          <LogOut />
+        </Button>
+      </div>
     </header>
   );
 }

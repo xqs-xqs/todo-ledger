@@ -1,22 +1,31 @@
 import { Page, PageHeader, StatusMessage } from "@/components/page";
+import { Button } from "@/components/ui/button";
 import { copy } from "@/copy";
-import { useActiveItems } from "@/data/queries";
+import type { useActiveItems } from "@/data/queries";
+import type { DateString } from "@/domain/dates";
+import { reviewQueue } from "@/domain/review";
 import { countOnDay } from "@/domain/schedule";
 import { todayList, upcomingByDate } from "@/domain/today";
 import type { Settings } from "@/domain/types";
-import { useLogicalToday } from "@/hooks/useLogicalToday";
 import { formatLongDate } from "@/lib/format";
 
 import { NewTaskForm } from "./NewTaskForm";
 import { TaskCard } from "./TaskCard";
 
+interface Props {
+  settings: Settings;
+  today: DateString;
+  /** 日程里没处理的任务和今天完成的，由主页取好传进来（补做关卡也要用） */
+  query: ReturnType<typeof useActiveItems>;
+  onStartReview: () => void;
+}
+
 /**
- * 今天列表：过期没处理的、今天的、今天做完的。
+ * 今天列表：今天要做的、今天做完的。过期没处理的先在补做里处理，不会出现在这里。
+ * 顶部一直有收尾的入口。
  * 最下面是折叠起来的“以后”，在本周列表（M21）之前，计划在以后的任务从这里看和挪。
  */
-export function TodayPage({ settings }: { settings: Settings }) {
-  const today = useLogicalToday(settings.day_boundary);
-  const query = useActiveItems(today);
+export function TodayPage({ settings, today, query, onStartReview }: Props) {
   const items = query.data ?? [];
   const { pending, done } = todayList(items, today);
   const upcoming = upcomingByDate(items, today);
@@ -30,6 +39,13 @@ export function TodayPage({ settings }: { settings: Settings }) {
           countOnDay(items, today),
           settings.daily_limit,
         )}
+        actions={
+          query.data && (
+            <Button variant="outline" size="sm" onClick={onStartReview}>
+              {copy.today.startReview(reviewQueue(items, today).length)}
+            </Button>
+          )
+        }
       />
 
       <NewTaskForm {...card} />

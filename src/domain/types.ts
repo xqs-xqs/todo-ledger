@@ -55,6 +55,8 @@ export interface Item {
   done_date: DateString;
   reschedule_count: number;
   defer_streak: number;
+  /** 拆分出来的子任务指向原任务的 id，其余是空字符串 */
+  parent: string;
   version: number;
 }
 
@@ -70,11 +72,15 @@ export interface Settings {
   pool_limits: Record<Pool, number>;
 }
 
-/** 要新增的条目。id 由调用方先生成，这样同一次提交里的操作记录能指向它。 */
+/**
+ * 要新增的条目。id 由调用方先生成，这样同一次提交里的操作记录能指向它。
+ * 拆分出来的子任务还带着从原任务继承的计数和 parent。
+ */
 export type NewItem = Pick<
   Item,
   "id" | "pool" | "state" | "title" | "planned_date" | "original_date"
->;
+> &
+  Partial<Pick<Item, "reschedule_count" | "defer_streak" | "parent">>;
 
 /** 对已有条目的改动。version 是读到的版本号，服务器发现和库里不一致就拒绝。 */
 export interface ItemUpdate {
@@ -113,7 +119,11 @@ export type RejectReason =
   | "same_date" // 挪到的还是原来那天
   | "day_full" // 那天已经到每日上限
   | "wrong_state" // 条目当前的状态不能做这个动作
-  | "tag_required"; // 这个动作要选标签
+  | "tag_required" // 这个动作要选标签
+  | "not_due" // 还没到计划日期，不能顺延
+  | "defer_limit" // 到了顺延阈值，不能再顺延
+  | "no_parts" // 拆分时一条子任务都没写
+  | "too_many_parts"; // 拆分的子任务超过上限
 
 /** 一个动作的结果：要么是一组一起提交的写入，要么是拒绝原因。 */
 export type ActionResult =
@@ -125,6 +135,14 @@ export interface ActionContext {
   /** 动作发生的时间点，由界面传入；“今天”从它和日界线算出 */
   now: Date;
   settings: Pick<Settings, "day_boundary" | "daily_limit">;
-  /** 当前已知的条目，用来数每天的名额 */
-  items: readonly Pick<Item, "state" | "planned_date">[];
+  /** 当前已知的条目，用来数每天的名额（拆分时要按 id 去掉原任务自己） */
+  items: readonly Pick<Item, "id" | "state" | "planned_date">[];
+}
+
+/** 顺延还要看阈值和阈值依据。 */
+export interface DeferContext extends ActionContext {
+  settings: Pick<
+    Settings,
+    "day_boundary" | "daily_limit" | "defer_threshold" | "defer_basis"
+  >;
 }
