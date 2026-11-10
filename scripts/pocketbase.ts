@@ -75,12 +75,18 @@ export async function ensurePocketBase(): Promise<string> {
   return exePath;
 }
 
-/** 所有命令共用的参数：数据目录由调用方给，迁移和钩子用仓库里的。 */
-export function pocketBaseArgs(dataDir: string): string[] {
+/**
+ * 所有命令共用的参数：数据目录由调用方给，迁移、钩子和网页从 appDir 取。
+ * 本机（`npm run pb`、集成测试）的 appDir 是仓库根目录；服务器上是发布包，
+ * 它的启动脚本由 scripts/release.ts 用这个函数生成，所以两边的参数不会走样。
+ */
+export function pocketBaseArgs(dataDir: string, appDir = ROOT): string[] {
   return [
     `--dir=${dataDir}`,
-    `--migrationsDir=${path.join(ROOT, "pb_migrations")}`,
-    `--hooksDir=${path.join(ROOT, "pb_hooks")}`,
+    `--migrationsDir=${path.join(appDir, "pb_migrations")}`,
+    `--hooksDir=${path.join(appDir, "pb_hooks")}`,
+    // 打包好的网页。本机 `npm run build` 之后，http://127.0.0.1:8090 就是上线后的样子
+    `--publicDir=${path.join(appDir, "dist")}`,
     // 表结构只从手写的迁移来：在后台改表不自动生成迁移文件
     "--automigrate=false",
   ];

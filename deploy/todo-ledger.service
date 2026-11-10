@@ -1,0 +1,30 @@
+# systemd 服务：开机自启，崩溃后自动重启。安装方法见 docs/deploy.md。
+# 以非 root 的 todo-ledger 用户运行；只额外给“绑定 80 / 443 端口”这一项权限，用来提供 HTTPS。
+[Unit]
+Description=todo-ledger (PocketBase)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=todo-ledger
+Group=todo-ledger
+WorkingDirectory=/opt/todo-ledger
+# APP_DOMAIN=域名，由发布脚本每次写入
+EnvironmentFile=/opt/todo-ledger/app.env
+# current 指向当前的发布包；带上域名，PocketBase 会监听 80 和 443，并自动申请 HTTPS 证书
+ExecStart=/opt/todo-ledger/current/pb.sh serve ${APP_DOMAIN}
+Restart=always
+RestartSec=5s
+LimitNOFILE=4096
+
+AmbientCapabilities=CAP_NET_BIND_SERVICE
+CapabilityBoundingSet=CAP_NET_BIND_SERVICE
+NoNewPrivileges=true
+# 系统目录只读，只能写自己的目录
+ProtectSystem=strict
+ReadWritePaths=/opt/todo-ledger
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

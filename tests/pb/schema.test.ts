@@ -131,3 +131,11 @@ test("枚举和日期格式由表结构把关", async () => {
     "pool",
   ]);
 });
+
+test("定时备份已开启：每天北京时间 4:00，留 7 份", async () => {
+  const { body } = await pb.superuser<{
+    backups: { cron: string; cronMaxKeep: number };
+  }>("GET", "/api/settings");
+
+  expect(body.backups).toMatchObject({ cron: "0 20 * * *", cronMaxKeep: 7 });
+});

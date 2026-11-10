@@ -37,10 +37,17 @@ export interface TestServer {
   stop: () => Promise<void>;
 }
 
-export async function startPocketBase(): Promise<TestServer> {
+export async function startPocketBase(
+  options: {
+    /** 换一个网页目录（默认是仓库的 dist/），测静态文件时用 */
+    publicDir?: string;
+  } = {},
+): Promise<TestServer> {
   const exePath = await ensurePocketBase();
   const dataDir = await mkdtemp(path.join(tmpdir(), "todo-ledger-pb-"));
   const args = pocketBaseArgs(dataDir);
+  // 同一个参数给两次，后面的生效
+  if (options.publicDir) args.push(`--publicDir=${options.publicDir}`);
 
   // 建超级用户；这一步也会把迁移跑完
   await promisify(execFile)(exePath, [

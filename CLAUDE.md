@@ -17,6 +17,8 @@
 - `npm run build`：打包到 `dist/`
 - `npm run lint`、`npm run format:check`、`npm run typecheck`：推送前和 `npm test`、`npm run test:pb`、`npm run build` 一起跑，CI 跑的是同一组
 - `npm run format`：用 Prettier 整理格式
+- `npm run icons`：改了 `icons/` 里的 SVG 后重新生成各处的图标
+- 部署和发布：见 `docs/deploy.md`
 
 ## 规则
 

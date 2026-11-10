@@ -11,8 +11,40 @@ const appNameInHtml: Plugin = {
   transformIndexHtml: (html) => html.replaceAll("%APP_NAME%", copy.app.name),
 };
 
+// PWA 的 manifest 也从文案文件取名字：开发时现做现给，打包时写进 dist/
+const MANIFEST_FILE = "manifest.webmanifest";
+const manifest = JSON.stringify({
+  name: copy.app.name,
+  short_name: copy.app.name,
+  start_url: "/",
+  scope: "/",
+  display: "standalone",
+  icons: [
+    { src: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
+    { src: "/icons/icon-512.png", sizes: "512x512", type: "image/png" },
+    {
+      src: "/icons/icon-512.png",
+      sizes: "512x512",
+      type: "image/png",
+      purpose: "maskable",
+    },
+  ],
+});
+const webManifest: Plugin = {
+  name: "web-manifest",
+  configureServer(server) {
+    server.middlewares.use(`/${MANIFEST_FILE}`, (_request, response) => {
+      response.setHeader("Content-Type", "application/manifest+json");
+      response.end(manifest);
+    });
+  },
+  generateBundle() {
+    this.emitFile({ type: "asset", fileName: MANIFEST_FILE, source: manifest });
+  },
+};
+
 export default defineConfig({
-  plugins: [react(), tailwindcss(), appNameInHtml],
+  plugins: [react(), tailwindcss(), appNameInHtml, webManifest],
   server: {
     // 前端用同源地址访问 PocketBase；开发时把接口转给 `npm run pb` 起的本机服务
     proxy: { "/api": "http://127.0.0.1:8090" },

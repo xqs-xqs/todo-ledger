@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <!-- 桌面端和网页标签用：圆角方块，四角透明 -->
+  <rect x="64" y="64" width="896" height="896" rx="200" fill="#0071e3"/>
+  <path d="M300 540 L450 690 L740 360" fill="none" stroke="#ffffff" stroke-width="112" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
