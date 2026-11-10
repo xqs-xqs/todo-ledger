@@ -17,6 +17,9 @@
 - **日期函数**：在 `src/domain/dates.ts`。加减用 UTC 算，只有 `logicalDate` 读本机时间，`now` 由调用方传入；格式不对的日期或时间说明数据坏了，直接抛错，不算“拒绝原因”。`YYYY-MM-DD` 文本可以直接用 `<`、`>` 比先后。
 - **domain 的 lint 规则**：`src/domain/` 里不能取当前时间（`Date.now()`、不带参数的 `new Date()`），不能导入 `react`、`react-dom`、`pocketbase`，由 ESLint 检查。
 - **一个动作一次写入**：`src/domain/` 的纯函数接收（条目、设置、逻辑今天、动作参数），返回“条目改动 + 操作记录（+ 新条目）”或拒绝原因。界面把结果用 PocketBase 的 batch 请求一次提交，条目和操作记录要么都成功、要么都不成功。
+- **动作函数的形状**（`src/domain/schedule.ts`、`types.ts`）：上下文是 `{ now, settings, items }`，“今天”由 `now` 和日界线算出，`items` 用来数每日名额；成功时返回 `{ creates, updates, events }` 三组写入，拒绝时返回 `{ reason }`，原因是英文标识，文案由界面从 `src/copy.ts` 取。字段名和表里一致，没填的日期是空字符串。
+- **新条目的 id** 由调用方先生成再传进 domain（PocketBase 的 15 位 id），这样同一次 batch 里的操作记录能指向它。
+- **版本号**：每次更新条目都带上读到的 `version`（动作结果里 `updates[].version`）；和库里一致才放行，由服务器 +1。
 - **`pb_hooks` 只做三件事**：版本号乐观锁、每日上限和名额复核、抓 B站 / 公众号信息。钩子不能直接用 TypeScript 的 domain，所以计数逻辑在钩子里另写一份很小的，靠集成测试保证两边一致。
 - **集成测试**：Vitest 启动真实的 PocketBase（临时数据目录），跑表结构和钩子。PocketBase 用跨平台的 Node 脚本下载固定版本，不提交二进制。用例在 `tests/pb/`，每个测试文件用 `tests/pb/server.ts` 的 `startPocketBase()` 起一个全新的实例，拿到未登录、普通用户、超级用户三种身份的请求函数；请求用原生 `fetch`。
 - **PocketBase**：固定 0.40.6，版本号和 zip 校验值写在 `scripts/pocketbase.ts`，下载到 `.pocketbase/`（不提交）。`npm run pb` 和集成测试用同一组启动参数（`pocketBaseArgs`）：迁移和钩子用仓库里的，关闭 `--automigrate`，在后台改表不会生成迁移文件。目前只支持 Windows x64 和 Linux x64，其他平台要先补校验值。下载不了时把 zip 手动放进 `.pocketbase/` 即可。
@@ -64,7 +67,7 @@
 | # | 内容 | 验证 | 状态 |
 | --- | --- | --- | --- |
 | M3 | domain：逻辑日期（日界线）、日期加减、拖延天数、变色分级 | 读测试用例；`npm test` | 完成 |
-| M4 | domain：日程动作——新建、排期、调整计划 / 改期的判定、完成、取消完成、每日上限 | 同上 | — |
+| M4 | domain：日程动作——新建、排期、调整计划 / 改期的判定、完成、取消完成、每日上限 | 同上 | 完成 |
 | M5 | `pb_hooks`：版本号乐观锁 + 每日上限复核；集成测试（含 batch 里的钩子是否触发） | `npm run test:pb` 通过；后台手动改旧版本号被拒绝 | — |
 
 M5 的钩子里如果用到新的 PocketBase 全局名字（比如 `onRecordUpdateRequest`），要加进 `eslint.config.js` 里 `pb_hooks` 那一段的 `globals`。
@@ -116,6 +119,8 @@ M12 之前要准备好：服务器、域名、域名解析。安装包没有代�
 | M17 | “安排到”（今天 / 明天 / 某一天）、放回事项池（卡片和收尾里）、编辑时换池 | 排进日程后不占名额，放回后重新占；卡片显示“曾放回 N 次” | — |
 | M18 | 收尾第 4 步：计划明天（可跳过） | 收尾最后一步从池子挑事进明天，明天满了被拦下 | — |
 | M19 | 灵感记事本 | 连续记几条、原地编辑 | — |
+
+M15 接着 M4 做的两处：`completeTask` / `uncompleteTask` 现在只接受日程里的任务，池中条目直接完成要在这里放开；`scheduleItem` 不动“曾放回次数”，放回动作自己 +1。
 
 M15 要定的两件事：各池的“问题 / 名称 / 内容 / 一句话”是不是都存进 `title`；“移池”的操作记录现在没有地方存原池和新池。另外文本字段沿用 PocketBase 的默认上限 5000 字，备注或灵感要更长的话在这里放宽。
 
