@@ -7,11 +7,12 @@ import { newRecordId } from "../../src/data/ids.ts";
 import { fetchActiveItems } from "../../src/data/items.ts";
 import { fetchSettings } from "../../src/data/settings.ts";
 import { fetchTagUses, fetchTags } from "../../src/data/tags.ts";
-import { submitWrites, type Writes } from "../../src/data/writes.ts";
+import { savedItem, submitWrites, type Writes } from "../../src/data/writes.ts";
 import {
   abandonTask,
   completeTask,
   createTask,
+  deferTask,
   moveTask,
   uncompleteTask,
 } from "../../src/domain/schedule.ts";
@@ -19,6 +20,7 @@ import { pickTagByName, rankTags } from "../../src/domain/tags.ts";
 import type {
   ActionContext,
   ActionResult,
+  DeferContext,
   Item,
 } from "../../src/domain/types.ts";
 import { startPocketBase, USER, type TestServer } from "./server.ts";
@@ -207,6 +209,80 @@ test("放弃：状态变已放弃，操作记录带标签", async () => {
   expect(await fetchTagUses(pb)).toContainEqual({
     tag: tag.id,
     action: "abandon",
+  });
+});
+
+async function setDailyLimit(value: number) {
+  const row = await pb
+    .collection("settings")
+    .getFirstListItem(pb.filter("key = 'daily_limit'"));
+  await pb.collection("settings").update(row.id, { value });
+}
+
+const deferCtx = (now: Date): DeferContext => ({
+  now,
+  settings: {
+    day_boundary: "04:00",
+    daily_limit: 8,
+    defer_threshold: 3,
+    defer_basis: "delay_days",
+  },
+  items: [],
+});
+
+test("顺延：挪到明天、连续顺延次数 +1、原定日期不动；明天满了由服务器拦下", async () => {
+  const now = new Date(2027, 5, 10, 12);
+  const item = await created("2027-06-10");
+  const tag = { id: newRecordId(), name: "今天太累" };
+
+  await submitWrites(pb, {
+    ...writesOf(deferTask(item, { tag: tag.id }, deferCtx(now))),
+    tags: [tag],
+  });
+
+  expect(await pb.collection("items").getOne<Item>(item.id)).toMatchObject({
+    planned_date: "2027-06-11",
+    original_date: "2027-06-10",
+    defer_streak: 1,
+  });
+  expect(await fetchTagUses(pb)).toContainEqual({
+    tag: tag.id,
+    action: "defer",
+  });
+
+  // 6/11 已经有刚顺延过去的那条；上限调成 1 后再顺延一条过去
+  const other = await created("2027-06-10");
+  await setDailyLimit(1);
+  try {
+    expect(
+      await trySubmit(
+        writesOf(deferTask(other, { tag: tag.id }, deferCtx(now))),
+      ),
+    ).toEqual({ kind: "day_full" });
+  } finally {
+    await setDailyLimit(8);
+  }
+});
+
+test("补做里补勾：完成日期记在计划那天，不在今天的列表里；撤销时用推算的版本号，服务器认", async () => {
+  const item = await created("2027-06-20");
+  const nextMorning = { ...ctx(), now: new Date(2027, 5, 21, 9) };
+
+  const result = completeTask(item, nextMorning);
+  await submitWrites(pb, writesOf(result));
+
+  expect((await pb.collection("items").getOne<Item>(item.id)).done_date).toBe(
+    "2027-06-20",
+  );
+  expect(
+    (await fetchActiveItems(pb, "2027-06-21")).map((active) => active.id),
+  ).not.toContain(item.id);
+
+  const done = savedItem(item, writesOf(result).updates[0]!);
+  await submitWrites(pb, writesOf(uncompleteTask(done, nextMorning)));
+  expect(await pb.collection("items").getOne<Item>(item.id)).toMatchObject({
+    state: "scheduled",
+    done_date: "",
   });
 });
 

@@ -39,6 +39,9 @@ export const copy = {
     doneHeading: "已完成",
     upcoming: (count: number) => `以后 · ${count} 条`,
     dayQuota: (count: number, limit: number) => `已排 ${count}/${limit}`,
+    /** 今天页顶部的收尾入口 */
+    startReview: (remaining: number) =>
+      remaining > 0 ? `收尾 · 剩 ${remaining}` : "收尾",
     loadFailed: "任务没加载出来",
     newTitle: "新任务",
     date: "日期",
@@ -65,10 +68,37 @@ export const copy = {
     next: "下一步",
     done: (date: string) => `已挪到 ${date}`,
   },
+  /** 收尾和补做 */
+  review: {
+    title: "收尾",
+    makeupTitle: "补做收尾",
+    makeupHint:
+      "跨过了日界线，之前还有没处理的任务，处理完才显示今天。新任务照常可以加。",
+    remaining: (count: number) => `还剩 ${count} 条`,
+    back: "返回今天",
+    finished: "今天的收尾做完了",
+    makeupDone: "补做完了",
+    complete: "完成",
+    defer: "顺延",
+    reschedule: "改期",
+    abandon: "放弃",
+    completed: "已完成",
+    undo: "撤销",
+    deferred: (date: string) => `已顺延到 ${date}`,
+    /** 顺延按钮置灰时下面那行字 */
+    deferBlocked: {
+      delayDays: (days: number) => `已拖 ${days} 天，不能再顺延`,
+      deferStreak: (count: number) => `已连续顺延 ${count} 次，不能再顺延`,
+      dayFull: (day: string) => `${day}已排满，不能顺延`,
+      today: "今天",
+      tomorrow: "明天",
+    },
+  },
   /** 标签选择器 */
   tags: {
     prompts: {
       reschedule: "为什么改期？",
+      defer: "为什么顺延？",
       abandon: "为什么放弃？",
     },
     input: "输入新标签，或从下面选一个",

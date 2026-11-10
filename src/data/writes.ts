@@ -1,7 +1,13 @@
 // 把 domain 动作的结果拼成一个 batch 提交：条目和操作记录要么都成功，要么都不成功。
 import type PocketBase from "pocketbase";
 
-import type { ItemUpdate, NewEvent, NewItem, NewTag } from "../domain/types";
+import type {
+  Item,
+  ItemUpdate,
+  NewEvent,
+  NewItem,
+  NewTag,
+} from "../domain/types";
 
 /** 一个动作要一起提交的写入：domain 动作成功时返回的三组，加上当场新建的标签。 */
 export interface Writes {
@@ -59,4 +65,12 @@ export async function submitWrites(
     else target.update(step.id, step.body);
   }
   await batch.send();
+}
+
+/**
+ * 提交成功后这条在服务器上的样子：改动生效，版本号由钩子 +1。
+ * 紧接着撤销时用它，不用再读一次（补做里完成的任务不在今天的列表里）。
+ */
+export function savedItem<T extends Item>(item: T, update: ItemUpdate): T {
+  return { ...item, ...update.changes, version: update.version + 1 };
 }

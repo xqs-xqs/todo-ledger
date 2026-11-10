@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 
-import { batchSteps } from "./writes";
+import { batchSteps, savedItem } from "./writes";
 
 test("先建条目、再改条目、最后写操作记录；更新带上读到的版本号", () => {
   const steps = batchSteps({
@@ -65,4 +65,28 @@ test("当场新建的标签排在最前面，操作记录才能指向它", () =>
     "items",
     "events",
   ]);
+});
+
+test("savedItem：改动生效，版本号 +1，其余字段不动", () => {
+  const item = {
+    id: "old1",
+    pool: "unscheduled" as const,
+    state: "scheduled" as const,
+    title: "写周报",
+    planned_date: "2026-11-09",
+    original_date: "2026-11-09",
+    done_date: "",
+    reschedule_count: 0,
+    defer_streak: 0,
+    parent: "",
+    version: 3,
+  };
+
+  expect(
+    savedItem(item, {
+      id: "old1",
+      version: 3,
+      changes: { state: "done", done_date: "2026-11-09" },
+    }),
+  ).toEqual({ ...item, state: "done", done_date: "2026-11-09", version: 4 });
 });

@@ -12,33 +12,50 @@ import {
 import { Input } from "@/components/ui/input";
 import { copy } from "@/copy";
 import { addDays, type DateString } from "@/domain/dates";
-import { abandonTask, moveKind, moveTask } from "@/domain/schedule";
+import {
+  abandonTask,
+  deferTarget,
+  deferTask,
+  moveKind,
+  moveTask,
+} from "@/domain/schedule";
 import type { Item, NewTag, Settings, Tag } from "@/domain/types";
 import { useSubmit } from "@/hooks/useSubmit";
 import { formatShortDate } from "@/lib/format";
 
 import { TagPicker } from "./TagPicker";
 
+type TagAction = "reschedule" | "defer" | "abandon";
+
+export type Step =
+  { kind: "menu" } | { kind: "move" } | { kind: "tag"; action: TagAction };
+
 interface Props {
   item: Item;
   today: DateString;
   settings: Settings;
   items: readonly Item[];
+  /** 从哪一步开始：卡片上从菜单开始，收尾里点了动作按钮直接到那一步 */
+  start?: Step;
   onClose: () => void;
 }
 
-type Step =
-  | { kind: "menu" }
-  | { kind: "move" }
-  | { kind: "tag"; action: "reschedule" | "abandon" };
+const MENU: Step = { kind: "menu" };
 
 /**
- * 卡片上的操作：挪日期、放弃。
- * 挪日期先选日子：到期前算调整计划，直接提交；到期后算改期，再选标签。放弃直接选标签。
+ * 任务的操作：挪日期、顺延、放弃。卡片上先出菜单（挪日期、放弃），收尾里直接从某一步开始。
+ * 挪日期先选日子：到期前算调整计划，直接提交；到期后算改期，再选标签。顺延、放弃直接选标签。
  * 选中标签就提交。失败时对话框不关，选好的日期留着。
  */
-export function TaskActions({ item, today, settings, items, onClose }: Props) {
-  const [step, setStep] = useState<Step>({ kind: "menu" });
+export function TaskActions({
+  item,
+  today,
+  settings,
+  items,
+  start = MENU,
+  onClose,
+}: Props) {
+  const [step, setStep] = useState<Step>(start);
   // 默认往后挪一天：以后的任务从它的计划日期往后，今天和过期的挪到明天
   const [date, setDate] = useState(() =>
     addDays(item.planned_date > today ? item.planned_date : today, 1),
@@ -63,26 +80,41 @@ export function TaskActions({ item, today, settings, items, onClose }: Props) {
     }
   }
 
-  async function pickTag(
-    action: "reschedule" | "abandon",
-    tag: Tag,
-    create: NewTag | null,
-  ) {
+  async function pickTag(action: TagAction, tag: Tag, create: NewTag | null) {
     const result =
       action === "reschedule"
         ? moveTask(item, { date, tag: tag.id }, ctx())
-        : abandonTask(item, { tag: tag.id }, ctx());
+        : action === "defer"
+          ? deferTask(item, { tag: tag.id }, ctx())
+          : abandonTask(item, { tag: tag.id }, ctx());
     const saved = await run(result, {
       tags: create ? [create] : [],
       retry: () => void pickTag(action, tag, create),
     });
-    if (saved) {
-      finish(
-        action === "reschedule"
-          ? copy.move.done(formatShortDate(date, today))
-          : undefined,
-      );
+    if (saved) finish(successMessage(action));
+  }
+
+  function successMessage(action: TagAction): string | undefined {
+    switch (action) {
+      case "reschedule":
+        return copy.move.done(formatShortDate(date, today));
+      case "defer":
+        return copy.review.deferred(
+          formatShortDate(deferTarget(item, today), today),
+        );
+      case "abandon":
+        return undefined;
     }
+  }
+
+  /** “返回”回到上一步；已经是开始的那一步就关掉对话框 */
+  function back() {
+    const previous: Step =
+      step.kind === "tag" && step.action === "reschedule"
+        ? { kind: "move" }
+        : MENU;
+    if (previous.kind === "menu" && start.kind !== "menu") onClose();
+    else setStep(previous);
   }
 
   return (
@@ -168,13 +200,7 @@ export function TaskActions({ item, today, settings, items, onClose }: Props) {
             variant="ghost"
             size="sm"
             className="justify-self-start"
-            onClick={() =>
-              setStep(
-                step.kind === "tag" && step.action === "reschedule"
-                  ? { kind: "move" }
-                  : { kind: "menu" },
-              )
-            }
+            onClick={back}
           >
             {copy.tags.back}
           </Button>
