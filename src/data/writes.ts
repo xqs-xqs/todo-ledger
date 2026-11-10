@@ -24,7 +24,8 @@ export type BatchStep =
   | { collection: "items"; method: "update"; id: string; body: Body };
 
 /**
- * batch 里的请求顺序：先建标签，再建条目、改条目，最后写操作记录（记录要指向已经存在的条目和标签）。
+ * batch 里的请求顺序：先建标签，再改条目、建条目，最后写操作记录（记录要指向已经存在的条目和标签）。
+ * 改条目在建条目前面：拆分时原任务先关闭、让出名额，钩子数子任务那天的名额时才不会把它算进去。
  * 更新的请求体是改动加上读到的 version，服务器拿它做乐观锁。
  */
 export function batchSteps(writes: Writes): BatchStep[] {
@@ -34,16 +35,16 @@ export function batchSteps(writes: Writes): BatchStep[] {
       method: "create",
       body: { ...tag },
     })),
-    ...writes.creates.map((item): BatchStep => ({
-      collection: "items",
-      method: "create",
-      body: { ...item },
-    })),
     ...writes.updates.map((update): BatchStep => ({
       collection: "items",
       method: "update",
       id: update.id,
       body: { ...update.changes, version: update.version },
+    })),
+    ...writes.creates.map((item): BatchStep => ({
+      collection: "items",
+      method: "create",
+      body: { ...item },
     })),
     ...writes.events.map((event): BatchStep => ({
       collection: "events",

@@ -14,6 +14,7 @@ import {
   createTask,
   deferTask,
   moveTask,
+  splitTask,
   uncompleteTask,
 } from "../../src/domain/schedule.ts";
 import { pickTagByName, rankTags } from "../../src/domain/tags.ts";
@@ -284,6 +285,85 @@ test("补做里补勾：完成日期记在计划那天，不在今天的列表�
     state: "scheduled",
     done_date: "",
   });
+});
+
+test("拆分：原任务先关闭、让出名额，满额那天也能拆一条回去；子任务继承字段，记拆分和各自的新建", async () => {
+  const splitCtx: ActionContext = {
+    now: new Date(2027, 6, 1, 12),
+    settings: { day_boundary: "04:00", daily_limit: 2 },
+    items: [], // 本机以为那天是空的，名额全靠服务器数
+  };
+  const parent = await created("2027-07-01");
+  await created("2027-07-01");
+  const crowded = await created("2027-07-03");
+  await created("2027-07-03");
+  const tag = { id: newRecordId(), name: "太大了" };
+  const part = (title: string, date: string) => ({
+    id: newRecordId(),
+    title,
+    date,
+  });
+
+  await setDailyLimit(2);
+  try {
+    // 7/1 已经有原任务和另一条，正好 2 条满；拆一条回 7/1、一条去 7/2
+    const parts = [part("列提纲", "2027-07-01"), part("写正文", "2027-07-02")];
+    const result = splitTask(parent, { parts, tag: tag.id }, splitCtx);
+    expect(await trySubmit({ ...writesOf(result), tags: [tag] })).toBeNull();
+
+    expect((await pb.collection("items").getOne<Item>(parent.id)).state).toBe(
+      "split",
+    );
+    const children = await pb.collection("items").getFullList<Item>({
+      filter: pb.filter("parent = {:id}", { id: parent.id }),
+      sort: "planned_date",
+    });
+    expect(children).toMatchObject([
+      {
+        title: "列提纲",
+        planned_date: "2027-07-01",
+        original_date: "2027-07-01",
+      },
+      {
+        title: "写正文",
+        planned_date: "2027-07-02",
+        original_date: "2027-07-01",
+      },
+    ]);
+    const events = await pb
+      .collection("events")
+      .getFullList<{ item: string; action: string; tag: string }>({
+        filter: pb.filter("item = {:a} || item = {:b} || item = {:c}", {
+          a: parent.id,
+          b: parts[0]!.id,
+          c: parts[1]!.id,
+        }),
+      });
+    expect(events.map((event) => [event.item, event.action])).toEqual(
+      expect.arrayContaining([
+        [parent.id, "split"],
+        [parts[0]!.id, "create"],
+        [parts[1]!.id, "create"],
+      ]),
+    );
+    expect(events.find((event) => event.action === "split")?.tag).toBe(tag.id);
+
+    // 7/3 也满了：拆两条都回 7/3，第一条占回原任务的名额，第二条被服务器拦下，整批不生效
+    const tooMany = splitTask(
+      crowded,
+      {
+        parts: [part("一", "2027-07-03"), part("二", "2027-07-03")],
+        tag: tag.id,
+      },
+      splitCtx,
+    );
+    expect(await trySubmit(writesOf(tooMany))).toEqual({ kind: "day_full" });
+    expect((await pb.collection("items").getOne<Item>(crowded.id)).state).toBe(
+      "scheduled",
+    );
+  } finally {
+    await setDailyLimit(8);
+  }
 });
 
 test("连不上服务器：认作 network", async () => {

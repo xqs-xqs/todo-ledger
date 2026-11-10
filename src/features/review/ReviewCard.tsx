@@ -26,7 +26,7 @@ interface Props {
 
 /**
  * 收尾里的一条：动作按钮直接摆在任务上，选动作、选标签两次点击处理完。
- * 完成一点就提交，提示里可以撤销；顺延、放弃接着选标签；改期先选日子再选标签。
+ * 完成一点就提交，提示里可以撤销；顺延、放弃接着选标签；改期先选日子、拆分先写子任务，再选标签。
  * 不能顺延时按钮置灰，下面写原因。
  */
 export function ReviewCard({ item, today, settings, items }: Props) {
@@ -59,7 +59,7 @@ export function ReviewCard({ item, today, settings, items }: Props) {
         <p className="break-words">{item.title}</p>
         <TaskMeta item={item} today={today} settings={settings} />
       </div>
-      <div className="grid grid-cols-4 gap-1.5">
+      <div className="grid grid-cols-5 gap-1.5">
         <Button
           size="sm"
           variant="secondary"
@@ -87,6 +87,14 @@ export function ReviewCard({ item, today, settings, items }: Props) {
         <Button
           size="sm"
           variant="secondary"
+          disabled={busy}
+          onClick={() => setStep({ kind: "split" })}
+        >
+          {copy.review.split}
+        </Button>
+        <Button
+          size="sm"
+          variant="secondary"
           className="text-destructive"
           disabled={busy}
           onClick={() => setStep({ kind: "tag", action: "abandon" })}
@@ -106,6 +114,8 @@ export function ReviewCard({ item, today, settings, items }: Props) {
           settings={settings}
           items={items}
           start={step}
+          // 收尾里拆出来的默认排到顺延会去的那天：平时是明天，补做时是今天
+          splitDate={deferTarget(item, today)}
           onClose={() => setStep(null)}
         />
       )}

@@ -2,7 +2,7 @@ import { expect, test } from "vitest";
 
 import { batchSteps, savedItem } from "./writes";
 
-test("先建条目、再改条目、最后写操作记录；更新带上读到的版本号", () => {
+test("先改条目、再建条目、最后写操作记录；更新带上读到的版本号", () => {
   const steps = batchSteps({
     creates: [
       {
@@ -27,11 +27,11 @@ test("先建条目、再改条目、最后写操作记录；更新带上读到�
   });
 
   expect(steps.map((step) => [step.collection, step.method])).toEqual([
-    ["items", "create"],
     ["items", "update"],
+    ["items", "create"],
     ["events", "create"],
   ]);
-  expect(steps[1]).toEqual({
+  expect(steps[0]).toEqual({
     collection: "items",
     method: "update",
     id: "old1",
