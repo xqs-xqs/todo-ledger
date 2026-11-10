@@ -23,6 +23,34 @@ export default defineConfig([
     },
   },
   {
+    // domain 是纯函数：“现在”由调用方传进来，不碰界面和网络
+    files: ["src/domain/**/*.ts"],
+    rules: {
+      "no-restricted-syntax": [
+        "error",
+        {
+          selector: "NewExpression[callee.name='Date'][arguments.length=0]",
+          message: "domain 里不取当前时间，让调用方把时间传进来。",
+        },
+        {
+          selector: "MemberExpression[object.name='Date'][property.name='now']",
+          message: "domain 里不取当前时间，让调用方把时间传进来。",
+        },
+      ],
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              regex: "^(react|react-dom|pocketbase)(/|$)",
+              message: "domain 不依赖界面和网络。",
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
     // 迁移和钩子跑在 PocketBase 内置的 JS 引擎里，这些名字由它提供
     files: ["pb_migrations/**/*.js", "pb_hooks/**/*.js"],
     languageOptions: {
@@ -31,6 +59,14 @@ export default defineConfig([
         Collection: "readonly",
         Record: "readonly",
         RelationField: "readonly",
+        onRecordCreateRequest: "readonly",
+        onRecordUpdateRequest: "readonly",
+        ApiError: "readonly",
+        ValidationError: "readonly",
+        $dbx: "readonly",
+        require: "readonly",
+        module: "readonly",
+        __hooks: "readonly",
       },
     },
   },

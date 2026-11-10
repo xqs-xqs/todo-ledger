@@ -1,0 +1,115 @@
+// domain 用到的数据形状。字段名和取值跟 PocketBase 的表一致（见 pb_migrations/），
+// 所以动作函数返回的改动可以原样提交。
+
+import type { DateString } from "./dates";
+import type { DelayLevels } from "./delay";
+
+export type Pool =
+  | "unscheduled" // 待安排
+  | "question" // 疑问
+  | "ponder" // 待思考
+  | "ask_ai" // 待问 AI
+  | "answer" // 待看回答
+  | "video" // 待看视频
+  | "article" // 待看文章
+  | "want" // 想做
+  | "buy" // 待买
+  | "idea"; // 灵感
+
+export type ItemState =
+  | "pooled" // 池中
+  | "scheduled" // 已排期
+  | "done" // 已完成
+  | "abandoned" // 已放弃
+  | "split" // 已拆分
+  | "archived"; // 已归档（v0.2）
+
+export type EventAction =
+  | "create" // 新建
+  | "schedule" // 排期
+  | "adjust" // 调整计划
+  | "complete" // 完成
+  | "uncomplete" // 取消完成
+  | "defer" // 顺延
+  | "reschedule" // 改期
+  | "split" // 拆分
+  | "return" // 放回
+  | "abandon" // 放弃
+  | "move_pool" // 移池
+  | "renew" // 续期（v0.2）
+  | "archive"; // 归档（v0.2）
+
+/** items 表里规则用到的字段。没填的日期是空字符串。 */
+export interface Item {
+  id: string;
+  pool: Pool;
+  state: ItemState;
+  title: string;
+  planned_date: DateString;
+  original_date: DateString;
+  reschedule_count: number;
+  defer_streak: number;
+  version: number;
+}
+
+/** settings 表的 8 行，key 就是字段名。 */
+export interface Settings {
+  day_boundary: string; // "HH:MM"
+  review_reminder_time: string; // "HH:MM"
+  daily_limit: number;
+  defer_threshold: number;
+  defer_basis: "delay_days" | "defer_streak";
+  delay_levels: DelayLevels;
+  pool_full_list_size: number;
+  pool_limits: Record<Pool, number>;
+}
+
+/** 要新增的条目。id 由调用方先生成，这样同一次提交里的操作记录能指向它。 */
+export type NewItem = Pick<
+  Item,
+  "id" | "pool" | "state" | "title" | "planned_date" | "original_date"
+>;
+
+/** 对已有条目的改动。version 是读到的版本号，服务器发现和库里不一致就拒绝。 */
+export interface ItemUpdate {
+  id: string;
+  version: number;
+  changes: Partial<Omit<Item, "id" | "version">>;
+}
+
+/** 要新增的操作记录。 */
+export interface NewEvent {
+  item: string;
+  action: EventAction;
+  /** 发生的时间点（ISO 格式，UTC） */
+  at: string;
+  /** 所属日期，按日界线算 */
+  logical_date: DateString;
+  from_date?: DateString;
+  to_date?: DateString;
+  /** 标签的记录 id */
+  tag?: string;
+}
+
+export type RejectReason =
+  | "empty_title" // 标题是空的
+  | "invalid_date" // 不是合法日期
+  | "past_date" // 日期早于今天
+  | "same_date" // 挪到的还是原来那天
+  | "day_full" // 那天已经到每日上限
+  | "wrong_state" // 条目当前的状态不能做这个动作
+  | "tag_required"; // 这个动作要选标签
+
+/** 一个动作的结果：要么是一组一起提交的写入，要么是拒绝原因。 */
+export type ActionResult =
+  | { ok: true; creates: NewItem[]; updates: ItemUpdate[]; events: NewEvent[] }
+  | { ok: false; reason: RejectReason };
+
+/** 每个动作都要的上下文。 */
+export interface ActionContext {
+  /** 动作发生的时间点，由界面传入；“今天”从它和日界线算出 */
+  now: Date;
+  settings: Pick<Settings, "day_boundary" | "daily_limit">;
+  /** 当前已知的条目，用来数每天的名额 */
+  items: readonly Pick<Item, "state" | "planned_date">[];
+}
