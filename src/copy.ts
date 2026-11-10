@@ -6,6 +6,11 @@ export const copy = {
     name: "todo-ledger",
     tagline: "一本给拖延记账的待办账本",
   },
+  /** Windows 外壳（src-tauri）的托盘菜单，编译时由 scripts/desktop.ts 传过去 */
+  desktop: {
+    show: "打开",
+    quit: "退出",
+  },
   common: {
     close: "关闭",
     loading: "加载中…",

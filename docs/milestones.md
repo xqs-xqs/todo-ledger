@@ -61,6 +61,13 @@
   - 密钥是仓库级的（GitHub Free）：仓库里任何分支上的 workflow 都读得到，不只是 main 上的“发布”。要限制成只有 main 能用，得用 Environments，私有仓库需要 Pro，改法写在 `deploy.md` 第 7 步。
   - 不在发布前跑测试：合并进 main 之前 CI 已经跑过。
   - 留最近 3 个版本（回退用）、10 份发布前备份。
+- **Windows 外壳**（M13，`src-tauri/`）：
+  - 只有一个 `main.rs`。窗口在代码里建，直接加载服务器网址，安装包里不带网页（`tauri.conf.json` 没有 `frontendDist`）：界面随发布更新，只有外壳本身改了才要重装。
+  - 服务器网址和托盘菜单的文案在编译时由 `scripts/desktop.ts` 用环境变量传给 Rust（`env!`），应用名用 `--config` 传给 Tauri，文案仍然只在 `src/copy.ts` 改。`npm run desktop` 本机调试，默认加载 `npm run dev` 的页面（`npm run pb` 也要开着）；`npm run desktop:build` 要给 `APP_URL`。
+  - 关窗只是藏到托盘，网页接着运行；托盘左键单击打开窗口，右键菜单是“打开”“退出”。只允许一个实例，再打开时把原来的窗口叫出来。
+  - 开机自启由安装包登记（`src-tauri/installer-hooks.nsh`）：安装时往“当前用户登录时运行”里写一项，启动命令带 `--autostart`，这样启动只进托盘、不弹窗口；卸载时安装包自己会删掉这一项。程序运行时不碰注册表，调试版本也就不会被登记。要关就在任务管理器的“启动应用”里关，这个开关记在系统的另一处，重装也不会被改回来。没用 Tauri 的自启插件：它由程序在运行时登记，为了不把用户关掉的开关改回来只能“登记一次、留个标记”，而升级安装包时旧版会先被卸载、登记项被删、标记还在，自启就丢了。
+  - `identifier` 是 `io.github.xqs-xqs.todo-ledger`。WebView2 的数据（包括登录信息）按它存放，改了等于换一个应用，要重新登录。
+  - 安装包是 NSIS，装在当前用户下（不要管理员权限），安装界面是简体中文。由 `.github/workflows/desktop.yml` 在 Windows runner 上打：手动运行时上传安装包；PR 改了 `src-tauri/` 时只检查格式（`cargo fmt`）和能否编译。clippy 没放进 CI（要再编译一遍），改 Rust 时本机跑。`Cargo.lock` 提交。
 - **备份**：定时备份由迁移 `1794312004` 开启，每天北京时间 4:00（PocketBase 的定时任务按 UTC 算，写成 `0 20 * * *`），留最近 7 份。发布前备份是停服务后把 `pb_data` 打成 `pre_deploy_<UTC 时间>.zip` 放进 `pb_data/backups/`，排除的目录和 PocketBase 自己的备份相同，后台能直接恢复（本机模拟过一次发布 + 恢复）。PocketBase 只清理自己的定时备份，发布前备份由发布脚本清理。
 - **shadcn/ui** 组件用到哪个加哪个，不一次性全部引入。已初始化：`components.json`，组件在 `src/components/ui/`，`cn` 在 `src/lib/utils.ts`，进出场动画用 `tw-animate-css`。用 CLI 加组件后检查它有没有往 `index.css` 写 `.dark` 变量块或 `@custom-variant dark`，有就删掉：夜间值已经写在 `light-dark()` 里了。`Toaster`（sonner）去掉了 next-themes，直接跟随系统。
 - **主题**：颜色变量在 `src/styles/theme.css`，变量名沿用 shadcn/ui 的约定；每个变量用 `light-dark(日间, 夜间)` 一行写两个值，跟随系统靠 `color-scheme: light dark`。拖延三级色是 `--delay-1`（黄）、`--delay-2`（橙）、`--delay-3`（红）。字号和间距用 Tailwind 的主题变量，要改在 `src/styles/index.css` 的 `@theme` 里覆盖。组件里只用 `bg-background`、`text-delay-2` 这类语义类名，不写具体颜色。
@@ -124,7 +131,7 @@ M10 的选标签直接用 `src/features/today/TagPicker.tsx`（选中即提交�
 | # | 内容 | 验证 | 状态 |
 | --- | --- | --- | --- |
 | M12 | 部署：manifest 和图标、服务器上的服务配置、发布用的 workflow（GitHub Actions 手动触发，经 SSH 发布并重启服务）、一份逐步部署文档。开启 PocketBase 定时备份；workflow 在发布前先备份一次数据。部署用专用 SSH 密钥和非 root 用户，密钥只放 GitHub Secrets | 手机和电脑浏览器打开域名能登录使用；iPhone 添加到主屏幕；后台看到定时备份已开启；发布一次后服务器上多出一份发布前的备份；用部署用户登录服务器，确认不是 root | 完成 |
-| M13 | Tauri 壳：加载服务器网页、托盘、关窗缩到托盘、开机自启；Windows runner 打包安装包 | 下载安装包装上；关窗后还在托盘；重启电脑自动启动 | — |
+| M13 | Tauri 壳：加载服务器网页、托盘、关窗缩到托盘、开机自启；Windows runner 打包安装包 | 下载安装包装上；关窗后还在托盘；重启电脑自动启动 | 完成 |
 | M14 | 22:30 通知：domain 判定“该不该提醒”+ 调系统通知 | 把提醒时间临时改到几分钟后：有剩余任务弹通知，没有则不弹；窗口缩到托盘时也能弹 | — |
 
 PocketBase 0.40.6 的更新说明提到它可能是最后一个发布在 GitHub 上的版本，以后升级时 `scripts/pocketbase.ts` 里的下载地址要跟着换。

@@ -5,7 +5,14 @@ import { defineConfig, globalIgnores } from "eslint/config";
 import tseslint from "typescript-eslint";
 
 export default defineConfig([
-  globalIgnores(["dist", "release", ".pocketbase", "pb_data"]),
+  globalIgnores([
+    "dist",
+    "release",
+    ".pocketbase",
+    "pb_data",
+    "src-tauri/target",
+    "src-tauri/gen",
+  ]),
   js.configs.recommended,
   {
     files: ["**/*.{ts,tsx}"],

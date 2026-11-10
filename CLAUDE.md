@@ -18,6 +18,7 @@
 - `npm run lint`、`npm run format:check`、`npm run typecheck`：推送前和 `npm test`、`npm run test:pb`、`npm run build` 一起跑，CI 跑的是同一组
 - `npm run format`：用 Prettier 整理格式
 - `npm run icons`：改了 `icons/` 里的 SVG 后重新生成各处的图标
+- `npm run desktop`：本机调试 Windows 外壳（要装 Rust），加载 `npm run dev` 的页面；`npm run desktop:build` 打安装包，要设 `APP_URL`
 - 部署和发布：见 `docs/deploy.md`
 
 ## 规则
