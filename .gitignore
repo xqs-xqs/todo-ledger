@@ -1,6 +1,10 @@
 node_modules/
 dist/
 
+# PocketBase：下载的程序和本机数据
+.pocketbase/
+pb_data/
+
 # 密码、密钥不提交
 .env
 .env.*

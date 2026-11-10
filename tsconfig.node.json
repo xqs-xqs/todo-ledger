@@ -1,0 +1,11 @@
+{
+  // 跑在 Node 里的代码：脚本和集成测试。和 src/ 分开，免得界面代码误用 Node 的全局变量
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "lib": ["ES2022"],
+    "types": ["node"],
+    // 脚本由 Node 直接运行，只能用去掉类型后仍是合法 JS 的语法
+    "erasableSyntaxOnly": true
+  },
+  "include": ["scripts", "tests", "vitest.pb.config.ts"]
+}
