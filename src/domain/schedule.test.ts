@@ -5,13 +5,20 @@ import {
   completeTask,
   countOnDay,
   createTask,
+  deferBlocker,
+  deferTarget,
+  deferTask,
   isDayFull,
+  MAX_SPLIT_PARTS,
   moveKind,
   moveTask,
   scheduleItem,
+  splitDayLoads,
+  splitTask,
   uncompleteTask,
+  type SplitPart,
 } from "./schedule";
-import type { ActionContext, Item } from "./types";
+import type { ActionContext, DeferContext, Item } from "./types";
 
 // 下面的“今天”都是 2026-11-10（本机时间中午 12 点，日界线 04:00）
 const NOON = new Date(2026, 10, 10, 12, 0);
@@ -37,13 +44,16 @@ const task = (overrides: Partial<Item> = {}): Item => ({
   done_date: "",
   reschedule_count: 0,
   defer_streak: 0,
+  parent: "",
   version: 3,
   ...overrides,
 });
 
-/** 某天已经排了 count 条。 */
+/** 某天已经排了 count 条（别的任务，id 和 task1 不同）。 */
 const dayWith = (count: number, date: string) =>
-  Array.from({ length: count }, () => task({ planned_date: date }));
+  Array.from({ length: count }, (_, index) =>
+    task({ id: `other-${date}-${index}`, planned_date: date }),
+  );
 
 describe("每日上限", () => {
   test("只数计划日期正好是那天、还没处理的任务", () => {
@@ -394,9 +404,29 @@ describe("completeTask / uncompleteTask：完成和取消完成", () => {
 
   test("完成日期按日界线算：凌晨 3 点完成的算前一天", () => {
     const result = completeTask(
-      task({ planned_date: YESTERDAY, original_date: YESTERDAY }),
+      task(),
       ctx({ now: new Date(2026, 10, 11, 3, 0) }),
     );
+
+    expect(result.ok && result.updates[0]?.changes.done_date).toBe(TODAY);
+  });
+
+  test("补做里补勾过期的任务：完成日期记在计划那天，操作记录的所属日期还是今天", () => {
+    const overdue = task({
+      planned_date: YESTERDAY,
+      original_date: "2026-11-07",
+    });
+
+    const result = completeTask(overdue, ctx());
+
+    expect(result.ok && result.updates[0]?.changes.done_date).toBe(YESTERDAY);
+    expect(result.ok && result.events[0]?.logical_date).toBe(TODAY);
+  });
+
+  test("提前做完以后的任务：完成日期是今天", () => {
+    const future = task({ planned_date: TOMORROW, original_date: TOMORROW });
+
+    const result = completeTask(future, ctx());
 
     expect(result.ok && result.updates[0]?.changes.done_date).toBe(TODAY);
   });
@@ -483,6 +513,421 @@ describe("abandonTask：放弃", () => {
         ok: false,
         reason: "wrong_state",
       });
+    }
+  });
+});
+
+describe("顺延", () => {
+  const deferCtx = (
+    overrides: Omit<Partial<DeferContext>, "settings"> & {
+      settings?: Partial<DeferContext["settings"]>;
+    } = {},
+  ): DeferContext => ({
+    now: NOON,
+    items: [],
+    ...overrides,
+    settings: {
+      day_boundary: "04:00",
+      daily_limit: 8,
+      defer_threshold: 3,
+      defer_basis: "delay_days",
+      ...overrides.settings,
+    },
+  });
+
+  describe("deferTarget：挪到哪天", () => {
+    test("今天的挪到明天", () => {
+      expect(deferTarget({ planned_date: TODAY }, TODAY)).toBe(TOMORROW);
+    });
+
+    test("补做时过期的挪到今天，不管过了几天", () => {
+      expect(deferTarget({ planned_date: YESTERDAY }, TODAY)).toBe(TODAY);
+      expect(deferTarget({ planned_date: "2026-11-01" }, TODAY)).toBe(TODAY);
+    });
+  });
+
+  describe("deferTask", () => {
+    test("挪到明天，连续顺延次数 +1，原定日期和改期次数不动，记一条顺延带标签", () => {
+      const due = task({
+        original_date: "2026-11-09",
+        reschedule_count: 1,
+        defer_streak: 1,
+      });
+
+      expect(deferTask(due, { tag: "tag1" }, deferCtx())).toEqual({
+        ok: true,
+        creates: [],
+        updates: [
+          {
+            id: "task1",
+            version: 3,
+            changes: { planned_date: TOMORROW, defer_streak: 2 },
+          },
+        ],
+        events: [
+          {
+            item: "task1",
+            action: "defer",
+            at: NOON.toISOString(),
+            logical_date: TODAY,
+            from_date: TODAY,
+            to_date: TOMORROW,
+            tag: "tag1",
+          },
+        ],
+      });
+    });
+
+    test("补做：过期的挪到今天", () => {
+      const overdue = task({
+        planned_date: YESTERDAY,
+        original_date: YESTERDAY,
+      });
+
+      const result = deferTask(overdue, { tag: "tag1" }, deferCtx());
+
+      expect(result.ok && result.updates[0]?.changes.planned_date).toBe(TODAY);
+      expect(result.ok && result.events[0]).toMatchObject({
+        from_date: YESTERDAY,
+        to_date: TODAY,
+      });
+    });
+
+    test("要选标签", () => {
+      expect(deferTask(task(), {}, deferCtx())).toEqual({
+        ok: false,
+        reason: "tag_required",
+      });
+    });
+
+    test("被拦下的原因先于标签：不能顺延就不用选标签", () => {
+      const stale = task({ original_date: "2026-11-07" });
+
+      expect(deferTask(stale, {}, deferCtx())).toEqual({
+        ok: false,
+        reason: "defer_limit",
+      });
+    });
+  });
+
+  describe("deferBlocker：能不能顺延", () => {
+    test("按拖延天数：拖了 2 天还能顺延，满 3 天就不能", () => {
+      const twoDays = task({ original_date: "2026-11-08" });
+      const threeDays = task({ original_date: "2026-11-07" });
+
+      expect(deferBlocker(twoDays, deferCtx())).toBeNull();
+      expect(deferBlocker(threeDays, deferCtx())).toBe("defer_limit");
+    });
+
+    test("按拖延天数时，拖延天数算到今天：补做时昨晚忘了收尾也照算", () => {
+      // 原定 11/7，计划在昨天（11/9），今天补做：拖延天数是 3，不是 2
+      const overdue = task({
+        planned_date: YESTERDAY,
+        original_date: "2026-11-07",
+      });
+
+      expect(deferBlocker(overdue, deferCtx())).toBe("defer_limit");
+    });
+
+    test("按拖延天数时，改期过的任务到新日期那天往往已经不能顺延", () => {
+      const rescheduled = task({
+        original_date: "2026-11-03",
+        reschedule_count: 1,
+      });
+
+      expect(deferBlocker(rescheduled, deferCtx())).toBe("defer_limit");
+    });
+
+    test("按连续顺延次数：顺延过 2 次还能，3 次就不能；拖延天数不管", () => {
+      const settings = { defer_basis: "defer_streak" as const };
+      const twice = task({ original_date: "2026-11-03", defer_streak: 2 });
+      const thrice = task({ defer_streak: 3 });
+
+      expect(deferBlocker(twice, deferCtx({ settings }))).toBeNull();
+      expect(deferBlocker(thrice, deferCtx({ settings }))).toBe("defer_limit");
+    });
+
+    test("阈值从设置来", () => {
+      const oneDay = task({ original_date: YESTERDAY });
+
+      expect(
+        deferBlocker(oneDay, deferCtx({ settings: { defer_threshold: 1 } })),
+      ).toBe("defer_limit");
+      expect(
+        deferBlocker(oneDay, deferCtx({ settings: { defer_threshold: 5 } })),
+      ).toBeNull();
+    });
+
+    test("明天已满不能顺延；补做时看的是今天满没满", () => {
+      expect(
+        deferBlocker(task(), deferCtx({ items: dayWith(8, TOMORROW) })),
+      ).toBe("day_full");
+      const overdue = task({
+        planned_date: YESTERDAY,
+        original_date: YESTERDAY,
+      });
+      expect(
+        deferBlocker(overdue, deferCtx({ items: dayWith(8, TOMORROW) })),
+      ).toBeNull();
+      expect(
+        deferBlocker(overdue, deferCtx({ items: dayWith(8, TODAY) })),
+      ).toBe("day_full");
+    });
+
+    test("还没到计划日期的不能顺延；不在日程里的也不能", () => {
+      const future = task({ planned_date: TOMORROW, original_date: TOMORROW });
+
+      expect(deferBlocker(future, deferCtx())).toBe("not_due");
+      expect(deferBlocker(task({ state: "done" }), deferCtx())).toBe(
+        "wrong_state",
+      );
+    });
+  });
+});
+
+describe("拆分", () => {
+  const part = (id: string, title: string, date: string): SplitPart => ({
+    id,
+    title,
+    date,
+  });
+
+  test("原任务关闭为已拆分；子任务继承池子、原定日期、改期次数、连续顺延次数，指向原任务", () => {
+    const due = task({
+      pool: "unscheduled",
+      original_date: "2026-11-07",
+      reschedule_count: 1,
+      defer_streak: 2,
+    });
+
+    const result = splitTask(
+      due,
+      {
+        parts: [
+          part("child1", " 列提纲 ", TODAY),
+          part("child2", "写正文", "2026-11-12"),
+        ],
+        tag: "tag1",
+      },
+      ctx(),
+    );
+
+    expect(result).toEqual({
+      ok: true,
+      creates: [
+        {
+          id: "child1",
+          pool: "unscheduled",
+          state: "scheduled",
+          title: "列提纲",
+          planned_date: TODAY,
+          original_date: "2026-11-07",
+          reschedule_count: 1,
+          defer_streak: 2,
+          parent: "task1",
+        },
+        {
+          id: "child2",
+          pool: "unscheduled",
+          state: "scheduled",
+          title: "写正文",
+          planned_date: "2026-11-12",
+          original_date: "2026-11-07",
+          reschedule_count: 1,
+          defer_streak: 2,
+          parent: "task1",
+        },
+      ],
+      updates: [{ id: "task1", version: 3, changes: { state: "split" } }],
+      events: [
+        {
+          item: "task1",
+          action: "split",
+          at: NOON.toISOString(),
+          logical_date: TODAY,
+          from_date: TODAY,
+          tag: "tag1",
+        },
+        {
+          item: "child1",
+          action: "create",
+          at: NOON.toISOString(),
+          logical_date: TODAY,
+          to_date: TODAY,
+        },
+        {
+          item: "child2",
+          action: "create",
+          at: NOON.toISOString(),
+          logical_date: TODAY,
+          to_date: "2026-11-12",
+        },
+      ],
+    });
+  });
+
+  test("还没到期的任务拆分：和调整计划一样，子任务的原定日期是自己的日期", () => {
+    const future = task({
+      planned_date: "2026-11-15",
+      original_date: "2026-11-15",
+    });
+
+    const result = splitTask(
+      future,
+      {
+        parts: [
+          part("child1", "一", "2026-11-15"),
+          part("child2", "二", "2026-11-20"),
+        ],
+        tag: "tag1",
+      },
+      ctx(),
+    );
+
+    expect(
+      result.ok && result.creates.map((child) => child.original_date),
+    ).toEqual(["2026-11-15", "2026-11-20"]);
+  });
+
+  test("可以只拆成一条：换成一个更小的第一步，拖延接着算", () => {
+    const result = splitTask(
+      task({ original_date: YESTERDAY, planned_date: YESTERDAY }),
+      { parts: [part("child1", "先打开文档", TODAY)], tag: "tag1" },
+      ctx(),
+    );
+
+    expect(result.ok && result.creates).toHaveLength(1);
+    expect(result.ok && result.creates[0]?.original_date).toBe(YESTERDAY);
+  });
+
+  test("标题空着的行不算；一条都没写被拒绝", () => {
+    const result = splitTask(
+      task(),
+      {
+        parts: [part("child1", "写正文", TODAY), part("child2", "  ", TODAY)],
+        tag: "tag1",
+      },
+      ctx(),
+    );
+    expect(result.ok && result.creates.map((child) => child.id)).toEqual([
+      "child1",
+    ]);
+    expect(result.ok && result.events).toHaveLength(2);
+
+    expect(
+      splitTask(
+        task(),
+        { parts: [part("child1", " ", TODAY)], tag: "tag1" },
+        ctx(),
+      ),
+    ).toEqual({ ok: false, reason: "no_parts" });
+  });
+
+  test(`最多拆成 ${MAX_SPLIT_PARTS} 条`, () => {
+    const parts = (count: number) =>
+      Array.from({ length: count }, (_, index) =>
+        part(`child${index}`, `第 ${index} 步`, "2026-11-20"),
+      );
+    const roomy = ctx({ settings: { day_boundary: "04:00", daily_limit: 50 } });
+
+    expect(
+      splitTask(task(), { parts: parts(MAX_SPLIT_PARTS), tag: "tag1" }, roomy)
+        .ok,
+    ).toBe(true);
+    expect(
+      splitTask(
+        task(),
+        { parts: parts(MAX_SPLIT_PARTS + 1), tag: "tag1" },
+        roomy,
+      ),
+    ).toEqual({ ok: false, reason: "too_many_parts" });
+  });
+
+  test("子任务的日期不能早于今天，也要是合法日期", () => {
+    expect(
+      splitTask(
+        task(),
+        { parts: [part("child1", "一", YESTERDAY)], tag: "tag1" },
+        ctx(),
+      ),
+    ).toEqual({ ok: false, reason: "past_date" });
+    expect(
+      splitTask(
+        task(),
+        { parts: [part("child1", "一", "2026-11-31")], tag: "tag1" },
+        ctx(),
+      ),
+    ).toEqual({ ok: false, reason: "invalid_date" });
+  });
+
+  test("每日上限：原任务的名额让出来，同一天的子任务累加", () => {
+    // 今天连原任务一共 8 条：拆成一条放今天正好占回原任务的名额，两条就超了
+    const items = [...dayWith(7, TODAY), task()];
+
+    expect(
+      splitTask(
+        task(),
+        { parts: [part("child1", "一", TODAY)], tag: "tag1" },
+        ctx({ items }),
+      ).ok,
+    ).toBe(true);
+    expect(
+      splitTask(
+        task(),
+        {
+          parts: [part("child1", "一", TODAY), part("child2", "二", TODAY)],
+          tag: "tag1",
+        },
+        ctx({ items }),
+      ),
+    ).toEqual({ ok: false, reason: "day_full" });
+    expect(
+      splitTask(
+        task(),
+        {
+          parts: [part("child1", "一", TODAY), part("child2", "二", TOMORROW)],
+          tag: "tag1",
+        },
+        ctx({ items }),
+      ).ok,
+    ).toBe(true);
+  });
+
+  test("splitDayLoads：每行排进去后那天一共几条，空行是 null", () => {
+    const items = [...dayWith(3, TODAY), task(), ...dayWith(8, TOMORROW)];
+
+    expect(
+      splitDayLoads(
+        task(),
+        [
+          part("a", "一", TODAY),
+          part("b", "", TODAY),
+          part("c", "三", TODAY),
+          part("d", "四", TOMORROW),
+        ],
+        items,
+      ),
+    ).toEqual([4, null, 5, 9]);
+  });
+
+  test("要选标签；日期的问题先于标签", () => {
+    expect(
+      splitTask(task(), { parts: [part("child1", "一", TODAY)] }, ctx()),
+    ).toEqual({ ok: false, reason: "tag_required" });
+    expect(
+      splitTask(task(), { parts: [part("child1", "一", YESTERDAY)] }, ctx()),
+    ).toEqual({ ok: false, reason: "past_date" });
+  });
+
+  test("只能拆日程里还没处理的任务", () => {
+    for (const state of ["done", "abandoned", "pooled", "split"] as const) {
+      expect(
+        splitTask(
+          task({ state }),
+          { parts: [part("child1", "一", TODAY)], tag: "tag1" },
+          ctx(),
+        ),
+      ).toEqual({ ok: false, reason: "wrong_state" });
     }
   });
 });
