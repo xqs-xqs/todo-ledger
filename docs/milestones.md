@@ -21,6 +21,9 @@
 - **新条目的 id** 由调用方先生成再传进 domain（PocketBase 的 15 位 id），这样同一次 batch 里的操作记录能指向它。
 - **版本号**：每次更新条目都带上读到的 `version`（动作结果里 `updates[].version`）；和库里一致才放行，由服务器 +1。
 - **`pb_hooks` 只做三件事**：版本号乐观锁、每日上限和名额复核、抓 B站 / 公众号信息。钩子不能直接用 TypeScript 的 domain，所以计数逻辑在钩子里另写一份很小的，靠集成测试保证两边一致。
+- **条目的钩子**（`pb_hooks/items.pb.js`，检查逻辑在 `items_checks.js`）：只管经接口来的请求，应用和后台都算，batch 里的每一步也会触发。检查和写入放在同一个事务里，两个同时到的请求会排队。更新 `items` 必须带读到的 `version`，和库里一致才放行并 +1。每日上限只在“新排进某天”时检查（新建，或计划日期变了，且状态是已排期），所以取消完成不拦。
+- **钩子拒绝时的响应**：`data.<字段>.code` 是给应用认的标识——`data.version.code` 为 `version_conflict`（409）或 `version_required`（400），`data.planned_date.code` 为 `day_full`（400）。在 batch 里整批返回 400，同样的内容在 `data.requests.<第几个>.response` 里。
+- **钩子里的全局名字**：用到新的 PocketBase 全局名字（比如 `onRecordUpdateRequest`），要加进 `eslint.config.js` 里 `pb_hooks` 那一段的 `globals`。钩子的每个处理函数单独运行，看不到文件里别的变量，共用的代码放进普通 `.js` 文件用 `require` 取。
 - **集成测试**：Vitest 启动真实的 PocketBase（临时数据目录），跑表结构和钩子。PocketBase 用跨平台的 Node 脚本下载固定版本，不提交二进制。用例在 `tests/pb/`，每个测试文件用 `tests/pb/server.ts` 的 `startPocketBase()` 起一个全新的实例，拿到未登录、普通用户、超级用户三种身份的请求函数；请求用原生 `fetch`。
 - **PocketBase**：固定 0.40.6，版本号和 zip 校验值写在 `scripts/pocketbase.ts`，下载到 `.pocketbase/`（不提交）。`npm run pb` 和集成测试用同一组启动参数（`pocketBaseArgs`）：迁移和钩子用仓库里的，关闭 `--automigrate`，在后台改表不会生成迁移文件。目前只支持 Windows x64 和 Linux x64，其他平台要先补校验值。下载不了时把 zip 手动放进 `.pocketbase/` 即可。
 - **迁移**：表结构只从 `pb_migrations/` 里手写的迁移来；合并后的迁移文件不再改，改表加新文件。池子、状态、平台、动作的英文标识以 `1794312000_create_collections.js` 为准。
@@ -68,9 +71,7 @@
 | --- | --- | --- | --- |
 | M3 | domain：逻辑日期（日界线）、日期加减、拖延天数、变色分级 | 读测试用例；`npm test` | 完成 |
 | M4 | domain：日程动作——新建、排期、调整计划 / 改期的判定、完成、取消完成、每日上限 | 同上 | 完成 |
-| M5 | `pb_hooks`：版本号乐观锁 + 每日上限复核；集成测试（含 batch 里的钩子是否触发） | `npm run test:pb` 通过；后台手动改旧版本号被拒绝 | — |
-
-M5 的钩子里如果用到新的 PocketBase 全局名字（比如 `onRecordUpdateRequest`），要加进 `eslint.config.js` 里 `pb_hooks` 那一段的 `globals`。
+| M5 | `pb_hooks`：版本号乐观锁 + 每日上限复核；集成测试（含 batch 里的钩子是否触发） | `npm run test:pb` 通过；后台手动改旧版本号被拒绝 | 完成 |
 
 ### 阶段 3 · 今天列表（M6–M8）
 
@@ -79,6 +80,8 @@ M5 的钩子里如果用到新的 PocketBase 全局名字（比如 `onRecordUpda
 | M6 | 数据层 + 登录页：PocketBase 客户端、读取设置、切回前台刷新、失败重试和冲突处理的统一做法 | 本机登录；断开 PocketBase 后操作，看到提示且输入还在 | — |
 | M7 | 今天列表：新建（默认今天，可选日期）、`原定 · 已拖 · 改期` 一行和变色、完成 / 取消完成、满 8 条被拦下 | 本机新建、勾选；在后台把原定日期改早，看到天数和颜色 | — |
 | M8 | 标签选择器（当场新建、按该动作的使用次数排序、不预选）+ 卡片上挪日期（调整计划 / 改期）+ 放弃 | 到期前挪不要标签、原定日期跟着变；到期后挪要标签、改期次数 +1；后台看到操作记录 | — |
+
+M6 的数据层把 domain 返回的 `{ creates, updates, events }` 拼成一个 batch：`updates` 的 `version` 和 `changes` 合并成请求体，新条目的 id 在调 domain 前生成，冲突和满额按“钩子拒绝时的响应”识别。条目的写入一律走 batch。
 
 M6 登录用的账号要先在后台的 `users` 表里手动建一个；本机第一次 `npm run pb` 时，终端会给出创建超级用户（后台账号）的链接。
 
@@ -176,6 +179,5 @@ M29 的手动切换：给 `<html>` 加一个属性（比如 `data-theme="dark"`�
 
 ## 要在对应里程碑里先验证的风险
 
-- **M5**：batch 请求里的每一步是否都会触发钩子。如果不会，改成在钩子里提供一个自定义接口来做“条目 + 操作记录”的事务写入，M4 的 domain 不受影响。
 - **M14**：窗口缩到托盘后，网页里的定时器可能被系统降频。如果通知不准时，改由 Tauri 一侧定时唤醒网页。
 - **M26**：B站和公众号的封面有防盗链，图片要不带来源地加载；香港服务器抓公众号可能被要求验证，那时按 PRD 退回手写。

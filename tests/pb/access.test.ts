@@ -62,6 +62,7 @@ test("登录后：条目能建能改，不能删", async () => {
 
   const update = await pb.user("PATCH", records("items", item.id), {
     planned_date: "2026-11-11",
+    version: 0,
   });
   expect(update.status).toBe(200);
 
@@ -109,7 +110,7 @@ test("batch：条目改动和操作记录一起成功", async () => {
       {
         method: "PATCH",
         url: records("items", item.id),
-        body: { state: "done" },
+        body: { state: "done", version: 0 },
       },
       {
         method: "POST",
@@ -135,7 +136,7 @@ test("batch：操作记录写不进时，条目改动也不落库", async () => 
       {
         method: "PATCH",
         url: records("items", item.id),
-        body: { state: "done" },
+        body: { state: "done", version: 0 },
       },
       {
         method: "POST",
