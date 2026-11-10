@@ -4,17 +4,21 @@
 import type { DateString } from "./dates";
 import type { DelayLevels } from "./delay";
 
-export type Pool =
-  | "unscheduled" // 待安排
-  | "question" // 疑问
-  | "ponder" // 待思考
-  | "ask_ai" // 待问 AI
-  | "answer" // 待看回答
-  | "video" // 待看视频
-  | "article" // 待看文章
-  | "want" // 想做
-  | "buy" // 待买
-  | "idea"; // 灵感
+/** 池子的英文标识（周期事项单独一张表，不在这里）。 */
+export const POOLS = [
+  "unscheduled", // 待安排
+  "question", // 疑问
+  "ponder", // 待思考
+  "ask_ai", // 待问 AI
+  "answer", // 待看回答
+  "video", // 待看视频
+  "article", // 待看文章
+  "want", // 想做
+  "buy", // 待买
+  "idea", // 灵感
+] as const;
+
+export type Pool = (typeof POOLS)[number];
 
 export type ItemState =
   | "pooled" // 池中
@@ -47,6 +51,8 @@ export interface Item {
   title: string;
   planned_date: DateString;
   original_date: DateString;
+  /** 完成那天（按日界线算），没完成是空字符串 */
+  done_date: DateString;
   reschedule_count: number;
   defer_streak: number;
   version: number;
@@ -76,6 +82,15 @@ export interface ItemUpdate {
   version: number;
   changes: Partial<Omit<Item, "id" | "version">>;
 }
+
+/** tags 表的一行（merged_into 是 v0.2 的标签合并，这里用不到）。 */
+export interface Tag {
+  id: string;
+  name: string;
+}
+
+/** 当场新建的标签，和动作一起提交。 */
+export type NewTag = Tag;
 
 /** 要新增的操作记录。 */
 export interface NewEvent {

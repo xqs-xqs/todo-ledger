@@ -6,6 +6,7 @@ import {
   isValidDate,
   logicalDate,
   parseTimeOfDay,
+  weekday,
 } from "./dates";
 
 /** 按本机时间构造时间点（月份从 1 起），所以结果和测试机的时区无关。 */
@@ -127,5 +128,21 @@ describe("diffDays", () => {
 
   test("日期不合法就抛错", () => {
     expect(() => diffDays("2026-11-10", "明天")).toThrow();
+  });
+});
+
+describe("weekday", () => {
+  test("0 是星期日，6 是星期六", () => {
+    expect(weekday("2026-11-08")).toBe(0);
+    expect(weekday("2026-11-10")).toBe(2);
+    expect(weekday("2026-11-14")).toBe(6);
+  });
+
+  test("1970 年以前也对", () => {
+    expect(weekday("1969-12-31")).toBe(3);
+  });
+
+  test("日期不合法就抛错", () => {
+    expect(() => weekday("2026-13-01")).toThrow();
   });
 });

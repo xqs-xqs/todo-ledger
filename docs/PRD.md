@@ -42,8 +42,9 @@ Nov 9, 2026 · @Felix
 - **原定日期**：任务第一次到期的那天。还没到那天之前挪动算调整计划，原定日期跟着变，不用选标签；到了那天或之后再挪才算改期。
 - **拖延天数**：今天减去原定日期；原定日期还没到时算 0。
 - **改期次数**：到期之后被改到其他日期的次数。
-- 例：`原定 11/3 · 已拖 6 天 · 改期 1 次`。
+- 例：`原定 11/3 · 已拖 6 天 · 改期 1 次`。拖延天数、改期次数是 0 时不显示，比如今天新建的只显示 `原定 11/10`。
 - 颜色按拖延天数分级：0 天正常，1–2 天黄，3–6 天橙，7 天及以上红。
+- 已完成的任务，拖延天数定格在完成那天。
 
 ### 平时能做什么
 
@@ -232,7 +233,7 @@ Nov 9, 2026 · @Felix
 
 | 表 | 存什么 | 关键字段 |
 | --- | --- | --- |
-| items | 所有条目；池子里的和日程里的是同一条记录 | pool、state、title、note、url、platform、cover、duration、pooled\_at、renew\_count、planned\_date、original\_date、reschedule\_count、return\_count、defer\_streak、rank、parent、version |
+| items | 所有条目；池子里的和日程里的是同一条记录 | pool、state、title、note、url、platform、cover、duration、pooled\_at、renew\_count、planned\_date、original\_date、done\_date、reschedule\_count、return\_count、defer\_streak、rank、parent、version |
 | recurring | 周期规则 | name、rule、next\_due、remind\_days、note |
 | events | 操作记录 | item、action、at、logical\_date、from\_date、to\_date、tag |
 | tags | 标签 | name、merged\_into |
@@ -240,6 +241,7 @@ Nov 9, 2026 · @Felix
 
 拖进日程就是给条目填上 planned\_date、状态改成“已排期”；放回就是清空日期、状态改回“池中”。始终是同一条记录，不复制。
 
+- done\_date 是完成那天（按日界线算），取消完成时清空；今天列表靠它列出“今天做完的”。
 - defer\_streak 是连续顺延次数，改期或重新排期时清零，给“阈值依据 = 连续顺延次数”用。
 - rank 是排序用的顺序值，见“界面”里的排序。
 - 登录：只有一个用户，账号在 PocketBase 后台创建；应用里只有登录页，没有注册。

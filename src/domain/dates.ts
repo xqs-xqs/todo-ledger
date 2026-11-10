@@ -47,6 +47,12 @@ export function diffDays(from: DateString, to: DateString): number {
   return mustDayNumber(to) - mustDayNumber(from);
 }
 
+/** 星期几：0 是星期日，6 是星期六。 */
+export function weekday(date: DateString): number {
+  // 1970-01-01 是星期四
+  return (((mustDayNumber(date) + 4) % 7) + 7) % 7;
+}
+
 /** 把 "HH:MM" 换成当天的第几分钟，比如 "04:00" 是 240。 */
 export function parseTimeOfDay(time: string): number {
   const match = TIME_PATTERN.exec(time);

@@ -1,6 +1,11 @@
 import { describe, expect, test } from "vitest";
 
-import { delayDays, delayLevel, type DelayLevels } from "./delay";
+import {
+  delayDays,
+  delayLevel,
+  taskDelayDays,
+  type DelayLevels,
+} from "./delay";
 
 describe("delayDays：拖延天数", () => {
   test("PRD 的例子：原定 11/3，今天 11/9，已拖 6 天", () => {
@@ -18,6 +23,27 @@ describe("delayDays：拖延天数", () => {
 
   test("跨月照算", () => {
     expect(delayDays("2026-10-30", "2026-11-02")).toBe(3);
+  });
+});
+
+describe("taskDelayDays：一条任务的拖延天数", () => {
+  test("没完成的算到今天", () => {
+    const item = {
+      state: "scheduled",
+      original_date: "2026-11-03",
+      done_date: "",
+    } as const;
+    expect(taskDelayDays(item, "2026-11-10")).toBe(7);
+  });
+
+  test("完成的定格在完成那天，之后再看也不变", () => {
+    const item = {
+      state: "done",
+      original_date: "2026-11-03",
+      done_date: "2026-11-05",
+    } as const;
+    expect(taskDelayDays(item, "2026-11-05")).toBe(2);
+    expect(taskDelayDays(item, "2026-11-20")).toBe(2);
   });
 });
 

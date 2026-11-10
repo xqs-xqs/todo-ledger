@@ -59,6 +59,7 @@ export default defineConfig([
         Collection: "readonly",
         Record: "readonly",
         RelationField: "readonly",
+        TextField: "readonly",
         onRecordCreateRequest: "readonly",
         onRecordUpdateRequest: "readonly",
         ApiError: "readonly",

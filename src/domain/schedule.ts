@@ -1,4 +1,4 @@
-// 日程动作：新建、排期、挪日期（调整计划 / 改期）、完成、取消完成，以及每日上限。
+// 日程动作：新建、排期、挪日期（调整计划 / 改期）、完成、取消完成、放弃，以及每日上限。
 // 每个动作返回一组一起提交的写入（条目 + 操作记录），或者拒绝原因。
 
 import { isValidDate, logicalDate, type DateString } from "./dates";
@@ -125,25 +125,44 @@ export function moveTask(
   );
 }
 
-/** 完成一条日程任务。不要标签。 */
+/** 完成一条日程任务，记下完成那天。不要标签。 */
 export function completeTask(item: Item, ctx: ActionContext): ActionResult {
   if (item.state !== "scheduled") return reject("wrong_state");
+  const today = todayOf(ctx);
   return updated(
     item,
-    { state: "done" },
-    newEvent(item.id, "complete", ctx, todayOf(ctx)),
+    { state: "done", done_date: today },
+    newEvent(item.id, "complete", ctx, today),
   );
 }
 
-/** 取消完成：回到原来的计划日期。这是纠错，不受每日上限拦截。 */
+/** 取消完成：回到原来的计划日期，清掉完成日期。这是纠错，不受每日上限拦截。 */
 export function uncompleteTask(item: Item, ctx: ActionContext): ActionResult {
   if (item.state !== "done" || item.planned_date === "") {
     return reject("wrong_state");
   }
   return updated(
     item,
-    { state: "scheduled" },
+    { state: "scheduled", done_date: "" },
     newEvent(item.id, "uncomplete", ctx, todayOf(ctx)),
+  );
+}
+
+/** 放弃：关闭，不再出现。要标签。计划日期留着，记录里写上原来排在哪天。 */
+export function abandonTask(
+  item: Item,
+  input: { tag?: string },
+  ctx: ActionContext,
+): ActionResult {
+  if (item.state !== "scheduled") return reject("wrong_state");
+  if (!input.tag) return reject("tag_required");
+  return updated(
+    item,
+    { state: "abandoned" },
+    newEvent(item.id, "abandon", ctx, todayOf(ctx), {
+      from_date: item.planned_date,
+      tag: input.tag,
+    }),
   );
 }
 

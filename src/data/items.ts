@@ -1,0 +1,21 @@
+import type PocketBase from "pocketbase";
+
+import type { DateString } from "../domain/dates";
+import type { Item } from "../domain/types";
+
+/**
+ * 日程里还没处理的全部任务（过期的、今天的、以后的），加上今天完成的。
+ * 今天列表从里面挑；数某天的名额也要用到以后的日子，所以一起取。按创建时间排。
+ */
+export function fetchActiveItems(
+  pb: PocketBase,
+  today: DateString,
+): Promise<Item[]> {
+  return pb.collection("items").getFullList<Item>({
+    filter: pb.filter(
+      "state = 'scheduled' || (state = 'done' && done_date = {:today})",
+      { today },
+    ),
+    sort: "created",
+  });
+}

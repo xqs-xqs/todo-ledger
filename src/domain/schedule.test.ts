@@ -1,6 +1,7 @@
 import { describe, expect, test } from "vitest";
 
 import {
+  abandonTask,
   completeTask,
   countOnDay,
   createTask,
@@ -33,6 +34,7 @@ const task = (overrides: Partial<Item> = {}): Item => ({
   title: "写周报",
   planned_date: TODAY,
   original_date: TODAY,
+  done_date: "",
   reschedule_count: 0,
   defer_streak: 0,
   version: 3,
@@ -368,11 +370,17 @@ describe("moveTask：挪日期", () => {
 });
 
 describe("completeTask / uncompleteTask：完成和取消完成", () => {
-  test("完成：状态变已完成，带上读到的版本号，记一条完成，不要标签", () => {
+  test("完成：状态变已完成，记下完成那天，带上读到的版本号，记一条完成，不要标签", () => {
     expect(completeTask(task(), ctx())).toEqual({
       ok: true,
       creates: [],
-      updates: [{ id: "task1", version: 3, changes: { state: "done" } }],
+      updates: [
+        {
+          id: "task1",
+          version: 3,
+          changes: { state: "done", done_date: TODAY },
+        },
+      ],
       events: [
         {
           item: "task1",
@@ -384,6 +392,15 @@ describe("completeTask / uncompleteTask：完成和取消完成", () => {
     });
   });
 
+  test("完成日期按日界线算：凌晨 3 点完成的算前一天", () => {
+    const result = completeTask(
+      task({ planned_date: YESTERDAY, original_date: YESTERDAY }),
+      ctx({ now: new Date(2026, 10, 11, 3, 0) }),
+    );
+
+    expect(result.ok && result.updates[0]?.changes.done_date).toBe(TODAY);
+  });
+
   test("已经完成或放弃的不能再完成", () => {
     for (const state of ["done", "abandoned", "pooled"] as const) {
       expect(completeTask(task({ state }), ctx())).toEqual({
@@ -393,13 +410,19 @@ describe("completeTask / uncompleteTask：完成和取消完成", () => {
     }
   });
 
-  test("取消完成：回到已排期，计划日期不动，记一条取消完成", () => {
-    const done = task({ state: "done" });
+  test("取消完成：回到已排期，计划日期不动，清掉完成日期，记一条取消完成", () => {
+    const done = task({ state: "done", done_date: TODAY });
 
     expect(uncompleteTask(done, ctx())).toEqual({
       ok: true,
       creates: [],
-      updates: [{ id: "task1", version: 3, changes: { state: "scheduled" } }],
+      updates: [
+        {
+          id: "task1",
+          version: 3,
+          changes: { state: "scheduled", done_date: "" },
+        },
+      ],
       events: [
         {
           item: "task1",
@@ -423,5 +446,43 @@ describe("completeTask / uncompleteTask：完成和取消完成", () => {
       ok: false,
       reason: "wrong_state",
     });
+  });
+});
+
+describe("abandonTask：放弃", () => {
+  test("状态变已放弃，计划日期不动，记一条放弃，带标签和原来排的日期", () => {
+    const overdue = task({ planned_date: YESTERDAY, original_date: YESTERDAY });
+
+    expect(abandonTask(overdue, { tag: "tag1" }, ctx())).toEqual({
+      ok: true,
+      creates: [],
+      updates: [{ id: "task1", version: 3, changes: { state: "abandoned" } }],
+      events: [
+        {
+          item: "task1",
+          action: "abandon",
+          at: NOON.toISOString(),
+          logical_date: TODAY,
+          from_date: YESTERDAY,
+          tag: "tag1",
+        },
+      ],
+    });
+  });
+
+  test("要选标签", () => {
+    expect(abandonTask(task(), {}, ctx())).toEqual({
+      ok: false,
+      reason: "tag_required",
+    });
+  });
+
+  test("只能放弃日程里还没处理的任务", () => {
+    for (const state of ["done", "abandoned", "pooled"] as const) {
+      expect(abandonTask(task({ state }), { tag: "tag1" }, ctx())).toEqual({
+        ok: false,
+        reason: "wrong_state",
+      });
+    }
   });
 });

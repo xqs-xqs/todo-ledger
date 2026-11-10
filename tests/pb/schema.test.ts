@@ -43,6 +43,7 @@ test("迁移建好 5 张表，字段和 PRD 的数据模型一致", async () => 
       "renew_count",
       "planned_date",
       "original_date",
+      "done_date",
       "reschedule_count",
       "return_count",
       "defer_streak",
@@ -115,9 +116,18 @@ test("枚举和日期格式由表结构把关", async () => {
   const { status, body } = await pb.user<{ data: Record<string, unknown> }>(
     "POST",
     "/api/collections/items/records",
-    { pool: "nope", state: "pooled", planned_date: "2026/11/10" },
+    {
+      pool: "nope",
+      state: "pooled",
+      planned_date: "2026/11/10",
+      done_date: "11-10",
+    },
   );
 
   expect(status).toBe(400);
-  expect(Object.keys(body.data).sort()).toEqual(["planned_date", "pool"]);
+  expect(Object.keys(body.data).sort()).toEqual([
+    "done_date",
+    "planned_date",
+    "pool",
+  ]);
 });

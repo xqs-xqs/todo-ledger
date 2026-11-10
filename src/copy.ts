@@ -1,24 +1,98 @@
 /** 界面文案集中在这里。改名、改措辞只动这个文件，组件里不写中文。 */
+import type { RejectReason } from "@/domain/types";
+
 export const copy = {
   app: {
     name: "todo-ledger",
     tagline: "一本给拖延记账的待办账本",
   },
-  /** M1 的空壳页面，后面的里程碑换成真实界面后删掉。 */
-  shell: {
-    themeHint: "切换系统的日夜模式，下面的颜色会跟着变。",
-    surfaces: "底色和文字",
-    actions: "操作",
-    delayLevels: "拖延分级",
-    cardSample: "卡片上的正文",
-    mutedSample: "弱化的说明文字",
-    primaryAction: "主操作",
-    secondaryAction: "次要操作",
-    destructiveAction: "危险操作",
-    delaySamples: [
-      "原定 11/9 · 已拖 1 天",
-      "原定 11/6 · 已拖 4 天 · 改期 1 次",
-      "原定 11/1 · 已拖 9 天 · 改期 2 次",
-    ],
+  common: {
+    close: "关闭",
+    loading: "加载中…",
+    retry: "重试",
   },
+  login: {
+    email: "邮箱",
+    password: "密码",
+    submit: "登录",
+    submitting: "登录中…",
+    wrongPassword: "邮箱或密码不对",
+    network: "连不上服务器，检查网络后再试",
+    failed: (message: string) => `登录失败：${message}`,
+  },
+  home: {
+    logout: "退出登录",
+    loadFailed: "加载失败",
+    loadFailedNetwork: "连不上服务器",
+  },
+  dates: {
+    weekdays: ["周日", "周一", "周二", "周三", "周四", "周五", "周六"],
+    long: (month: number, day: number, weekday: string) =>
+      `${month}月${day}日 ${weekday}`,
+    short: (month: number, day: number) => `${month}/${day}`,
+    shortWithYear: (year: number, month: number, day: number) =>
+      `${year}/${month}/${day}`,
+  },
+  today: {
+    quota: (count: number, limit: number) => `今天已排 ${count}/${limit}`,
+    empty: "今天没有要做的事",
+    doneHeading: "已完成",
+    upcoming: (count: number) => `以后 · ${count} 条`,
+    dayQuota: (count: number, limit: number) => `已排 ${count}/${limit}`,
+    loadFailed: "任务没加载出来",
+    newTitle: "新任务",
+    date: "日期",
+    add: "添加",
+    addedTo: (date: string) => `已加到 ${date}`,
+  },
+  task: {
+    /** 卡片上的“原定 11/3 · 已拖 6 天 · 改期 1 次” */
+    original: (date: string) => `原定 ${date}`,
+    delayed: (days: number) => `已拖 ${days} 天`,
+    rescheduled: (count: number) => `改期 ${count} 次`,
+    separator: " · ",
+    complete: "完成",
+    uncomplete: "取消完成",
+    more: "更多操作",
+    move: "挪日期",
+    abandon: "放弃",
+  },
+  move: {
+    title: "挪到哪天",
+    adjustHint: "还没到原定日期，算调整计划：原定日期跟着变，不用选标签。",
+    rescheduleHint: "已经到了原定日期，算改期：改期次数 +1，要选一个标签。",
+    confirm: "确定",
+    next: "下一步",
+    done: (date: string) => `已挪到 ${date}`,
+  },
+  /** 标签选择器 */
+  tags: {
+    prompts: {
+      reschedule: "为什么改期？",
+      abandon: "为什么放弃？",
+    },
+    input: "输入新标签，或从下面选一个",
+    create: (name: string) => `新建「${name}」`,
+    empty: "还没有标签，在上面输入一个",
+    loadFailed: "标签没加载出来",
+    back: "返回",
+  },
+  /** 写入失败的提示，见 src/hooks/useSubmit.ts */
+  errors: {
+    network: "没连上服务器，这次没有保存",
+    retry: "重试",
+    stale: "这条在别处改过了，已刷新，请再操作一次",
+    unknown: (message: string) => `没有保存：${message}`,
+    authExpired: "登录已过期，请重新登录",
+  },
+  /** domain 拒绝动作的原因 */
+  rejections: {
+    empty_title: "先写点内容",
+    invalid_date: "日期不对",
+    past_date: "不能选今天之前的日期",
+    same_date: "还是原来那天",
+    day_full: "那天已经排满了",
+    wrong_state: "这条已经处理过了，已刷新",
+    tag_required: "要选一个标签",
+  } satisfies Record<RejectReason, string>,
 } as const;
