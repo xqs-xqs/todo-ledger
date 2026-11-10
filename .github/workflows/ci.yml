@@ -22,4 +22,10 @@ jobs:
       - run: npm run format:check
       - run: npm run typecheck
       - run: npm test
+      # 集成测试要用 PocketBase，按下载脚本的内容缓存，换版本时自动重新下载
+      - uses: actions/cache@v6
+        with:
+          path: .pocketbase
+          key: pocketbase-${{ runner.os }}-${{ hashFiles('scripts/pocketbase.ts') }}
+      - run: npm run test:pb
       - run: npm run build

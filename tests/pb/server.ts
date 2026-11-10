@@ -1,0 +1,142 @@
+// 集成测试用：起一个真实的 PocketBase（临时数据目录、随机端口），跑仓库里的迁移和钩子。
+import { execFile, spawn } from "node:child_process";
+import { once } from "node:events";
+import { mkdtemp, rm } from "node:fs/promises";
+import { createServer } from "node:net";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import { promisify } from "node:util";
+
+import { ensurePocketBase, pocketBaseArgs } from "../../scripts/pocketbase.ts";
+
+const SUPERUSER = { email: "admin@example.com", password: "test-admin-pass" };
+const USER = { email: "user@example.com", password: "test-user-pass" };
+
+export interface ApiResponse<T> {
+  status: number;
+  body: T;
+}
+
+/** 发一个 JSON 请求。T 是调用方期望的响应体形状，不做运行时校验。 */
+export type Api = <T = unknown>(
+  method: string,
+  path: string,
+  body?: unknown,
+) => Promise<ApiResponse<T>>;
+
+export interface TestServer {
+  /** 未登录 */
+  anonymous: Api;
+  /** 以普通用户登录，应用里就是这个身份 */
+  user: Api;
+  /** 以超级用户登录，相当于后台 */
+  superuser: Api;
+  stop: () => Promise<void>;
+}
+
+export async function startPocketBase(): Promise<TestServer> {
+  const exePath = await ensurePocketBase();
+  const dataDir = await mkdtemp(path.join(tmpdir(), "todo-ledger-pb-"));
+  const args = pocketBaseArgs(dataDir);
+
+  // 建超级用户；这一步也会把迁移跑完
+  await promisify(execFile)(exePath, [
+    "superuser",
+    "upsert",
+    SUPERUSER.email,
+    SUPERUSER.password,
+    ...args,
+  ]);
+
+  const baseUrl = `http://127.0.0.1:${await freePort()}`;
+  const server = spawn(
+    exePath,
+    ["serve", `--http=${new URL(baseUrl).host}`, ...args],
+    { stdio: "ignore" },
+  );
+  const stop = async () => {
+    if (server.exitCode === null) {
+      server.kill();
+      await once(server, "exit");
+    }
+    await rm(dataDir, { recursive: true, force: true });
+  };
+
+  try {
+    await waitUntilHealthy(baseUrl);
+
+    const anonymous = createApi(baseUrl);
+    const superuser = createApi(
+      baseUrl,
+      await login(anonymous, "_superusers", SUPERUSER),
+    );
+    await superuser("POST", "/api/collections/users/records", {
+      ...USER,
+      passwordConfirm: USER.password,
+    });
+    const user = createApi(baseUrl, await login(anonymous, "users", USER));
+
+    return { anonymous, user, superuser, stop };
+  } catch (error) {
+    await stop();
+    throw error;
+  }
+}
+
+function createApi(baseUrl: string, token?: string): Api {
+  return async <T>(method: string, path: string, body?: unknown) => {
+    const response = await fetch(baseUrl + path, {
+      method,
+      headers: {
+        ...(body === undefined ? {} : { "Content-Type": "application/json" }),
+        ...(token === undefined ? {} : { Authorization: token }),
+      },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+    const text = await response.text();
+    return {
+      status: response.status,
+      body: (text === "" ? null : JSON.parse(text)) as T,
+    };
+  };
+}
+
+async function login(
+  api: Api,
+  collection: string,
+  account: { email: string; password: string },
+): Promise<string> {
+  const { status, body } = await api<{ token: string }>(
+    "POST",
+    `/api/collections/${collection}/auth-with-password`,
+    { identity: account.email, password: account.password },
+  );
+  if (status !== 200) throw new Error(`${collection} 登录失败：${status}`);
+  return body.token;
+}
+
+/** 让系统分配一个空闲端口。 */
+async function freePort(): Promise<number> {
+  const probe = createServer().listen(0, "127.0.0.1");
+  await once(probe, "listening");
+  const address = probe.address();
+  probe.close();
+  await once(probe, "close");
+  if (address === null || typeof address === "string") {
+    throw new Error("拿不到空闲端口");
+  }
+  return address.port;
+}
+
+async function waitUntilHealthy(baseUrl: string): Promise<void> {
+  const deadline = Date.now() + 15_000;
+  while (Date.now() < deadline) {
+    try {
+      if ((await fetch(`${baseUrl}/api/health`)).ok) return;
+    } catch {
+      // 还没开始监听，稍后再试
+    }
+    await new Promise((resolve) => setTimeout(resolve, 100));
+  }
+  throw new Error("PocketBase 在 15 秒内没有启动");
+}

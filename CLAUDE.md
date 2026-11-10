@@ -11,9 +11,11 @@
 ## 常用命令
 
 - `npm run dev`：本机开发服务器
+- `npm run pb`：本机启动 PocketBase（第一次会自动下载），后台在 `http://127.0.0.1:8090/_/`，数据在 `pb_data/`
 - `npm test`：单元测试（`npm run test:watch` 边改边跑）
+- `npm run test:pb`：集成测试，起一个真实的 PocketBase 跑迁移和钩子
 - `npm run build`：打包到 `dist/`
-- `npm run lint`、`npm run format:check`、`npm run typecheck`：推送前和 `npm test`、`npm run build` 一起跑，CI 跑的是同一组
+- `npm run lint`、`npm run format:check`、`npm run typecheck`：推送前和 `npm test`、`npm run test:pb`、`npm run build` 一起跑，CI 跑的是同一组
 - `npm run format`：用 Prettier 整理格式
 
 ## 规则

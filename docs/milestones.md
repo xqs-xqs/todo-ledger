@@ -15,7 +15,15 @@
 - **日期**：计划日期、原定日期存 `YYYY-MM-DD` 文本；“今天”由设备按本机时间和日界线算，服务器钩子不需要知道今天是哪天。
 - **一个动作一次写入**：`src/domain/` 的纯函数接收（条目、设置、逻辑今天、动作参数），返回“条目改动 + 操作记录（+ 新条目）”或拒绝原因。界面把结果用 PocketBase 的 batch 请求一次提交，条目和操作记录要么都成功、要么都不成功。
 - **`pb_hooks` 只做三件事**：版本号乐观锁、每日上限和名额复核、抓 B站 / 公众号信息。钩子不能直接用 TypeScript 的 domain，所以计数逻辑在钩子里另写一份很小的，靠集成测试保证两边一致。
-- **集成测试**：Vitest 启动真实的 PocketBase（临时数据目录），跑表结构和钩子。PocketBase 用跨平台的 Node 脚本下载固定版本，不提交二进制。
+- **集成测试**：Vitest 启动真实的 PocketBase（临时数据目录），跑表结构和钩子。PocketBase 用跨平台的 Node 脚本下载固定版本，不提交二进制。用例在 `tests/pb/`，每个测试文件用 `tests/pb/server.ts` 的 `startPocketBase()` 起一个全新的实例，拿到未登录、普通用户、超级用户三种身份的请求函数；请求用原生 `fetch`。
+- **PocketBase**：固定 0.40.6，版本号和 zip 校验值写在 `scripts/pocketbase.ts`，下载到 `.pocketbase/`（不提交）。`npm run pb` 和集成测试用同一组启动参数（`pocketBaseArgs`）：迁移和钩子用仓库里的，关闭 `--automigrate`，在后台改表不会生成迁移文件。目前只支持 Windows x64 和 Linux x64，其他平台要先补校验值。下载不了时把 zip 手动放进 `.pocketbase/` 即可。
+- **迁移**：表结构只从 `pb_migrations/` 里手写的迁移来；合并后的迁移文件不再改，改表加新文件。池子、状态、平台、动作的英文标识以 `1794312000_create_collections.js` 为准。
+- **表结构只管类型和枚举**：必填只有 `pool`、`state`、`action`、`item`、`at`、`logical_date`、`key`、`name`，日期文本校验 `YYYY-MM-DD` 格式；其余规则在 domain。数字字段不传就是 0，`version` 从 0 起。
+- **接口权限**：5 张表都要求登录，都不开放删除（要删只能进后台）；`events` 只能新增；`settings` 只能改值、不能增删，新设置项用迁移加行；`users` 不能自助注册。
+- **时间字段**：`items.pooled_at` 和 `events.at` 存时间点（UTC），`events.at` 由设备提供；要换算成“哪一天”时用 domain 的逻辑日期函数。
+- **`rank`**：数字，插入时取前后两条的中间值，间隔用尽时重排。
+- **设置项**：`settings` 一行一项，`value` 是 JSON。v0.1 的 8 项：`day_boundary`、`review_reminder_time`（`"HH:MM"`）、`daily_limit`、`defer_threshold`、`defer_basis`（`delay_days` / `defer_streak`）、`delay_levels`（黄、橙、红各从第几天起）、`pool_full_list_size`、`pool_limits`（池子标识 → 上限）。
+- **batch**：已开启，单次最多 50 个请求，事务超时 3 秒（PocketBase 默认值）。
 - **数据获取**：TanStack Query。切回前台自动重新拉取；失败时保留输入并提示重试；版本冲突时拒绝并刷新。
 - **设备偏好**（上次视图、手动主题）存 localStorage；阈值存 `settings` 表。
 - **PWA**：v0.1 只加 manifest 和图标，不加 service worker（离线属于 v0.2，也避免缓存住旧版本）。
@@ -23,10 +31,12 @@
 - **主题**：颜色变量在 `src/styles/theme.css`，变量名沿用 shadcn/ui 的约定；每个变量用 `light-dark(日间, 夜间)` 一行写两个值，跟随系统靠 `color-scheme: light dark`。拖延三级色是 `--delay-1`（黄）、`--delay-2`（橙）、`--delay-3`（红）。字号和间距用 Tailwind 的主题变量，要改在 `src/styles/index.css` 的 `@theme` 里覆盖。组件里只用 `bg-background`、`text-delay-2` 这类语义类名，不写具体颜色。
 - **应用名**：`todo-ledger`，只写在 `src/copy.ts`；`index.html` 的标题在构建时从它取。
 - **路径别名**：`@/` 指向 `src/`。
-- **工具链**：TypeScript 固定在 6.0.x（`typescript-eslint` 还不支持 7.x，支持后再升）；Node 要求 22.12 以上，CI 用 24。
+- **使用环境**：开发机 Windows，Node.js v24.14.1；手机 iOS 26.5.1。
+- **工具链**：TypeScript 固定在 6.0.x（`typescript-eslint` 还不支持 7.x，支持后再升）；Node 要求 22.18 以上（`scripts/` 里的 TypeScript 由 Node 直接运行），CI 用 24。
+- **两份 tsconfig**：`tsconfig.json` 管 `src/`；`tsconfig.node.json` 管跑在 Node 里的 `scripts/` 和 `tests/`，这样界面代码用不到 Node 的全局变量。`scripts/` 只能用去掉类型后仍是合法 JS 的语法，导入要写 `.ts` 后缀。
 - **单元测试**：默认 node 环境，不引入 jsdom 和 Testing Library；需要确认组件能渲染时用 `react-dom/server` 的 `renderToString`。
 - **格式**：Prettier 默认配置，CI 里检查；`*.md` 不参与格式化。
-- **CI**：PR 和推送到 main 时跑 lint、格式检查、类型检查、单元测试、打包。
+- **CI**：PR 和推送到 main 时跑 lint、格式检查、类型检查、单元测试、集成测试、打包。
 - **v0.2 的东西不做**：周期事项列、归档、过期处理、卡片上的“已放 N 天”。表和字段在 M2 先建好。
 
 ## 里程碑
@@ -44,13 +54,19 @@
 | # | 内容 | 验证 | 状态 |
 | --- | --- | --- | --- |
 | M1 | 前端脚手架：Vite + React + TS、Tailwind、Vitest、lint 和 Prettier、CI（lint + 格式 + 类型检查 + 测试 + 打包）；主题 CSS 变量和日夜跟随系统；文案文件 `src/copy.ts`；把 dev / test / build 命令补进 `CLAUDE.md` | `npm run dev` 看到空壳页面，切换系统日夜模式会变色；`npm test` 通过 | 完成 |
-| M2 | PocketBase 本机跑通：下载脚本、`pb_migrations/` 建全部 5 张表（含 `rank`、`defer_streak`）、访问规则（需登录）、默认设置、开启 batch；集成测试框架 | `npm run pb` 后打开后台，看到 5 张表和默认设置 | — |
+| M2 | PocketBase 本机跑通：下载脚本、`pb_migrations/` 建全部 5 张表（含 `rank`、`defer_streak`）、访问规则（需登录）、默认设置、开启 batch；集成测试框架 | `npm run pb` 后打开后台，看到 5 张表和默认设置 | 完成 |
 | M3 | domain：逻辑日期（日界线）、日期加减、拖延天数、变色分级 | 读测试用例；`npm test` | — |
 | M4 | domain：日程动作——新建、排期、调整计划 / 改期的判定、完成、取消完成、每日上限 | 同上 | — |
 | M5 | `pb_hooks`：版本号乐观锁 + 每日上限复核；集成测试（含 batch 里的钩子是否触发） | `npm run test:pb` 通过；后台手动改旧版本号被拒绝 | — |
 | M6 | 数据层 + 登录页：PocketBase 客户端、读取设置、切回前台刷新、失败重试和冲突处理的统一做法 | 本机登录；断开 PocketBase 后操作，看到提示且输入还在 | — |
 
+M5 的钩子里如果用到新的 PocketBase 全局名字（比如 `onRecordUpdateRequest`），要加进 `eslint.config.js` 里 `pb_hooks` 那一段的 `globals`。
+
+M6 登录用的账号要先在后台的 `users` 表里手动建一个；本机第一次 `npm run pb` 时，终端会给出创建超级用户（后台账号）的链接。
+
 M6 第一次加 shadcn/ui 组件时才初始化它（`components.json`、`cn` 工具、`clsx`、`tailwind-merge`）。初始化时保留 `src/styles/theme.css` 现有的变量，不要它生成的 `.dark` 变量块和 `@custom-variant dark`：夜间值已经写在 `light-dark()` 里了。
+
+M7 要决定已完成的任务在“今天”里按哪天显示：`items` 上没有完成日期，要么查 `events` 里“完成”那条的所属日期，要么加一个字段（加字段用新的迁移）。
 
 M7 用拖延三级色时，先看 `--delay-1` 的日间值够不够“黄”：现在为了当文字色看得清压成了暗金色，如果改成色点或底色块，可以换成更亮的黄。
 
@@ -74,6 +90,8 @@ M7 用拖延三级色时，先看 `--delay-1` 的日间值够不够“黄”：�
 | M13 | Tauri 壳：加载服务器网页、托盘、关窗缩到托盘、开机自启；Windows runner 打包安装包 | 下载安装包装上；关窗后还在托盘；重启电脑自动启动 | — |
 | M14 | 22:30 通知：domain 判定“该不该提醒”+ 调系统通知 | 把提醒时间临时改到几分钟后：有剩余任务弹通知，没有则不弹；窗口缩到托盘时也能弹 | — |
 
+M12 服务器上的启动参数要和 `scripts/pocketbase.ts` 的 `pocketBaseArgs` 一致（迁移目录、钩子目录、关闭 `--automigrate`）。PocketBase 0.40.6 的更新说明提到它可能是最后一个发布在 GitHub 上的版本，以后升级时下载地址要跟着换。
+
 M12 之前要准备好：服务器、域名、域名解析。安装包没有代码签名，Windows 首次运行会有安全提示。
 
 ### 阶段 4 · 事项池
@@ -85,6 +103,8 @@ M12 之前要准备好：服务器、域名、域名解析。安装包没有代�
 | M17 | “安排到”（今天 / 明天 / 某一天）、放回事项池（卡片和收尾里）、编辑时换池 | 排进日程后不占名额，放回后重新占；卡片显示“曾放回 N 次” | — |
 | M18 | 收尾第 4 步：计划明天（可跳过） | 收尾最后一步从池子挑事进明天，明天满了被拦下 | — |
 | M19 | 灵感记事本 | 连续记几条、原地编辑 | — |
+
+M15 要定的两件事：各池的“问题 / 名称 / 内容 / 一句话”是不是都存进 `title`；“移池”的操作记录现在没有地方存原池和新池。另外文本字段沿用 PocketBase 的默认上限 5000 字，备注或灵感要更长的话在这里放宽。
 
 ### 阶段 5 · 电脑视图和拖拽
 
@@ -127,6 +147,12 @@ M29 的手动切换：给 `<html>` 加一个属性（比如 `data-theme="dark"`�
 | 设置页 | M28 |
 | Tauri 打包 | M13、M14 |
 | 部署、iPhone 添加到主屏幕 | M12 |
+
+## 留给 v0.2
+
+- 周期事项进入日程时，`items` 和 `recurring` 之间还没有关联字段。
+- v0.2 的设置项（各池过期天数、续期次数上限、周报在星期几、周期事项默认提前提醒）没有写入，到时用新的迁移加行。
+- 标签合并要改历史操作记录，到时要放开 `events` 的修改权限，或者在钩子里做。
 
 ## 要在对应里程碑里先验证的风险
 
