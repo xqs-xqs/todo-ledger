@@ -1,0 +1,6 @@
+node_modules/
+dist/
+
+# 密码、密钥不提交
+.env
+.env.*
