@@ -4,9 +4,14 @@ import { afterAll, beforeAll, expect, test } from "vitest";
 
 import { classifyError } from "../../src/data/errors.ts";
 import { newRecordId } from "../../src/data/ids.ts";
+import { fetchActiveItems } from "../../src/data/items.ts";
 import { fetchSettings } from "../../src/data/settings.ts";
 import { submitWrites, type Writes } from "../../src/data/writes.ts";
-import { completeTask, createTask } from "../../src/domain/schedule.ts";
+import {
+  completeTask,
+  createTask,
+  uncompleteTask,
+} from "../../src/domain/schedule.ts";
 import type {
   ActionContext,
   ActionResult,
@@ -19,6 +24,7 @@ let pb: PocketBase;
 beforeAll(async () => {
   server = await startPocketBase();
   pb = new PocketBase(server.url);
+  pb.autoCancellation(false); // 和 src/data/client.ts 一致
   await pb.collection("users").authWithPassword(USER.email, USER.password);
 });
 afterAll(() => server.stop());
@@ -104,6 +110,36 @@ test("服务器复核发现那天满了：认作 day_full", async () => {
   } finally {
     await pb.collection("settings").update(settings.id, { value: 8 });
   }
+});
+
+test("今天列表的查询：未处理的全部取回，完成的只取今天完成的；取消完成清掉完成日期", async () => {
+  const TODAY = "2027-05-01";
+  const [overdue, today, later, doneToday, doneEarlier] = await Promise.all(
+    ["2027-05-01", "2027-05-01", "2027-05-20", "2027-05-01", "2027-05-01"].map(
+      async (date) => {
+        const writes = newTask(date);
+        await submitWrites(pb, writes);
+        return pb.collection("items").getOne<Item>(writes.creates[0]!.id);
+      },
+    ),
+  );
+  await submitWrites(pb, writesOf(completeTask(doneToday!, ctx())));
+  // “昨天”完成的：完成那一刻的逻辑日期是 4/30
+  const yesterday = { ...ctx(), now: new Date(2027, 3, 30, 12) };
+  await submitWrites(pb, writesOf(completeTask(doneEarlier!, yesterday)));
+
+  const ids = (await fetchActiveItems(pb, TODAY)).map((item) => item.id);
+  expect(ids).toEqual(
+    expect.arrayContaining([overdue!.id, today!.id, later!.id, doneToday!.id]),
+  );
+  expect(ids).not.toContain(doneEarlier!.id);
+
+  const done = await pb.collection("items").getOne<Item>(doneToday!.id);
+  expect(done.done_date).toBe(TODAY);
+  await submitWrites(pb, writesOf(uncompleteTask(done, ctx())));
+  expect(
+    await pb.collection("items").getOne<Item>(doneToday!.id),
+  ).toMatchObject({ state: "scheduled", done_date: "" });
 });
 
 test("连不上服务器：认作 network", async () => {

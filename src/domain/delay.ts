@@ -1,4 +1,5 @@
 import { diffDays, type DateString } from "./dates";
+import type { Item } from "./types";
 
 /** 设置项 delay_levels：黄、橙、红各从拖延第几天起。 */
 export type DelayLevels = readonly [
@@ -13,6 +14,16 @@ export type DelayLevel = 0 | 1 | 2 | 3;
 /** 拖延天数：逻辑今天减原定日期；原定日期还没到算 0。 */
 export function delayDays(originalDate: DateString, today: DateString): number {
   return Math.max(0, diffDays(originalDate, today));
+}
+
+/** 一条任务的拖延天数：已完成的定格在完成那天，其余的算到今天。 */
+export function taskDelayDays(
+  item: Pick<Item, "state" | "original_date" | "done_date">,
+  today: DateString,
+): number {
+  const until =
+    item.state === "done" && item.done_date !== "" ? item.done_date : today;
+  return delayDays(item.original_date, until);
 }
 
 /** 拖延天数落在哪一级颜色。 */

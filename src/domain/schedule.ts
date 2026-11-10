@@ -125,24 +125,25 @@ export function moveTask(
   );
 }
 
-/** 完成一条日程任务。不要标签。 */
+/** 完成一条日程任务，记下完成那天。不要标签。 */
 export function completeTask(item: Item, ctx: ActionContext): ActionResult {
   if (item.state !== "scheduled") return reject("wrong_state");
+  const today = todayOf(ctx);
   return updated(
     item,
-    { state: "done" },
-    newEvent(item.id, "complete", ctx, todayOf(ctx)),
+    { state: "done", done_date: today },
+    newEvent(item.id, "complete", ctx, today),
   );
 }
 
-/** 取消完成：回到原来的计划日期。这是纠错，不受每日上限拦截。 */
+/** 取消完成：回到原来的计划日期，清掉完成日期。这是纠错，不受每日上限拦截。 */
 export function uncompleteTask(item: Item, ctx: ActionContext): ActionResult {
   if (item.state !== "done" || item.planned_date === "") {
     return reject("wrong_state");
   }
   return updated(
     item,
-    { state: "scheduled" },
+    { state: "scheduled", done_date: "" },
     newEvent(item.id, "uncomplete", ctx, todayOf(ctx)),
   );
 }

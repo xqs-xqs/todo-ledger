@@ -51,6 +51,8 @@ export interface Item {
   title: string;
   planned_date: DateString;
   original_date: DateString;
+  /** 完成那天（按日界线算），没完成是空字符串 */
+  done_date: DateString;
   reschedule_count: number;
   defer_streak: number;
   version: number;

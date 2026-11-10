@@ -29,6 +29,28 @@ export const copy = {
     weekdays: ["周日", "周一", "周二", "周三", "周四", "周五", "周六"],
     long: (month: number, day: number, weekday: string) =>
       `${month}月${day}日 ${weekday}`,
+    short: (month: number, day: number) => `${month}/${day}`,
+    shortWithYear: (year: number, month: number, day: number) =>
+      `${year}/${month}/${day}`,
+  },
+  today: {
+    quota: (count: number, limit: number) => `今天已排 ${count}/${limit}`,
+    empty: "今天没有要做的事",
+    doneHeading: "已完成",
+    loadFailed: "任务没加载出来",
+    newTitle: "新任务",
+    date: "日期",
+    add: "添加",
+    addedTo: (date: string) => `已加到 ${date}`,
+  },
+  task: {
+    /** 卡片上的“原定 11/3 · 已拖 6 天 · 改期 1 次” */
+    original: (date: string) => `原定 ${date}`,
+    delayed: (days: number) => `已拖 ${days} 天`,
+    rescheduled: (count: number) => `改期 ${count} 次`,
+    separator: " · ",
+    complete: "完成",
+    uncomplete: "取消完成",
   },
   /** 写入失败的提示，见 src/hooks/useSubmit.ts */
   errors: {
