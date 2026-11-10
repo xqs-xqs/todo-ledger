@@ -34,9 +34,13 @@
 - **设置项**：`settings` 一行一项，`value` 是 JSON。v0.1 的 8 项：`day_boundary`、`review_reminder_time`（`"HH:MM"`）、`daily_limit`、`defer_threshold`、`defer_basis`（`delay_days` / `defer_streak`）、`delay_levels`（黄、橙、红各从第几天起）、`pool_full_list_size`、`pool_limits`（池子标识 → 上限）。
 - **batch**：已开启，单次最多 50 个请求，事务超时 3 秒（PocketBase 默认值）。
 - **数据获取**：TanStack Query。切回前台自动重新拉取；失败时保留输入并提示重试；版本冲突时拒绝并刷新。
+- **数据层**（`src/data/`）：只有一个 PocketBase 客户端（`client.ts`），同源访问：开发时 Vite 把 `/api` 转给 `npm run pb` 的 8090，部署后网页由 PocketBase 托管，Tauri 加载的也是服务器上的网页。读取用 `queries.ts` 里的 hook；写入一律经 `src/hooks/useSubmit.ts`：domain 的结果由 `writes.ts` 拼成一个 batch（先建条目、再改条目、最后写操作记录），条目的写入一律走 batch。
+- **本机先查登录**：每次读写前用 `requireAuth` 在本机确认登录没过期。PocketBase 对过期的登录不报 401，而是当成未登录：列表返回空，看起来像“今天没有任务”。打开应用和切回前台时续期登录（半小时内不重复），服务器说账号无效（401 / 403 / 404）就退回登录页。
+- **写入失败的分类**（`src/data/errors.ts`）：`network`（状态码 0，或代理连不上 PocketBase 时的 502–504）、`stale`（版本冲突或记录不在了）、`day_full`、`already_saved`（重试时服务器说 id 已存在，说明上一次其实存上了，按成功处理）、`auth`、`unknown`。batch 失败时看 `data.requests.<第几个>.response` 里的字段错误。
+- **写入不做乐观更新**：提交期间按钮禁用，成功后等重新拉取完才结束，免得界面闪回旧状态。失败时不清空输入；没连上和未知错误可以重试，别处改过、那天满了先刷新再提示。重试沿用同一份写入（同一个新 id、同一个版本号），所以不会存出两份。
 - **设备偏好**（上次视图、手动主题）存 localStorage；阈值存 `settings` 表。
 - **PWA**：v0.1 只加 manifest 和图标，不加 service worker（离线属于 v0.2，也避免缓存住旧版本）。
-- **shadcn/ui** 组件用到哪个加哪个，不一次性全部引入。
+- **shadcn/ui** 组件用到哪个加哪个，不一次性全部引入。已初始化：`components.json`，组件在 `src/components/ui/`，`cn` 在 `src/lib/utils.ts`，进出场动画用 `tw-animate-css`。用 CLI 加组件后检查它有没有往 `index.css` 写 `.dark` 变量块或 `@custom-variant dark`，有就删掉：夜间值已经写在 `light-dark()` 里了。`Toaster`（sonner）去掉了 next-themes，直接跟随系统。
 - **主题**：颜色变量在 `src/styles/theme.css`，变量名沿用 shadcn/ui 的约定；每个变量用 `light-dark(日间, 夜间)` 一行写两个值，跟随系统靠 `color-scheme: light dark`。拖延三级色是 `--delay-1`（黄）、`--delay-2`（橙）、`--delay-3`（红）。字号和间距用 Tailwind 的主题变量，要改在 `src/styles/index.css` 的 `@theme` 里覆盖。组件里只用 `bg-background`、`text-delay-2` 这类语义类名，不写具体颜色。
 - **应用名**：`todo-ledger`，只写在 `src/copy.ts`；`index.html` 的标题在构建时从它取。
 - **路径别名**：`@/` 指向 `src/`。
@@ -77,15 +81,9 @@
 
 | # | 内容 | 验证 | 状态 |
 | --- | --- | --- | --- |
-| M6 | 数据层 + 登录页：PocketBase 客户端、读取设置、切回前台刷新、失败重试和冲突处理的统一做法 | 本机登录；断开 PocketBase 后操作，看到提示且输入还在 | — |
+| M6 | 数据层 + 登录页：PocketBase 客户端、读取设置、切回前台刷新、失败重试和冲突处理的统一做法 | 本机登录；断开 PocketBase 后操作，看到提示且输入还在 | 完成 |
 | M7 | 今天列表：新建（默认今天，可选日期）、`原定 · 已拖 · 改期` 一行和变色、完成 / 取消完成、满 8 条被拦下 | 本机新建、勾选；在后台把原定日期改早，看到天数和颜色 | — |
 | M8 | 标签选择器（当场新建、按该动作的使用次数排序、不预选）+ 卡片上挪日期（调整计划 / 改期）+ 放弃 | 到期前挪不要标签、原定日期跟着变；到期后挪要标签、改期次数 +1；后台看到操作记录 | — |
-
-M6 的数据层把 domain 返回的 `{ creates, updates, events }` 拼成一个 batch：`updates` 的 `version` 和 `changes` 合并成请求体，新条目的 id 在调 domain 前生成，冲突和满额按“钩子拒绝时的响应”识别。条目的写入一律走 batch。
-
-M6 登录用的账号要先在后台的 `users` 表里手动建一个；本机第一次 `npm run pb` 时，终端会给出创建超级用户（后台账号）的链接。
-
-M6 第一次加 shadcn/ui 组件时才初始化它（`components.json`、`cn` 工具、`clsx`、`tailwind-merge`）。初始化时保留 `src/styles/theme.css` 现有的变量，不要它生成的 `.dark` 变量块和 `@custom-variant dark`：夜间值已经写在 `light-dark()` 里了。
 
 M7 要决定已完成的任务在“今天”里按哪天显示：`items` 上没有完成日期，要么查 `events` 里“完成”那条的所属日期，要么加一个字段（加字段用新的迁移）。同时决定已完成任务的拖延天数要不要定格在完成那天（`delayDays` 的第二个参数传哪天）。
 

@@ -1,0 +1,97 @@
+// 写入的统一做法：
+// - 以服务器确认为准，不先改界面；提交期间 busy 为 true，成功后等重新拉取完才结束，免得界面闪回旧状态。
+// - 失败时不清空用户的输入（由调用方决定什么时候清），按 classifyError 的分类提示：
+//   没连上和未知错误可以重试；别处改过、那天满了会先刷新数据。
+import { useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
+import { toast } from "sonner";
+
+import { copy } from "@/copy";
+import { requireAuth } from "@/data/auth";
+import { pb } from "@/data/client";
+import { classifyError, type Failure } from "@/data/errors";
+import { submitWrites, type Writes } from "@/data/writes";
+import type { ActionResult, RejectReason } from "@/domain/types";
+
+export interface SubmitOptions {
+  /** 没连上或未知错误时，提示里给一个“重试”按钮 */
+  retry?: () => void;
+}
+
+export function useSubmit() {
+  const queryClient = useQueryClient();
+  const [busy, setBusy] = useState(false);
+
+  /** 提交一组写入，成功返回 true。 */
+  async function submit(
+    writes: Writes,
+    options: SubmitOptions = {},
+  ): Promise<boolean> {
+    setBusy(true);
+    try {
+      try {
+        requireAuth();
+        await submitWrites(pb, writes);
+      } catch (error) {
+        const failure = classifyError(error);
+        if (failure.kind !== "already_saved") {
+          reportFailure(failure, options.retry);
+          if (failure.kind === "auth") pb.authStore.clear();
+          if (failure.kind === "stale" || failure.kind === "day_full") {
+            await queryClient.invalidateQueries();
+          }
+          return false;
+        }
+      }
+      await queryClient.invalidateQueries();
+      return true;
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  /** 先看 domain 的结果：被规则拒绝就提示原因，否则提交。 */
+  async function run(
+    result: ActionResult,
+    options: SubmitOptions = {},
+  ): Promise<boolean> {
+    if (!result.ok) {
+      reportRejection(result.reason);
+      // 条目状态不对，多半是别处已经处理过，刷新一下
+      if (result.reason === "wrong_state") {
+        await queryClient.invalidateQueries();
+      }
+      return false;
+    }
+    return submit(result, options);
+  }
+
+  return { submit, run, busy };
+}
+
+function reportFailure(failure: Failure, retry?: () => void) {
+  const action = retry && { label: copy.errors.retry, onClick: retry };
+  switch (failure.kind) {
+    case "network":
+      toast.error(copy.errors.network, { action });
+      return;
+    case "unknown":
+      toast.error(copy.errors.unknown(failure.message), { action });
+      return;
+    case "stale":
+      toast.warning(copy.errors.stale);
+      return;
+    case "day_full":
+      toast.warning(copy.rejections.day_full);
+      return;
+    case "auth":
+      toast.warning(copy.errors.authExpired);
+      return;
+    case "already_saved":
+      return;
+  }
+}
+
+export function reportRejection(reason: RejectReason) {
+  toast.warning(copy.rejections[reason]);
+}

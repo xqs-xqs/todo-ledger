@@ -10,7 +10,8 @@ import { promisify } from "node:util";
 import { ensurePocketBase, pocketBaseArgs } from "../../scripts/pocketbase.ts";
 
 const SUPERUSER = { email: "admin@example.com", password: "test-admin-pass" };
-const USER = { email: "user@example.com", password: "test-user-pass" };
+/** 普通用户的账号，用 SDK 登录时要用 */
+export const USER = { email: "user@example.com", password: "test-user-pass" };
 
 export interface ApiResponse<T> {
   status: number;
@@ -25,6 +26,8 @@ export type Api = <T = unknown>(
 ) => Promise<ApiResponse<T>>;
 
 export interface TestServer {
+  /** 服务器地址，比如给 PocketBase SDK 用 */
+  url: string;
   /** 未登录 */
   anonymous: Api;
   /** 以普通用户登录，应用里就是这个身份 */
@@ -76,7 +79,7 @@ export async function startPocketBase(): Promise<TestServer> {
     });
     const user = createApi(baseUrl, await login(anonymous, "users", USER));
 
-    return { anonymous, user, superuser, stop };
+    return { url: baseUrl, anonymous, user, superuser, stop };
   } catch (error) {
     await stop();
     throw error;

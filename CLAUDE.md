@@ -10,7 +10,7 @@
 
 ## 常用命令
 
-- `npm run dev`：本机开发服务器
+- `npm run dev`：本机开发服务器，接口转给 `npm run pb` 起的 PocketBase，两个要同时开；登录账号先在后台的 `users` 表里手动建
 - `npm run pb`：本机启动 PocketBase（第一次会自动下载），后台在 `http://127.0.0.1:8090/_/`，数据在 `pb_data/`
 - `npm test`：单元测试（`npm run test:watch` 边改边跑）
 - `npm run test:pb`：集成测试，起一个真实的 PocketBase 跑迁移和钩子

@@ -1,4 +1,6 @@
 @import "tailwindcss";
+/* shadcn/ui 组件的进出场动画 */
+@import "tw-animate-css";
 @import "./theme.css";
 
 /* 系统字体：苹果设备用苹方，Windows 用微软雅黑 */

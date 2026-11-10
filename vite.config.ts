@@ -13,6 +13,10 @@ const appNameInHtml: Plugin = {
 
 export default defineConfig({
   plugins: [react(), tailwindcss(), appNameInHtml],
+  server: {
+    // 前端用同源地址访问 PocketBase；开发时把接口转给 `npm run pb` 起的本机服务
+    proxy: { "/api": "http://127.0.0.1:8090" },
+  },
   resolve: {
     // "@/..." 按 tsconfig.json 的 paths 解析
     tsconfigPaths: true,

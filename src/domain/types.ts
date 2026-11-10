@@ -4,17 +4,21 @@
 import type { DateString } from "./dates";
 import type { DelayLevels } from "./delay";
 
-export type Pool =
-  | "unscheduled" // 待安排
-  | "question" // 疑问
-  | "ponder" // 待思考
-  | "ask_ai" // 待问 AI
-  | "answer" // 待看回答
-  | "video" // 待看视频
-  | "article" // 待看文章
-  | "want" // 想做
-  | "buy" // 待买
-  | "idea"; // 灵感
+/** 池子的英文标识（周期事项单独一张表，不在这里）。 */
+export const POOLS = [
+  "unscheduled", // 待安排
+  "question", // 疑问
+  "ponder", // 待思考
+  "ask_ai", // 待问 AI
+  "answer", // 待看回答
+  "video", // 待看视频
+  "article", // 待看文章
+  "want", // 想做
+  "buy", // 待买
+  "idea", // 灵感
+] as const;
+
+export type Pool = (typeof POOLS)[number];
 
 export type ItemState =
   | "pooled" // 池中
