@@ -7,7 +7,7 @@
 - 一个里程碑一个 PR，按编号顺序做。
 - 每个里程碑开一个新会话，用那个会话自己的分支，不复用分支。
 - 新会话开工前先读 `CLAUDE.md`、`docs/PRD.md` 和本文件，然后说这个里程碑的计划；遇到 PRD 没写的行为先问。
-- 做完后跑 lint、类型检查、单元测试、集成测试，再推送并开 PR。PR 说明里写：改了什么、怎么验证（对应下表的“验证”一栏）。
+- 做完后跑 lint、格式检查、类型检查、单元测试、集成测试、打包，再推送并开 PR。PR 说明里写：改了什么、怎么验证（对应下表的“验证”一栏）。
 - 每个 PR 把自己那一行的“状态”改成“完成”。
 
 ## 技术约定
@@ -20,6 +20,13 @@
 - **设备偏好**（上次视图、手动主题）存 localStorage；阈值存 `settings` 表。
 - **PWA**：v0.1 只加 manifest 和图标，不加 service worker（离线属于 v0.2，也避免缓存住旧版本）。
 - **shadcn/ui** 组件用到哪个加哪个，不一次性全部引入。
+- **主题**：颜色变量在 `src/styles/theme.css`，变量名沿用 shadcn/ui 的约定；每个变量用 `light-dark(日间, 夜间)` 一行写两个值，跟随系统靠 `color-scheme: light dark`。拖延三级色是 `--delay-1`（黄）、`--delay-2`（橙）、`--delay-3`（红）。字号和间距用 Tailwind 的主题变量，要改在 `src/styles/index.css` 的 `@theme` 里覆盖。组件里只用 `bg-background`、`text-delay-2` 这类语义类名，不写具体颜色。
+- **应用名**：`todo-ledger`，只写在 `src/copy.ts`；`index.html` 的标题在构建时从它取。
+- **路径别名**：`@/` 指向 `src/`。
+- **工具链**：TypeScript 固定在 6.0.x（`typescript-eslint` 还不支持 7.x，支持后再升）；Node 要求 22.12 以上，CI 用 24。
+- **单元测试**：默认 node 环境，不引入 jsdom 和 Testing Library；需要确认组件能渲染时用 `react-dom/server` 的 `renderToString`。
+- **格式**：Prettier 默认配置，CI 里检查；`*.md` 不参与格式化。
+- **CI**：PR 和推送到 main 时跑 lint、格式检查、类型检查、单元测试、打包。
 - **v0.2 的东西不做**：周期事项列、归档、过期处理、卡片上的“已放 N 天”。表和字段在 M2 先建好。
 
 ## 里程碑
@@ -36,12 +43,16 @@
 
 | # | 内容 | 验证 | 状态 |
 | --- | --- | --- | --- |
-| M1 | 前端脚手架：Vite + React + TS、Tailwind、Vitest、lint、CI（类型检查 + 测试）；主题 CSS 变量和日夜跟随系统；文案文件 `src/copy.ts`；把 dev / test / build 命令补进 `CLAUDE.md` | `npm run dev` 看到空壳页面，切换系统日夜模式会变色；`npm test` 通过 | — |
+| M1 | 前端脚手架：Vite + React + TS、Tailwind、Vitest、lint 和 Prettier、CI（lint + 格式 + 类型检查 + 测试 + 打包）；主题 CSS 变量和日夜跟随系统；文案文件 `src/copy.ts`；把 dev / test / build 命令补进 `CLAUDE.md` | `npm run dev` 看到空壳页面，切换系统日夜模式会变色；`npm test` 通过 | 完成 |
 | M2 | PocketBase 本机跑通：下载脚本、`pb_migrations/` 建全部 5 张表（含 `rank`、`defer_streak`）、访问规则（需登录）、默认设置、开启 batch；集成测试框架 | `npm run pb` 后打开后台，看到 5 张表和默认设置 | — |
 | M3 | domain：逻辑日期（日界线）、日期加减、拖延天数、变色分级 | 读测试用例；`npm test` | — |
 | M4 | domain：日程动作——新建、排期、调整计划 / 改期的判定、完成、取消完成、每日上限 | 同上 | — |
 | M5 | `pb_hooks`：版本号乐观锁 + 每日上限复核；集成测试（含 batch 里的钩子是否触发） | `npm run test:pb` 通过；后台手动改旧版本号被拒绝 | — |
 | M6 | 数据层 + 登录页：PocketBase 客户端、读取设置、切回前台刷新、失败重试和冲突处理的统一做法 | 本机登录；断开 PocketBase 后操作，看到提示且输入还在 | — |
+
+M6 第一次加 shadcn/ui 组件时才初始化它（`components.json`、`cn` 工具、`clsx`、`tailwind-merge`）。初始化时保留 `src/styles/theme.css` 现有的变量，不要它生成的 `.dark` 变量块和 `@custom-variant dark`：夜间值已经写在 `light-dark()` 里了。
+
+M7 用拖延三级色时，先看 `--delay-1` 的日间值够不够“黄”：现在为了当文字色看得清压成了暗金色，如果改成色点或底色块，可以换成更亮的黄。
 
 ### 阶段 2 · 日程和收尾
 
@@ -99,6 +110,8 @@ M12 之前要准备好：服务器、域名、域名解析。安装包没有代�
 | M27 | 全局搜索（所有池子和日程，包括已完成的） | 搜一条已完成的任务 | — |
 | M28 | 设置页：所有 v0.1 用到的阈值可改 | 改每日上限、日界线、顺延阈值后立即生效 | — |
 | M29 | 手动切换日夜模式 + 手机布局逐页验收和修补 | 在 iPhone 上把每个页面走一遍 | — |
+
+M29 的手动切换：给 `<html>` 加一个属性（比如 `data-theme="dark"`），在 `theme.css` 里让它把 `color-scheme` 固定成 `dark` 或 `light`，变量值不用再写一套。同时要把 Tailwind 的 `dark:` 变体改成跟着这个属性走，否则 shadcn/ui 组件里自带的 `dark:` 类只看系统设置。
 
 ## 和 PRD v0.1 清单的对应
 

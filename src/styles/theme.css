@@ -1,0 +1,49 @@
+/*
+ * 主题颜色。换主题就是换这里的值，组件里不写具体颜色。
+ *
+ * - 变量名沿用 shadcn/ui 的约定，以后加它的组件不用改名。
+ * - 每个变量用 light-dark(日间, 夜间) 一行写两个值，浏览器按 color-scheme 取其一。
+ *   现在 color-scheme 是 "light dark"，也就是跟随系统。
+ * - 字号和间距用 Tailwind 的主题变量（--text-*、--spacing），要改在 index.css 的 @theme 里覆盖。
+ */
+:root {
+  color-scheme: light dark;
+
+  /* 页面底色和正文 */
+  --background: light-dark(#f5f5f7, #000000);
+  --foreground: light-dark(#1d1d1f, #f5f5f7);
+
+  /* 卡片、弹出层 */
+  --card: light-dark(#ffffff, #1c1c1e);
+  --card-foreground: light-dark(#1d1d1f, #f5f5f7);
+  --popover: light-dark(#ffffff, #2c2c2e);
+  --popover-foreground: light-dark(#1d1d1f, #f5f5f7);
+
+  /* 主操作（强调色） */
+  --primary: light-dark(#0071e3, #0a84ff);
+  --primary-foreground: light-dark(#ffffff, #ffffff);
+
+  /* 次要操作、弱化的底色和文字、悬停底色 */
+  --secondary: light-dark(#e8e8ed, #2c2c2e);
+  --secondary-foreground: light-dark(#1d1d1f, #f5f5f7);
+  --muted: light-dark(#e8e8ed, #2c2c2e);
+  --muted-foreground: light-dark(#6e6e73, #98989d);
+  --accent: light-dark(#e8e8ed, #3a3a3c);
+  --accent-foreground: light-dark(#1d1d1f, #f5f5f7);
+
+  /* 危险操作 */
+  --destructive: light-dark(#d70015, #ff453a);
+
+  /* 边线、输入框边线、焦点环 */
+  --border: light-dark(#d2d2d7, #38383a);
+  --input: light-dark(#d2d2d7, #48484a);
+  --ring: light-dark(#0071e3, #0a84ff);
+
+  /* 拖延分级：1 黄、2 橙、3 红。日间值压深了，直接当文字色也看得清 */
+  --delay-1: light-dark(#946800, #ffd60a);
+  --delay-2: light-dark(#bf4800, #ff9f0a);
+  --delay-3: light-dark(#d70015, #ff453a);
+
+  /* 圆角基准 */
+  --radius: 0.75rem;
+}
