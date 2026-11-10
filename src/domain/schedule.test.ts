@@ -1,6 +1,7 @@
 import { describe, expect, test } from "vitest";
 
 import {
+  abandonTask,
   completeTask,
   countOnDay,
   createTask,
@@ -445,5 +446,43 @@ describe("completeTask / uncompleteTask：完成和取消完成", () => {
       ok: false,
       reason: "wrong_state",
     });
+  });
+});
+
+describe("abandonTask：放弃", () => {
+  test("状态变已放弃，计划日期不动，记一条放弃，带标签和原来排的日期", () => {
+    const overdue = task({ planned_date: YESTERDAY, original_date: YESTERDAY });
+
+    expect(abandonTask(overdue, { tag: "tag1" }, ctx())).toEqual({
+      ok: true,
+      creates: [],
+      updates: [{ id: "task1", version: 3, changes: { state: "abandoned" } }],
+      events: [
+        {
+          item: "task1",
+          action: "abandon",
+          at: NOON.toISOString(),
+          logical_date: TODAY,
+          from_date: YESTERDAY,
+          tag: "tag1",
+        },
+      ],
+    });
+  });
+
+  test("要选标签", () => {
+    expect(abandonTask(task(), {}, ctx())).toEqual({
+      ok: false,
+      reason: "tag_required",
+    });
+  });
+
+  test("只能放弃日程里还没处理的任务", () => {
+    for (const state of ["done", "abandoned", "pooled"] as const) {
+      expect(abandonTask(task({ state }), { tag: "tag1" }, ctx())).toEqual({
+        ok: false,
+        reason: "wrong_state",
+      });
+    }
   });
 });

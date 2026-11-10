@@ -83,6 +83,15 @@ export interface ItemUpdate {
   changes: Partial<Omit<Item, "id" | "version">>;
 }
 
+/** tags 表的一行（merged_into 是 v0.2 的标签合并，这里用不到）。 */
+export interface Tag {
+  id: string;
+  name: string;
+}
+
+/** 当场新建的标签，和动作一起提交。 */
+export type NewTag = Tag;
+
 /** 要新增的操作记录。 */
 export interface NewEvent {
   item: string;

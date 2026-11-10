@@ -11,11 +11,16 @@ import { requireAuth } from "@/data/auth";
 import { pb } from "@/data/client";
 import { classifyError, type Failure } from "@/data/errors";
 import { submitWrites, type Writes } from "@/data/writes";
-import type { ActionResult, RejectReason } from "@/domain/types";
+import type { ActionResult, NewTag, RejectReason } from "@/domain/types";
 
 export interface SubmitOptions {
   /** 没连上或未知错误时，提示里给一个“重试”按钮 */
   retry?: () => void;
+}
+
+export interface RunOptions extends SubmitOptions {
+  /** 当场新建的标签，和动作放在同一次提交里 */
+  tags?: readonly NewTag[];
 }
 
 export function useSubmit() {
@@ -53,7 +58,7 @@ export function useSubmit() {
   /** 先看 domain 的结果：被规则拒绝就提示原因，否则提交。 */
   async function run(
     result: ActionResult,
-    options: SubmitOptions = {},
+    options: RunOptions = {},
   ): Promise<boolean> {
     if (!result.ok) {
       reportRejection(result.reason);
@@ -63,7 +68,7 @@ export function useSubmit() {
       }
       return false;
     }
-    return submit(result, options);
+    return submit({ ...result, tags: options.tags ?? [] }, options);
   }
 
   return { submit, run, busy };

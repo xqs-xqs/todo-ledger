@@ -37,6 +37,8 @@ export const copy = {
     quota: (count: number, limit: number) => `今天已排 ${count}/${limit}`,
     empty: "今天没有要做的事",
     doneHeading: "已完成",
+    upcoming: (count: number) => `以后 · ${count} 条`,
+    dayQuota: (count: number, limit: number) => `已排 ${count}/${limit}`,
     loadFailed: "任务没加载出来",
     newTitle: "新任务",
     date: "日期",
@@ -51,6 +53,29 @@ export const copy = {
     separator: " · ",
     complete: "完成",
     uncomplete: "取消完成",
+    more: "更多操作",
+    move: "挪日期",
+    abandon: "放弃",
+  },
+  move: {
+    title: "挪到哪天",
+    adjustHint: "还没到原定日期，算调整计划：原定日期跟着变，不用选标签。",
+    rescheduleHint: "已经到了原定日期，算改期：改期次数 +1，要选一个标签。",
+    confirm: "确定",
+    next: "下一步",
+    done: (date: string) => `已挪到 ${date}`,
+  },
+  /** 标签选择器 */
+  tags: {
+    prompts: {
+      reschedule: "为什么改期？",
+      abandon: "为什么放弃？",
+    },
+    input: "输入新标签，或从下面选一个",
+    create: (name: string) => `新建「${name}」`,
+    empty: "还没有标签，在上面输入一个",
+    loadFailed: "标签没加载出来",
+    back: "返回",
   },
   /** 写入失败的提示，见 src/hooks/useSubmit.ts */
   errors: {

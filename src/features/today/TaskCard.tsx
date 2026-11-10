@@ -1,5 +1,7 @@
-import { Check } from "lucide-react";
+import { Check, Ellipsis } from "lucide-react";
+import { useState } from "react";
 
+import { Button } from "@/components/ui/button";
 import { copy } from "@/copy";
 import type { DateString } from "@/domain/dates";
 import { delayLevel, taskDelayDays } from "@/domain/delay";
@@ -8,6 +10,8 @@ import type { Item, Settings } from "@/domain/types";
 import { useSubmit } from "@/hooks/useSubmit";
 import { formatTaskMeta } from "@/lib/format";
 import { cn } from "@/lib/utils";
+
+import { TaskActions } from "./TaskActions";
 
 // 类名要写完整，Tailwind 靠扫描源码里的字面量生成样式
 const delayTextClasses = [
@@ -24,9 +28,13 @@ interface Props {
   items: readonly Item[];
 }
 
-/** 一条任务：勾选完成 / 取消完成，标题，“原定 · 已拖 · 改期”一行按拖延天数变色。 */
+/**
+ * 一条任务：勾选完成 / 取消完成，标题，“原定 · 已拖 · 改期”一行按拖延天数变色。
+ * 没完成的右边有“更多操作”：挪日期、放弃。
+ */
 export function TaskCard({ item, today, settings, items }: Props) {
   const { run, busy } = useSubmit();
+  const [actionsOpen, setActionsOpen] = useState(false);
   const done = item.state === "done";
   const delay = taskDelayDays(item, today);
   const level = done ? 0 : delayLevel(delay, settings.delay_levels);
@@ -69,6 +77,27 @@ export function TaskCard({ item, today, settings, items }: Props) {
           {formatTaskMeta(item, delay, today)}
         </p>
       </div>
+      {!done && (
+        <Button
+          variant="ghost"
+          size="icon"
+          className="text-muted-foreground -my-1.5 -mr-1.5"
+          aria-label={copy.task.more}
+          title={copy.task.more}
+          onClick={() => setActionsOpen(true)}
+        >
+          <Ellipsis />
+        </Button>
+      )}
+      {actionsOpen && (
+        <TaskActions
+          item={item}
+          today={today}
+          settings={settings}
+          items={items}
+          onClose={() => setActionsOpen(false)}
+        />
+      )}
     </li>
   );
 }

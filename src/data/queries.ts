@@ -6,6 +6,7 @@ import { refreshAuth, requireAuth } from "./auth";
 import { pb } from "./client";
 import { fetchActiveItems } from "./items";
 import { fetchSettings } from "./settings";
+import { fetchTagUses, fetchTags } from "./tags";
 
 export function useSettings() {
   return useQuery({
@@ -38,4 +39,23 @@ export function useActiveItems(today: DateString) {
     // 跨过日界线换了查询条件时，先显示旧的，不闪“加载中”
     placeholderData: keepPreviousData,
   });
+}
+
+/** 标签和它们的使用记录，标签选择器用来排序。 */
+export function useTags() {
+  const tags = useQuery({
+    queryKey: ["tags"],
+    queryFn: () => {
+      requireAuth();
+      return fetchTags(pb);
+    },
+  });
+  const uses = useQuery({
+    queryKey: ["tag-uses"],
+    queryFn: () => {
+      requireAuth();
+      return fetchTagUses(pb);
+    },
+  });
+  return { tags, uses };
 }

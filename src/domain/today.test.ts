@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 
-import { todayList } from "./today";
+import { todayList, upcomingByDate } from "./today";
 import type { Item } from "./types";
 
 const TODAY = "2026-11-10";
@@ -75,5 +75,35 @@ describe("todayList", () => {
     );
 
     expect(ids(pending)).toEqual(["a", "c", "b1", "b2"]);
+  });
+});
+
+describe("upcomingByDate：以后的", () => {
+  test("计划在今天之后、还没处理的，按日期分组，早的在前；组内按原定日期排", () => {
+    const groups = upcomingByDate(
+      [
+        row("today"),
+        row("d13", { planned_date: "2026-11-13", original_date: "2026-11-13" }),
+        row("d11b", {
+          planned_date: "2026-11-11",
+          original_date: "2026-11-11",
+        }),
+        row("d11a", {
+          planned_date: "2026-11-11",
+          original_date: "2026-11-02",
+        }),
+        row("d12done", {
+          state: "done",
+          planned_date: "2026-11-12",
+          done_date: TODAY,
+        }),
+      ],
+      TODAY,
+    );
+
+    expect(groups.map((group) => [group.date, ids(group.items)])).toEqual([
+      ["2026-11-11", ["d11a", "d11b"]],
+      ["2026-11-13", ["d13"]],
+    ]);
   });
 });

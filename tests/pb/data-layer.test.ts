@@ -6,12 +6,16 @@ import { classifyError } from "../../src/data/errors.ts";
 import { newRecordId } from "../../src/data/ids.ts";
 import { fetchActiveItems } from "../../src/data/items.ts";
 import { fetchSettings } from "../../src/data/settings.ts";
+import { fetchTagUses, fetchTags } from "../../src/data/tags.ts";
 import { submitWrites, type Writes } from "../../src/data/writes.ts";
 import {
+  abandonTask,
   completeTask,
   createTask,
+  moveTask,
   uncompleteTask,
 } from "../../src/domain/schedule.ts";
+import { pickTagByName, rankTags } from "../../src/domain/tags.ts";
 import type {
   ActionContext,
   ActionResult,
@@ -140,6 +144,70 @@ test("今天列表的查询：未处理的全部取回，完成的只取今天�
   expect(
     await pb.collection("items").getOne<Item>(doneToday!.id),
   ).toMatchObject({ state: "scheduled", done_date: "" });
+});
+
+async function created(date: string) {
+  const writes = newTask(date);
+  await submitWrites(pb, writes);
+  return pb.collection("items").getOne<Item>(writes.creates[0]!.id);
+}
+
+test("当场新建的标签和改期一起提交；之后按使用次数排在前面", async () => {
+  const item = await created("2027-05-01");
+  const picked = pickTagByName("没时间", await fetchTags(pb), newRecordId());
+  expect(picked?.create).not.toBeNull();
+
+  const result = moveTask(
+    item,
+    { date: "2027-05-06", tag: picked!.tag.id },
+    ctx(),
+  );
+  await submitWrites(pb, { ...writesOf(result), tags: [picked!.create!] });
+
+  expect(await pb.collection("items").getOne<Item>(item.id)).toMatchObject({
+    planned_date: "2027-05-06",
+    reschedule_count: 1,
+  });
+  const tags = await fetchTags(pb);
+  const uses = await fetchTagUses(pb);
+  expect(uses).toContainEqual({ tag: picked!.tag.id, action: "reschedule" });
+  expect(rankTags(tags, uses, "reschedule")[0]?.name).toBe("没时间");
+
+  // 再输入同名的，用已有的那个，不重复建
+  expect(pickTagByName(" 没时间", tags, newRecordId())?.create).toBeNull();
+});
+
+test("动作失败时，当场新建的标签也不落库", async () => {
+  const item = await created("2027-05-01");
+  await submitWrites(pb, writesOf(completeTask(item, ctx())));
+  const tag = { id: newRecordId(), name: "这个不该留下" };
+
+  // 还拿着完成之前的那份去放弃：版本冲突，整批回滚
+  const failure = await trySubmit({
+    ...writesOf(abandonTask(item, { tag: tag.id }, ctx())),
+    tags: [tag],
+  });
+
+  expect(failure).toEqual({ kind: "stale" });
+  expect((await fetchTags(pb)).map((t) => t.name)).not.toContain(tag.name);
+});
+
+test("放弃：状态变已放弃，操作记录带标签", async () => {
+  const item = await created("2027-05-01");
+  const tag = { id: newRecordId(), name: "不想做了" };
+
+  await submitWrites(pb, {
+    ...writesOf(abandonTask(item, { tag: tag.id }, ctx())),
+    tags: [tag],
+  });
+
+  expect((await pb.collection("items").getOne<Item>(item.id)).state).toBe(
+    "abandoned",
+  );
+  expect(await fetchTagUses(pb)).toContainEqual({
+    tag: tag.id,
+    action: "abandon",
+  });
 });
 
 test("连不上服务器：认作 network", async () => {

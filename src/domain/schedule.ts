@@ -1,4 +1,4 @@
-// 日程动作：新建、排期、挪日期（调整计划 / 改期）、完成、取消完成，以及每日上限。
+// 日程动作：新建、排期、挪日期（调整计划 / 改期）、完成、取消完成、放弃，以及每日上限。
 // 每个动作返回一组一起提交的写入（条目 + 操作记录），或者拒绝原因。
 
 import { isValidDate, logicalDate, type DateString } from "./dates";
@@ -145,6 +145,24 @@ export function uncompleteTask(item: Item, ctx: ActionContext): ActionResult {
     item,
     { state: "scheduled", done_date: "" },
     newEvent(item.id, "uncomplete", ctx, todayOf(ctx)),
+  );
+}
+
+/** 放弃：关闭，不再出现。要标签。计划日期留着，记录里写上原来排在哪天。 */
+export function abandonTask(
+  item: Item,
+  input: { tag?: string },
+  ctx: ActionContext,
+): ActionResult {
+  if (item.state !== "scheduled") return reject("wrong_state");
+  if (!input.tag) return reject("tag_required");
+  return updated(
+    item,
+    { state: "abandoned" },
+    newEvent(item.id, "abandon", ctx, todayOf(ctx), {
+      from_date: item.planned_date,
+      tag: input.tag,
+    }),
   );
 }
 
