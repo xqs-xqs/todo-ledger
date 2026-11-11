@@ -1,5 +1,8 @@
 /** 界面文案集中在这里。改名、改措辞只动这个文件，组件里不写中文。 */
-import type { RejectReason } from "@/domain/types";
+import type { Pool, RejectReason } from "@/domain/types";
+
+/** “事项池”的叫法（PRD 备注里的候选：苗圃、拾遗、后备箱、库存），改名只改这里 */
+const POOLS_NAME = "事项池";
 
 export const copy = {
   app: {
@@ -29,6 +32,11 @@ export const copy = {
     logout: "退出登录",
     loadFailed: "加载失败",
     loadFailedNetwork: "连不上服务器",
+  },
+  /** 顶部的视图切换（M20 换成日程、事项池、组合三种） */
+  views: {
+    schedule: "日程",
+    pools: POOLS_NAME,
   },
   dates: {
     weekdays: ["周日", "周一", "周二", "周三", "周四", "周五", "周六"],
@@ -85,6 +93,71 @@ export const copy = {
     confirm: "确定",
     next: "下一步",
     done: (date: string) => `已挪到 ${date}`,
+  },
+  /** 事项池 */
+  pools: {
+    title: POOLS_NAME,
+    names: {
+      unscheduled: "待安排",
+      question: "疑问",
+      ponder: "待思考",
+      ask_ai: "待问 AI",
+      answer: "待看回答",
+      video: "待看视频",
+      article: "待看文章",
+      want: "想做",
+      buy: "待买",
+      idea: "灵感",
+    } satisfies Record<Pool, string>,
+    /** 各池的标题叫什么，存的都是 title */
+    titleLabels: {
+      unscheduled: "标题",
+      question: "问题",
+      ponder: "问题",
+      ask_ai: "问题",
+      answer: "一句话",
+      video: "描述",
+      article: "描述",
+      want: "名称",
+      buy: "名称",
+      idea: "内容",
+    } satisfies Record<Pool, string>,
+    noteLabels: {
+      unscheduled: "备注",
+      question: "备注",
+      ponder: "备注",
+      ask_ai: "备注",
+      answer: "备注",
+      video: "备注",
+      article: "备注",
+      want: "备注",
+      buy: "研究记录",
+      idea: "备注",
+    } satisfies Record<Pool, string>,
+    url: "链接（可选）",
+    /** 页面顶部和标签上的名额 */
+    quota: (name: string, count: number, limit: number) =>
+      `${name} ${count}/${limit}`,
+    add: "添加",
+    empty: "这个池子是空的",
+    loadFailed: "事项池没加载出来",
+    complete: "完成",
+    uncomplete: "取消完成",
+    completed: "已完成",
+    undo: "撤销",
+    more: "更多操作",
+    abandon: "放弃",
+    /** 池满时一进一出 */
+    full: {
+      title: (name: string, count: number, limit: number) =>
+        `${name}满了（${count}/${limit}）`,
+      hint: "完成或放弃一条旧的，新的才能进来。下面是最旧的几条。",
+      over: (needed: number) =>
+        `超出了上限，要先腾出 ${needed} 条，新的才能进来。下面是最旧的几条。`,
+      nothing: "池子里没有能腾出的条目，先把这个池子的上限调高。",
+      complete: "完成",
+      abandon: "放弃",
+    },
   },
   /** 收尾和补做 */
   review: {

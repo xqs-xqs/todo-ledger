@@ -20,3 +20,11 @@ export function fetchActiveItems(
     sort: "created",
   });
 }
+
+/** 池子里的全部条目（各池一起取，数名额、列最旧几条都要用）。池子的列表在 domain 里排。 */
+export function fetchPoolItems(pb: PocketBase): Promise<Item[]> {
+  return pb.collection("items").getFullList<Item>({
+    filter: "state = 'pooled'",
+    sort: "-pooled_at",
+  });
+}
