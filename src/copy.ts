@@ -153,5 +153,7 @@ export const copy = {
     defer_limit: "到了顺延的上限，不能再顺延",
     no_parts: "至少写一条子任务",
     too_many_parts: "子任务太多了，少拆几条",
+    invalid_url: "链接不像网址",
+    pool_full: "池子满了，先腾出一条",
   } satisfies Record<RejectReason, string>,
 } as const;

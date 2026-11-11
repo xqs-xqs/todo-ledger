@@ -4,8 +4,9 @@ import type { DateString } from "../domain/dates";
 import type { Item } from "../domain/types";
 
 /**
- * 日程里还没处理的全部任务（过期的、今天的、以后的），加上今天完成的。
+ * 日程里还没处理的全部任务（过期的、今天的、以后的），加上今天完成的日程任务。
  * 今天列表从里面挑；数某天的名额也要用到以后的日子，所以一起取。按创建时间排。
+ * 池子里直接完成的没有计划日期，不取。
  */
 export function fetchActiveItems(
   pb: PocketBase,
@@ -13,7 +14,7 @@ export function fetchActiveItems(
 ): Promise<Item[]> {
   return pb.collection("items").getFullList<Item>({
     filter: pb.filter(
-      "state = 'scheduled' || (state = 'done' && done_date = {:today})",
+      "state = 'scheduled' || (state = 'done' && planned_date != '' && done_date = {:today})",
       { today },
     ),
     sort: "created",

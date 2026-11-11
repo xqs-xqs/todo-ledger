@@ -1,16 +1,16 @@
 // 日程动作：新建、排期、挪日期（调整计划 / 改期）、完成、取消完成、放弃、顺延、拆分，以及每日上限。
 // 每个动作返回一组一起提交的写入（条目 + 操作记录），或者拒绝原因。
+// 完成、取消完成、放弃对池子里的条目也适用；进池子的动作（新建进池子、放回、换池）在 pools.ts。
 
-import { addDays, isValidDate, logicalDate, type DateString } from "./dates";
+import { addDays, isValidDate, type DateString } from "./dates";
 import { taskDelayDays } from "./delay";
+import { newEvent, reject, todayOf, updated } from "./results";
 import type {
   ActionContext,
   ActionResult,
+  ClockContext,
   DeferContext,
-  EventAction,
   Item,
-  ItemUpdate,
-  NewEvent,
   NewItem,
   RejectReason,
 } from "./types";
@@ -92,7 +92,10 @@ export function scheduleItem(
       reschedule_count: 0,
       defer_streak: 0,
     },
-    newEvent(item.id, "schedule", ctx, today, { to_date: input.date }),
+    newEvent(item.id, "schedule", ctx, today, {
+      to_date: input.date,
+      from_pool: item.pool,
+    }),
   );
 }
 
@@ -133,50 +136,72 @@ export function moveTask(
   );
 }
 
+/** 日程里还没处理的任务，或者还在池子里的条目：这两种能完成、放弃。 */
+function isOpen(item: Pick<Item, "state">): boolean {
+  return item.state === "scheduled" || item.state === "pooled";
+}
+
 /**
- * 完成一条日程任务，记下完成那天。不要标签。
- * 过期没处理的（只会出现在补做里）是“其实做了，补勾”，完成日期记在计划那天，
- * 拖延天数也定格在那天；其余的记今天。操作记录的所属日期都是今天。
+ * 完成，记下完成那天。不要标签。
+ * 过期没处理的任务（只会出现在补做里）是“其实做了，补勾”，完成日期记在计划那天，
+ * 拖延天数也定格在那天；其余的（包括池子里直接完成的）记今天。操作记录的所属日期都是今天。
  */
-export function completeTask(item: Item, ctx: ActionContext): ActionResult {
-  if (item.state !== "scheduled") return reject("wrong_state");
+export function completeTask(item: Item, ctx: ClockContext): ActionResult {
+  if (!isOpen(item)) return reject("wrong_state");
   const today = todayOf(ctx);
-  const doneDate = item.planned_date < today ? item.planned_date : today;
+  const overdue = item.state === "scheduled" && item.planned_date < today;
   return updated(
     item,
-    { state: "done", done_date: doneDate },
-    newEvent(item.id, "complete", ctx, today),
+    { state: "done", done_date: overdue ? item.planned_date : today },
+    newEvent(item.id, "complete", ctx, today, leftPool(item)),
   );
 }
 
-/** 取消完成：回到原来的计划日期，清掉完成日期。这是纠错，不受每日上限拦截。 */
-export function uncompleteTask(item: Item, ctx: ActionContext): ActionResult {
-  if (item.state !== "done" || item.planned_date === "") {
-    return reject("wrong_state");
-  }
+/**
+ * 取消完成：清掉完成日期，回到原来的地方——日程里的回到原来的计划日期，
+ * 池子里直接完成的（没有计划日期）回到池子。这是纠错，不受每日上限和名额上限拦截。
+ */
+export function uncompleteTask(item: Item, ctx: ClockContext): ActionResult {
+  if (item.state !== "done") return reject("wrong_state");
+  const backToPool = item.planned_date === "";
   return updated(
     item,
-    { state: "scheduled", done_date: "" },
-    newEvent(item.id, "uncomplete", ctx, todayOf(ctx)),
+    { state: backToPool ? "pooled" : "scheduled", done_date: "" },
+    newEvent(
+      item.id,
+      "uncomplete",
+      ctx,
+      todayOf(ctx),
+      backToPool ? { to_pool: item.pool } : {},
+    ),
   );
 }
 
-/** 放弃：关闭，不再出现。要标签。计划日期留着，记录里写上原来排在哪天。 */
+/**
+ * 放弃：关闭，不再出现。要标签。计划日期留着，记录里写上原来排在哪天；
+ * 池子里的条目没有计划日期，记录里写上离开了哪个池子。
+ */
 export function abandonTask(
   item: Item,
   input: { tag?: string },
-  ctx: ActionContext,
+  ctx: ClockContext,
 ): ActionResult {
-  if (item.state !== "scheduled") return reject("wrong_state");
+  if (!isOpen(item)) return reject("wrong_state");
   if (!input.tag) return reject("tag_required");
   return updated(
     item,
     { state: "abandoned" },
     newEvent(item.id, "abandon", ctx, todayOf(ctx), {
       from_date: item.planned_date,
+      ...leftPool(item),
       tag: input.tag,
     }),
   );
+}
+
+/** 池子里的条目被处理掉：操作记录写上离开了哪个池子。 */
+function leftPool(item: Pick<Item, "state" | "pool">) {
+  return item.state === "pooled" ? { from_pool: item.pool } : {};
 }
 
 /** 顺延挪到哪天：过期没处理的（补做时）挪到今天，今天的挪到明天。 */
@@ -324,10 +349,6 @@ export function splitTask(
   };
 }
 
-function todayOf(ctx: ActionContext): DateString {
-  return logicalDate(ctx.now, ctx.settings.day_boundary);
-}
-
 /** 新建、排期、挪动共用：目标日期不能早于今天，也不能已经满了。 */
 function checkTargetDate(
   date: DateString,
@@ -338,33 +359,4 @@ function checkTargetDate(
   if (date < today) return "past_date";
   if (isDayFull(ctx.items, date, ctx.settings.daily_limit)) return "day_full";
   return null;
-}
-
-function newEvent(
-  item: string,
-  action: EventAction,
-  ctx: ActionContext,
-  today: DateString,
-  extra: Pick<NewEvent, "from_date" | "to_date" | "tag"> = {},
-): NewEvent {
-  return {
-    item,
-    action,
-    at: ctx.now.toISOString(),
-    logical_date: today,
-    ...extra,
-  };
-}
-
-function updated(
-  item: Item,
-  changes: ItemUpdate["changes"],
-  event: NewEvent,
-): ActionResult {
-  const update: ItemUpdate = { id: item.id, version: item.version, changes };
-  return { ok: true, creates: [], updates: [update], events: [event] };
-}
-
-function reject(reason: RejectReason): ActionResult {
-  return { ok: false, reason };
 }
