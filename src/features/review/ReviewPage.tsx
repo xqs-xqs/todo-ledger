@@ -6,6 +6,7 @@ import { reviewQueue } from "@/domain/review";
 import type { Item, Settings } from "@/domain/types";
 import { NewTaskForm } from "@/features/today/NewTaskForm";
 
+import { PlanTomorrow } from "./PlanTomorrow";
 import { ReviewCard } from "./ReviewCard";
 
 interface Props {
@@ -20,7 +21,9 @@ interface Props {
 
 /**
  * 收尾：逐条处理没做完的任务，顶部写“还剩 N 条”。处理过的任务重新拉取后自己从队列里消失。
- * 补做时上面照样能新增任务。计划明天（第 4 步）等事项池做好后补上。
+ * 补做时上面照样能新增任务。
+ * 晚上的收尾处理完（或者本来就没有要处理的）接着第 4 步计划明天，可以跳过；第 2、3 步是 v0.2 的。
+ * 补做没有第 4 步：处理完自动回到今天，要排什么在今天页加。
  */
 export function ReviewPage({ mode, settings, today, items, onExit }: Props) {
   const queue = reviewQueue(items, today);
@@ -50,7 +53,14 @@ export function ReviewPage({ mode, settings, today, items, onExit }: Props) {
         </>
       )}
 
-      {queue.length === 0 ? (
+      {queue.length === 0 && !makeup && onExit ? (
+        <PlanTomorrow
+          settings={settings}
+          today={today}
+          items={items}
+          onFinish={onExit}
+        />
+      ) : queue.length === 0 ? (
         <div className="text-muted-foreground flex flex-col items-center gap-3 py-16 text-sm">
           <p role="status">{copy.review.finished}</p>
           {onExit && (

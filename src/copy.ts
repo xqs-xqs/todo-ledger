@@ -195,6 +195,16 @@ export const copy = {
     completed: "已完成",
     undo: "撤销",
     deferred: (date: string) => `已顺延到 ${date}`,
+    /** 第 4 步：计划明天（只在晚上的收尾里，补做没有） */
+    plan: {
+      title: "计划明天",
+      hint: "今天的任务都处理完了。从事项池挑几件放进明天，也可以跳过。",
+      tomorrow: (count: number, limit: number) => `明天已排 ${count}/${limit}`,
+      add: "放进明天",
+      full: "明天已排满",
+      empty: "这个池子是空的",
+      finish: "完成收尾",
+    },
     /** 顺延按钮置灰时下面那行字 */
     deferBlocked: {
       delayDays: (days: number) => `已拖 ${days} 天，不能再顺延`,
