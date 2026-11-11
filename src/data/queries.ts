@@ -1,41 +1,84 @@
 // 读取用的 hook。写入走 src/hooks/useSubmit.ts。
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import {
+  keepPreviousData,
+  queryOptions,
+  useQuery,
+  useQueryClient,
+  type QueryClient,
+} from "@tanstack/react-query";
+import { useEffect } from "react";
 
 import type { DateString } from "../domain/dates";
+import { onMinuteTick } from "../lib/desktop";
 import { refreshAuth, requireAuth } from "./auth";
 import { pb } from "./client";
 import { fetchActiveItems } from "./items";
 import { fetchSettings } from "./settings";
 import { fetchTagUses, fetchTags } from "./tags";
 
+// Windows 外壳的窗口藏在托盘里时没有“切回前台”，可能一连几天都不重新拉取。
+// 外壳每分钟来一次信号（浏览器和手机上没有），借它隔一阵重取一次：
+/** 设置：别处改过的提醒时间，几分钟内要用得上 */
+const TRAY_SETTINGS_MAX_AGE = 5 * 60_000;
+/** 登录：PocketBase 的登录默认 5 天过期，过期了托盘里的提醒会无声无息地停掉 */
+const TRAY_AUTH_MAX_AGE = 6 * 60 * 60_000;
+
+const settingsQuery = queryOptions({
+  queryKey: ["settings"],
+  queryFn: () => {
+    requireAuth();
+    return fetchSettings(pb);
+  },
+});
+
+const authRefreshQuery = queryOptions({
+  queryKey: ["auth-refresh"],
+  queryFn: refreshAuth,
+  retry: false,
+});
+
 export function useSettings() {
-  return useQuery({
-    queryKey: ["settings"],
-    queryFn: () => {
-      requireAuth();
-      return fetchSettings(pb);
-    },
-  });
+  useOnMinuteTick(refetchAgedSettings);
+  return useQuery(settingsQuery);
 }
 
 /** 打开应用、切回前台时续期登录，半小时内不重复。 */
 export function useAuthRefresh() {
-  useQuery({
-    queryKey: ["auth-refresh"],
-    queryFn: refreshAuth,
-    staleTime: 30 * 60_000,
-    retry: false,
-  });
+  useOnMinuteTick(refreshAgedAuth);
+  useQuery({ ...authRefreshQuery, staleTime: 30 * 60_000 });
 }
 
-/** 日程里还没处理的任务和今天完成的，见 fetchActiveItems。 */
-export function useActiveItems(today: DateString) {
-  return useQuery({
+// 上次取到的结果超过期限才真的发请求
+const refetchAgedSettings = (queryClient: QueryClient) =>
+  queryClient.fetchQuery({
+    ...settingsQuery,
+    staleTime: TRAY_SETTINGS_MAX_AGE,
+  });
+const refreshAgedAuth = (queryClient: QueryClient) =>
+  queryClient.fetchQuery({ ...authRefreshQuery, staleTime: TRAY_AUTH_MAX_AGE });
+
+/** 外壳每分钟的信号到来时运行 run；失败了不管，下一分钟再试。 */
+function useOnMinuteTick(run: (queryClient: QueryClient) => Promise<unknown>) {
+  const queryClient = useQueryClient();
+  useEffect(
+    () => onMinuteTick(() => void run(queryClient).catch(() => {})),
+    [queryClient, run],
+  );
+}
+
+/** 日程里还没处理的任务和今天完成的，见 fetchActiveItems。收尾提醒也用它取最新的。 */
+export const activeItemsQuery = (today: DateString) =>
+  queryOptions({
     queryKey: ["items", "active", today],
     queryFn: () => {
       requireAuth();
       return fetchActiveItems(pb, today);
     },
+  });
+
+export function useActiveItems(today: DateString) {
+  return useQuery({
+    ...activeItemsQuery(today),
     // 跨过日界线换了查询条件时，先显示旧的，不闪“加载中”
     placeholderData: keepPreviousData,
   });

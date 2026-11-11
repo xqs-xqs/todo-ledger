@@ -5,7 +5,14 @@ import { defineConfig, globalIgnores } from "eslint/config";
 import tseslint from "typescript-eslint";
 
 export default defineConfig([
-  globalIgnores(["dist", ".pocketbase", "pb_data"]),
+  globalIgnores([
+    "dist",
+    "release",
+    ".pocketbase",
+    "pb_data",
+    "src-tauri/target",
+    "src-tauri/gen",
+  ]),
   js.configs.recommended,
   {
     files: ["**/*.{ts,tsx}"],
@@ -62,6 +69,7 @@ export default defineConfig([
         TextField: "readonly",
         onRecordCreateRequest: "readonly",
         onRecordUpdateRequest: "readonly",
+        routerUse: "readonly",
         ApiError: "readonly",
         ValidationError: "readonly",
         $dbx: "readonly",

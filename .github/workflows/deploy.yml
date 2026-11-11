@@ -1,0 +1,67 @@
+# 发布到服务器：在 Actions 页面手动运行。第一次之前按 docs/deploy.md 把服务器和这里要的配置准备好。
+# 打包网页和发布包 → 经 SSH 上传 → 服务器上停服务、备份数据、切换版本、启动 → 从外面确认服务正常。
+name: 发布
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# 同一时间只发布一次，后来的排队
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    # 只从 main 发布，免得手滑选了别的分支。这只防误操作：密钥放在仓库级，
+    # 任何分支上的 workflow 都读得到；想把密钥限制在 main，见 docs/deploy.md 第 7 步
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    env:
+      APP_DOMAIN: ${{ vars.APP_DOMAIN }}
+    steps:
+      - name: 检查配置
+        env:
+          HAS_KEY: ${{ secrets.DEPLOY_SSH_KEY != '' && secrets.DEPLOY_KNOWN_HOSTS != '' }}
+        run: |
+          if [ -z "$APP_DOMAIN" ] || [ "$HAS_KEY" != "true" ]; then
+            echo "::error::缺少 APP_DOMAIN、DEPLOY_SSH_KEY 或 DEPLOY_KNOWN_HOSTS，见 docs/deploy.md 第 7 步"
+            exit 1
+          fi
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - uses: actions/cache@v6
+        with:
+          path: .pocketbase
+          key: pocketbase-${{ runner.os }}-${{ hashFiles('scripts/pocketbase.ts') }}
+      - run: npm run build
+      - run: node scripts/release.ts
+      - name: 打包
+        run: |
+          # 版本号以时间开头，服务器上按名字排就是从旧到新
+          echo "RELEASE_ID=$(date -u +%Y%m%d-%H%M%S)-${GITHUB_SHA::7}" >> "$GITHUB_ENV"
+          tar -czf "$RUNNER_TEMP/release.tar.gz" -C release .
+      - name: 配置 SSH
+        env:
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          # 只认事先存好的服务器指纹，对不上就拒绝连接
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
+      - name: 上传并发布
+        run: |
+          remote=(ssh -i ~/.ssh/deploy_key -o BatchMode=yes -o StrictHostKeyChecking=yes "todo-ledger@$APP_DOMAIN")
+          "${remote[@]}" "mkdir -p incoming && cat > incoming/$RELEASE_ID.tar.gz" < "$RUNNER_TEMP/release.tar.gz"
+          "${remote[@]}" "bash -s -- $RELEASE_ID $APP_DOMAIN" < deploy/remote-deploy.sh
+      - name: 确认服务正常
+        # 第一次启动要申请 HTTPS 证书，多等一会儿
+        run: curl -fsS --retry 12 --retry-delay 5 --retry-all-errors "https://$APP_DOMAIN/api/health"

@@ -11,12 +11,15 @@ import type { Settings } from "@/domain/types";
 import { ReviewPage } from "@/features/review/ReviewPage";
 import { TodayPage } from "@/features/today/TodayPage";
 import { useLogicalToday } from "@/hooks/useLogicalToday";
+import { useReviewReminder } from "@/hooks/useReviewReminder";
 
 /** 登录后的主页。先读设置，日界线和上限都从设置来。 */
 export function HomePage() {
   useAuthRefresh();
   const settings = useSettings();
 
+  // 已经取到过设置，后面重取失败（比如托盘里断了一会儿网）就接着用旧的，不把页面换成“加载失败”
+  if (settings.data) return <Schedule settings={settings.data} />;
   if (settings.isPending) {
     return (
       <Page>
@@ -24,18 +27,15 @@ export function HomePage() {
       </Page>
     );
   }
-  if (settings.isError) {
-    const network = classifyError(settings.error).kind === "network";
-    return (
-      <Page>
-        <StatusMessage
-          text={network ? copy.home.loadFailedNetwork : copy.home.loadFailed}
-          onRetry={() => void settings.refetch()}
-        />
-      </Page>
-    );
-  }
-  return <Schedule settings={settings.data} />;
+  const network = classifyError(settings.error).kind === "network";
+  return (
+    <Page>
+      <StatusMessage
+        text={network ? copy.home.loadFailedNetwork : copy.home.loadFailed}
+        onRetry={() => void settings.refetch()}
+      />
+    </Page>
+  );
 }
 
 /**
@@ -45,6 +45,7 @@ export function HomePage() {
 function Schedule({ settings }: { settings: Settings }) {
   const today = useLogicalToday(settings.day_boundary);
   const query = useActiveItems(today);
+  useReviewReminder(settings);
   const [reviewDay, setReviewDay] = useState<DateString | null>(null);
   const items = query.data;
   const makeup = items !== undefined && needsMakeup(items, today);

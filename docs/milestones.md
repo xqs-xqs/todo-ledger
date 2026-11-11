@@ -20,12 +20,13 @@
 - **动作函数的形状**（`src/domain/schedule.ts`、`types.ts`）：上下文是 `{ now, settings, items }`，“今天”由 `now` 和日界线算出，`items` 用来数每日名额（带 `id`，拆分时要去掉原任务自己）；顺延的上下文 `DeferContext` 另外带阈值和阈值依据；成功时返回 `{ creates, updates, events }` 三组写入，拒绝时返回 `{ reason }`，原因是英文标识，文案由界面从 `src/copy.ts` 取。字段名和表里一致，没填的日期是空字符串。
 - **新条目的 id** 由调用方先生成再传进 domain（PocketBase 的 15 位 id），这样同一次 batch 里的操作记录能指向它。
 - **版本号**：每次更新条目都带上读到的 `version`（动作结果里 `updates[].version`）；和库里一致才放行，由服务器 +1。
-- **`pb_hooks` 只做三件事**：版本号乐观锁、每日上限和名额复核、抓 B站 / 公众号信息。钩子不能直接用 TypeScript 的 domain，所以计数逻辑在钩子里另写一份很小的，靠集成测试保证两边一致。
+- **`pb_hooks` 只做四件事**：版本号乐观锁、每日上限和名额复核、抓 B站 / 公众号信息、网页的缓存头。钩子不能直接用 TypeScript 的 domain，所以计数逻辑在钩子里另写一份很小的，靠集成测试保证两边一致。
+- **网页的缓存头**（`pb_hooks/static.pb.js`，M12 加）：PocketBase 托管网页时不写 `Cache-Control`，浏览器会按修改时间自己估缓存时长，发布后可能拿着旧的 `index.html` 去找已删掉的脚本，白屏。所以接口、后台和 `/assets/` 以外的路径都加 `no-cache`（每次问服务器，没变就 304）；`/assets/` 的文件名带内容哈希，照常缓存。
 - **条目的钩子**（`pb_hooks/items.pb.js`，检查逻辑在 `items_checks.js`）：只管经接口来的请求，应用和后台都算，batch 里的每一步也会触发。检查和写入放在同一个事务里，两个同时到的请求会排队。更新 `items` 必须带读到的 `version`，和库里一致才放行并 +1。每日上限只在“新排进某天”时检查（新建，或计划日期变了，且状态是已排期），所以取消完成不拦。
 - **钩子拒绝时的响应**：`data.<字段>.code` 是给应用认的标识——`data.version.code` 为 `version_conflict`（409）或 `version_required`（400），`data.planned_date.code` 为 `day_full`（400）。在 batch 里整批返回 400，同样的内容在 `data.requests.<第几个>.response` 里。
 - **钩子里的全局名字**：用到新的 PocketBase 全局名字（比如 `onRecordUpdateRequest`），要加进 `eslint.config.js` 里 `pb_hooks` 那一段的 `globals`。钩子的每个处理函数单独运行，看不到文件里别的变量，共用的代码放进普通 `.js` 文件用 `require` 取。
 - **集成测试**：Vitest 启动真实的 PocketBase（临时数据目录），跑表结构和钩子。PocketBase 用跨平台的 Node 脚本下载固定版本，不提交二进制。用例在 `tests/pb/`，每个测试文件用 `tests/pb/server.ts` 的 `startPocketBase()` 起一个全新的实例，拿到未登录、普通用户、超级用户三种身份的请求函数；请求用原生 `fetch`。
-- **PocketBase**：固定 0.40.6，版本号和 zip 校验值写在 `scripts/pocketbase.ts`，下载到 `.pocketbase/`（不提交）。`npm run pb` 和集成测试用同一组启动参数（`pocketBaseArgs`）：迁移和钩子用仓库里的，关闭 `--automigrate`，在后台改表不会生成迁移文件。目前只支持 Windows x64 和 Linux x64，其他平台要先补校验值。下载不了时把 zip 手动放进 `.pocketbase/` 即可。
+- **PocketBase**：固定 0.40.6，版本号和 zip 校验值写在 `scripts/pocketbase.ts`，下载到 `.pocketbase/`（不提交）。`npm run pb`、集成测试和服务器用同一组启动参数（`pocketBaseArgs`）：迁移、钩子和网页（`--publicDir` 指向 `dist/`）用仓库或发布包里的，关闭 `--automigrate`，在后台改表不会生成迁移文件。本机 `npm run build` 之后，`npm run pb` 的 http://127.0.0.1:8090 就是上线后的样子。目前只支持 Windows x64 和 Linux x64，其他平台要先补校验值。下载不了时把 zip 手动放进 `.pocketbase/` 即可。
 - **迁移**：表结构只从 `pb_migrations/` 里手写的迁移来；合并后的迁移文件不再改，改表加新文件。池子、状态、平台、动作的英文标识以 `1794312000_create_collections.js` 为准。
 - **表结构只管类型和枚举**：必填只有 `pool`、`state`、`action`、`item`、`at`、`logical_date`、`key`、`name`，日期文本校验 `YYYY-MM-DD` 格式；其余规则在 domain。数字字段不传就是 0，`version` 从 0 起。
 - **接口权限**：5 张表都要求登录，都不开放删除（要删只能进后台）；`events` 只能新增；`settings` 只能改值、不能增删，新设置项用迁移加行；`users` 不能自助注册。
@@ -33,7 +34,7 @@
 - **`rank`**：数字，插入时取前后两条的中间值，间隔用尽时重排。
 - **设置项**：`settings` 一行一项，`value` 是 JSON。v0.1 的 8 项：`day_boundary`、`review_reminder_time`（`"HH:MM"`）、`daily_limit`、`defer_threshold`、`defer_basis`（`delay_days` / `defer_streak`）、`delay_levels`（黄、橙、红各从第几天起）、`pool_full_list_size`、`pool_limits`（池子标识 → 上限）。
 - **batch**：已开启，单次最多 50 个请求，事务超时 3 秒（PocketBase 默认值）。
-- **数据获取**：TanStack Query。切回前台自动重新拉取；失败时保留输入并提示重试；版本冲突时拒绝并刷新。
+- **数据获取**：TanStack Query。切回前台自动重新拉取（Windows 外壳里“切回前台”另有信号，见“收尾提醒”）；失败时保留输入并提示重试；版本冲突时拒绝并刷新。
 - **数据层**（`src/data/`）：只有一个 PocketBase 客户端（`client.ts`），同源访问：开发时 Vite 把 `/api` 转给 `npm run pb` 的 8090，部署后网页由 PocketBase 托管，Tauri 加载的也是服务器上的网页。读取用 `queries.ts` 里的 hook；写入一律经 `src/hooks/useSubmit.ts`：domain 的结果由 `writes.ts` 拼成一个 batch（先建标签，再改条目、建条目，最后写操作记录），条目的写入一律走 batch。改条目排在建条目前面（M11 起）：拆分时原任务先关闭、让出名额，钩子数子任务那天的名额才不会把它算进去；以后池满时“一进一出”也是先腾出名额再进新的。
 - **本机先查登录**：每次读写前用 `requireAuth` 在本机确认登录没过期。PocketBase 对过期的登录不报 401，而是当成未登录：列表返回空，看起来像“今天没有任务”。打开应用和切回前台时续期登录（半小时内不重复），服务器说账号无效（401 / 403 / 404）就退回登录页。
 - **写入失败的分类**（`src/data/errors.ts`）：`network`（状态码 0，或代理连不上 PocketBase 时的 502–504）、`stale`（版本冲突或记录不在了）、`day_full`、`already_saved`（重试时服务器说 id 已存在，说明上一次其实存上了，按成功处理）、`auth`、`unknown`。batch 失败时看 `data.requests.<第几个>.response` 里的字段错误。
@@ -51,7 +52,36 @@
 - **拆分**（`splitTask`）：子任务继承池子、改期次数、连续顺延次数，`parent` 指向原任务；原任务改成 `split`。原定日期：原任务已到期的，子任务继承它；还没到期的，和调整计划一样，子任务的原定日期是自己的日期。可以只拆一条（换成更小的第一步），标题空着的行不算。数每日上限时不算原任务自己的名额，同一天的子任务累加（`splitDayLoads`）。操作记录：原任务一条拆分（带标签、`from_date`），每个子任务一条新建。一次最多 10 条（`MAX_SPLIT_PARTS`）：这是 batch 50 个请求的技术上限，不是设置项。
 - **“以后”一栏**：今天页面最下面，默认折叠，按日期分组列出计划在以后的任务，每天带“已排 N/8”。今天列表里的任务原定日期都已经到了，没有它，“到期前挪”（调整计划）在界面上无处可点，新建到以后的任务加完也看不到。
 - **设备偏好**（上次视图、手动主题）存 localStorage；阈值存 `settings` 表。
-- **PWA**：v0.1 只加 manifest 和图标，不加 service worker（离线属于 v0.2，也避免缓存住旧版本）。
+- **PWA**：v0.1 只加 manifest 和图标，不加 service worker（离线属于 v0.2，也避免缓存住旧版本）。`manifest.webmanifest` 由 `vite.config.ts` 的插件生成，名字取自 `src/copy.ts`。iPhone 状态栏的颜色（`theme-color`）留到 M29：它只能写具体颜色值，不能用 CSS 变量。
+- **图标**：源文件是 `icons/` 里的两个 SVG，圆角的给浏览器标签和桌面端，铺满的给 iPhone 主屏幕和 PWA（系统自己裁圆角）。改了 SVG 后运行 `npm run icons`（借用 `tauri icon` 栅格化），生成的 PNG 一起提交。图标里的蓝色是写死的值，和 `--primary` 的日间值相同。
+- **部署**（M12，步骤见 [`deploy.md`](deploy.md)）：
+  - 服务器上的目录是 `/opt/todo-ledger/`，也是 `todo-ledger` 用户的家目录。服务以这个非 root 用户运行，systemd 只给它绑定 80 / 443 端口的权限（`deploy/todo-ledger.service`）；它用 sudo 只能启停这一个服务（`deploy/todo-ledger.sudoers`）。部署用的 SSH 钥匙在 `authorized_keys` 里带 `restrict`，只能执行命令和传文件。
+  - 发布包由 `scripts/release.ts` 在 GitHub 的 Linux 机器上生成：PocketBase 程序（就是 `ensurePocketBase` 下载校验的那份，所以服务器和本机版本一致）、迁移、钩子、`dist/`，加上 `pb.sh`。`pb.sh` 的参数用 `pocketBaseArgs` 生成，进到发布包目录后全用相对路径。
+  - 发布 workflow（`.github/workflows/deploy.yml`）手动触发，只在 `main` 上运行（防手滑）。域名是仓库变量 `APP_DOMAIN`（桌面安装包也用）。服务器上的步骤在 `deploy/remote-deploy.sh`，由 workflow 经 SSH 传进去执行：解压到 `releases/<版本号>/`，写 `app.env`，停服务，打发布前备份，把 `current` 指向新版本，启动。停服务之后不管脚本怎么退出（出错、连接断开），都会把服务启动回来。最后从 GitHub 访问 `https://域名/api/health` 确认。
+  - 密钥是仓库级的（GitHub Free）：仓库里任何分支上的 workflow 都读得到，不只是 main 上的“发布”。要限制成只有 main 能用，得用 Environments，私有仓库需要 Pro，改法写在 `deploy.md` 第 7 步。
+  - 不在发布前跑测试：合并进 main 之前 CI 已经跑过。
+  - 留最近 3 个版本（回退用）、10 份发布前备份。
+- **Windows 外壳**（M13，`src-tauri/`）：
+  - 只有一个 `main.rs`。窗口在代码里建，直接加载服务器网址，安装包里不带网页（`tauri.conf.json` 没有 `frontendDist`）：界面随发布更新，只有外壳本身改了才要重装。
+  - 服务器网址和托盘菜单的文案在编译时由 `scripts/desktop.ts` 用环境变量传给 Rust（`env!`），应用名用 `--config` 传给 Tauri，文案仍然只在 `src/copy.ts` 改。`npm run desktop` 本机调试，默认加载 `npm run dev` 的页面（`npm run pb` 也要开着）；`npm run desktop:build` 要给 `APP_URL`。
+  - 关窗只是藏到托盘，网页接着运行；托盘左键单击打开窗口，右键菜单是“打开”“退出”。只允许一个实例，再打开时把原来的窗口叫出来。
+  - 开机自启由安装包登记（`src-tauri/installer-hooks.nsh`）：安装时往“当前用户登录时运行”里写一项，启动命令带 `--autostart`，这样启动只进托盘、不弹窗口；卸载时安装包自己会删掉这一项。程序运行时不碰注册表，调试版本也就不会被登记。要关就在任务管理器的“启动应用”里关，这个开关记在系统的另一处，重装也不会被改回来。没用 Tauri 的自启插件：它由程序在运行时登记，为了不把用户关掉的开关改回来只能“登记一次、留个标记”，而升级安装包时旧版会先被卸载、登记项被删、标记还在，自启就丢了。
+  - `identifier` 是 `io.github.xqs-xqs.todo-ledger`。WebView2 的数据（包括登录信息）按它存放，改了等于换一个应用，要重新登录。
+  - 安装包是 NSIS，装在当前用户下（不要管理员权限），安装界面是简体中文。由 `.github/workflows/desktop.yml` 在 Windows runner 上打：手动运行时上传安装包；PR 改了 `src-tauri/` 时只检查格式（`cargo fmt`）和能否编译。clippy 没放进 CI（要再编译一遍），改 Rust 时本机跑。`Cargo.lock` 提交。
+- **收尾提醒**（M14）：
+  - 规则在 `src/domain/reminder.ts`：每台设备上，同一天、同一个提醒时间只判定一次。过了提醒时间后第一次检查时，还有计划不晚于今天、没处理的任务（补做没做完的也算）就弹通知，没有就算了，当天不再判定。过了提醒时间才检查到的（电脑刚醒、程序刚开）在日界线之前照样判定一次。改了提醒时间等于重新定闹钟，当天按新时间再判定一次（也方便按 M14 的验证方法反复试）。判定过的记在 localStorage。
+  - 提醒时间按“从日界线起过了多久”比较，所以 22:30 的提醒到了凌晨 1 点（还是同一个逻辑日）也算过了。
+  - 只在 Windows 外壳里提醒（`useReviewReminder`，挂在主页上，登录后才有），浏览器和手机不提醒。判定前先重新取一次任务，不用缓存：窗口在托盘里放了一晚上，任务可能已经在手机上处理完了。取不到或通知没发出去就不记“判定过”，下一分钟再试。
+  - 定时由外壳负责：Rust 每分钟给网页发一次 `minute-tick` 事件，网页打开时、设置变了时也查一次。没靠网页自己的定时器，因为窗口藏在托盘里时它可能被降频（原来列在“风险”里，这里直接按退路做了）。
+  - 托盘里的数据要自己保持新鲜。窗口藏进托盘再打开时，外壳不会告诉 WebView2 窗口藏起来了（读 wry 的源码得出，没在 Windows 上实测），页面一直算“可见”，数据层靠的 `visibilitychange` 不触发。所以：
+    - 窗口显示出来或拿到焦点时，外壳发 `window-focused`，网页把它当成“切回前台”（`queryClient.ts` 里接到 TanStack Query 的 focusManager，`useLogicalToday` 也听它）。
+    - 每分钟的信号顺带让设置最多旧 5 分钟、登录最多 6 小时续期一次（`queries.ts`）。别处改的提醒时间这样才用得上；PocketBase 的登录默认 5 天过期，不续的话托盘里的提醒会无声无息地停掉。
+    - 设置重取失败时（托盘里断了一会儿网）接着用已有的，主页不换成“加载失败”。
+  - 网页加载好后发 `page-loaded` 给外壳（`main.tsx`，登没登录都发），每次开始加载时外壳把它清掉。没收到之前，外壳每分钟重新打开一次服务器网址，而不是发提醒信号：开机自启时常常还没联网，窗口里是出错页，不重新打开就一整天都不会提醒。
+  - 外壳在运行时给服务器网址加一条权限（`CapabilityBuilder`），网页只能发通知、收发事件，别的外壳能力一概不开放。通知直接调插件命令 `plugin:notification|notify`（`src/lib/desktop.ts`）：插件自带的 `sendNotification` 不返回结果，失败了网页不知道。前端只加了 `@tauri-apps/api`。
+  - 点通知打开窗口（通知插件的 `on_action`）。Windows 上只认还在屏幕上的通知，进了通知中心再点没反应，那时用托盘打开。
+  - 本机验证过（Linux 的虚拟显示器里）：窗口藏起来后按时发出了通知（看到了系统通知的 D-Bus 调用），任务处理完后不发；服务器没开时启动，服务器开了以后一分钟内自己加载出来，之后不再重新打开；程序开着时在别处加任务、改提醒时间，把窗口叫到前台后列表马上更新、按新时间提醒；不碰窗口只改提醒时间，几分钟后也按新时间提醒。WebView2 上的表现要装到 Windows 上确认。
+- **备份**：定时备份由迁移 `1794312004` 开启，每天北京时间 4:00（PocketBase 的定时任务按 UTC 算，写成 `0 20 * * *`），留最近 7 份。发布前备份是停服务后把 `pb_data` 打成 `pre_deploy_<UTC 时间>.zip` 放进 `pb_data/backups/`，排除的目录和 PocketBase 自己的备份相同，后台能直接恢复（本机模拟过一次发布 + 恢复）。PocketBase 只清理自己的定时备份，发布前备份由发布脚本清理。
 - **shadcn/ui** 组件用到哪个加哪个，不一次性全部引入。已初始化：`components.json`，组件在 `src/components/ui/`，`cn` 在 `src/lib/utils.ts`，进出场动画用 `tw-animate-css`。用 CLI 加组件后检查它有没有往 `index.css` 写 `.dark` 变量块或 `@custom-variant dark`，有就删掉：夜间值已经写在 `light-dark()` 里了。`Toaster`（sonner）去掉了 next-themes，直接跟随系统。
 - **主题**：颜色变量在 `src/styles/theme.css`，变量名沿用 shadcn/ui 的约定；每个变量用 `light-dark(日间, 夜间)` 一行写两个值，跟随系统靠 `color-scheme: light dark`。拖延三级色是 `--delay-1`（黄）、`--delay-2`（橙）、`--delay-3`（红）。字号和间距用 Tailwind 的主题变量，要改在 `src/styles/index.css` 的 `@theme` 里覆盖。组件里只用 `bg-background`、`text-delay-2` 这类语义类名，不写具体颜色。
 - **应用名**：`todo-ledger`，只写在 `src/copy.ts`；`index.html` 的标题在构建时从它取。
@@ -113,11 +143,13 @@ M10 的选标签直接用 `src/features/today/TagPicker.tsx`（选中即提交�
 
 | # | 内容 | 验证 | 状态 |
 | --- | --- | --- | --- |
-| M12 | 部署：manifest 和图标、服务器上的服务配置、发布用的 workflow（GitHub Actions 手动触发，经 SSH 发布并重启服务）、一份逐步部署文档。开启 PocketBase 定时备份；workflow 在发布前先备份一次数据。部署用专用 SSH 密钥和非 root 用户，密钥只放 GitHub Secrets | 手机和电脑浏览器打开域名能登录使用；iPhone 添加到主屏幕；后台看到定时备份已开启；发布一次后服务器上多出一份发布前的备份；用部署用户登录服务器，确认不是 root | — |
-| M13 | Tauri 壳：加载服务器网页、托盘、关窗缩到托盘、开机自启；Windows runner 打包安装包 | 下载安装包装上；关窗后还在托盘；重启电脑自动启动 | — |
-| M14 | 22:30 通知：domain 判定“该不该提醒”+ 调系统通知 | 把提醒时间临时改到几分钟后：有剩余任务弹通知，没有则不弹；窗口缩到托盘时也能弹 | — |
+| M12 | 部署：manifest 和图标、服务器上的服务配置、发布用的 workflow（GitHub Actions 手动触发，经 SSH 发布并重启服务）、一份逐步部署文档。开启 PocketBase 定时备份；workflow 在发布前先备份一次数据。部署用专用 SSH 密钥和非 root 用户，密钥只放 GitHub Secrets | 手机和电脑浏览器打开域名能登录使用；iPhone 添加到主屏幕；后台看到定时备份已开启；发布一次后服务器上多出一份发布前的备份；用部署用户登录服务器，确认不是 root | 完成 |
+| M13 | Tauri 壳：加载服务器网页、托盘、关窗缩到托盘、开机自启；Windows runner 打包安装包 | 下载安装包装上；关窗后还在托盘；重启电脑自动启动 | 完成 |
+| M14 | 22:30 通知：domain 判定“该不该提醒”+ 调系统通知 | 把提醒时间临时改到几分钟后：有剩余任务弹通知，没有则不弹；窗口缩到托盘时也能弹 | 完成 |
 
-M12 服务器上的启动参数要和 `scripts/pocketbase.ts` 的 `pocketBaseArgs` 一致（迁移目录、钩子目录、关闭 `--automigrate`）。PocketBase 0.40.6 的更新说明提到它可能是最后一个发布在 GitHub 上的版本，以后升级时下载地址要跟着换。
+PocketBase 0.40.6 的更新说明提到它可能是最后一个发布在 GitHub 上的版本，以后升级时 `scripts/pocketbase.ts` 里的下载地址要跟着换。
+
+PRD“版本计划”里这个阶段对应的两项（Tauri 打包、部署到服务器）先不勾：代码做完了，但要在真服务器和真 Windows 上按 `deploy.md` 的检查清单验证过才算。
 
 M12 之前要准备好：服务器、域名、域名解析。安装包没有代码签名，Windows 首次运行会有安全提示。
 
@@ -189,5 +221,4 @@ M29 的手动切换：给 `<html>` 加一个属性（比如 `data-theme="dark"`�
 
 ## 要在对应里程碑里先验证的风险
 
-- **M14**：窗口缩到托盘后，网页里的定时器可能被系统降频。如果通知不准时，改由 Tauri 一侧定时唤醒网页。
 - **M26**：B站和公众号的封面有防盗链，图片要不带来源地加载；香港服务器抓公众号可能被要求验证，那时按 PRD 退回手写。

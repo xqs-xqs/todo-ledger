@@ -1,0 +1,2 @@
+# 部署用户只能用 sudo 停止、启动、重启这一个服务，别的都不行。安装方法见 docs/deploy.md。
+todo-ledger ALL=(root) NOPASSWD: /usr/bin/systemctl stop todo-ledger, /usr/bin/systemctl start todo-ledger, /usr/bin/systemctl restart todo-ledger

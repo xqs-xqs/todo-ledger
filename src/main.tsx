@@ -5,6 +5,7 @@ import { createRoot } from "react-dom/client";
 import App from "@/App";
 import { Toaster } from "@/components/ui/sonner";
 import { queryClient } from "@/data/queryClient";
+import { announcePageLoaded } from "@/lib/desktop";
 import "@/styles/index.css";
 
 const root = document.getElementById("root");
@@ -18,3 +19,4 @@ createRoot(root).render(
     </QueryClientProvider>
   </StrictMode>,
 );
+announcePageLoaded();

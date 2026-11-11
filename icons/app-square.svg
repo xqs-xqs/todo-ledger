@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <!-- iPhone 主屏幕和 PWA 用：铺满不留透明，圆角由系统裁；勾在中间 60% 以内，裁成圆形也完整 -->
+  <rect width="1024" height="1024" fill="#0071e3"/>
+  <path d="M330 530 L455 655 L700 385" fill="none" stroke="#ffffff" stroke-width="96" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

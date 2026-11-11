@@ -1,0 +1,2 @@
+# 要原样复制到 Linux 服务器上的文件固定用 LF：Windows 上的 Git 默认会换成 CRLF，sudoers 和 systemd 不认
+deploy/** text eol=lf
