@@ -34,7 +34,7 @@
 - **`rank`**：数字，插入时取前后两条的中间值，间隔用尽时重排。
 - **设置项**：`settings` 一行一项，`value` 是 JSON。v0.1 的 8 项：`day_boundary`、`review_reminder_time`（`"HH:MM"`）、`daily_limit`、`defer_threshold`、`defer_basis`（`delay_days` / `defer_streak`）、`delay_levels`（黄、橙、红各从第几天起）、`pool_full_list_size`、`pool_limits`（池子标识 → 上限）。
 - **batch**：已开启，单次最多 50 个请求，事务超时 3 秒（PocketBase 默认值）。
-- **数据获取**：TanStack Query。切回前台自动重新拉取；失败时保留输入并提示重试；版本冲突时拒绝并刷新。
+- **数据获取**：TanStack Query。切回前台自动重新拉取（Windows 外壳里“切回前台”另有信号，见“收尾提醒”）；失败时保留输入并提示重试；版本冲突时拒绝并刷新。
 - **数据层**（`src/data/`）：只有一个 PocketBase 客户端（`client.ts`），同源访问：开发时 Vite 把 `/api` 转给 `npm run pb` 的 8090，部署后网页由 PocketBase 托管，Tauri 加载的也是服务器上的网页。读取用 `queries.ts` 里的 hook；写入一律经 `src/hooks/useSubmit.ts`：domain 的结果由 `writes.ts` 拼成一个 batch（先建标签，再改条目、建条目，最后写操作记录），条目的写入一律走 batch。改条目排在建条目前面（M11 起）：拆分时原任务先关闭、让出名额，钩子数子任务那天的名额才不会把它算进去；以后池满时“一进一出”也是先腾出名额再进新的。
 - **本机先查登录**：每次读写前用 `requireAuth` 在本机确认登录没过期。PocketBase 对过期的登录不报 401，而是当成未登录：列表返回空，看起来像“今天没有任务”。打开应用和切回前台时续期登录（半小时内不重复），服务器说账号无效（401 / 403 / 404）就退回登录页。
 - **写入失败的分类**（`src/data/errors.ts`）：`network`（状态码 0，或代理连不上 PocketBase 时的 502–504）、`stale`（版本冲突或记录不在了）、`day_full`、`already_saved`（重试时服务器说 id 已存在，说明上一次其实存上了，按成功处理）、`auth`、`unknown`。batch 失败时看 `data.requests.<第几个>.response` 里的字段错误。
@@ -68,6 +68,19 @@
   - 开机自启由安装包登记（`src-tauri/installer-hooks.nsh`）：安装时往“当前用户登录时运行”里写一项，启动命令带 `--autostart`，这样启动只进托盘、不弹窗口；卸载时安装包自己会删掉这一项。程序运行时不碰注册表，调试版本也就不会被登记。要关就在任务管理器的“启动应用”里关，这个开关记在系统的另一处，重装也不会被改回来。没用 Tauri 的自启插件：它由程序在运行时登记，为了不把用户关掉的开关改回来只能“登记一次、留个标记”，而升级安装包时旧版会先被卸载、登记项被删、标记还在，自启就丢了。
   - `identifier` 是 `io.github.xqs-xqs.todo-ledger`。WebView2 的数据（包括登录信息）按它存放，改了等于换一个应用，要重新登录。
   - 安装包是 NSIS，装在当前用户下（不要管理员权限），安装界面是简体中文。由 `.github/workflows/desktop.yml` 在 Windows runner 上打：手动运行时上传安装包；PR 改了 `src-tauri/` 时只检查格式（`cargo fmt`）和能否编译。clippy 没放进 CI（要再编译一遍），改 Rust 时本机跑。`Cargo.lock` 提交。
+- **收尾提醒**（M14）：
+  - 规则在 `src/domain/reminder.ts`：每台设备上，同一天、同一个提醒时间只判定一次。过了提醒时间后第一次检查时，还有计划不晚于今天、没处理的任务（补做没做完的也算）就弹通知，没有就算了，当天不再判定。过了提醒时间才检查到的（电脑刚醒、程序刚开）在日界线之前照样判定一次。改了提醒时间等于重新定闹钟，当天按新时间再判定一次（也方便按 M14 的验证方法反复试）。判定过的记在 localStorage。
+  - 提醒时间按“从日界线起过了多久”比较，所以 22:30 的提醒到了凌晨 1 点（还是同一个逻辑日）也算过了。
+  - 只在 Windows 外壳里提醒（`useReviewReminder`，挂在主页上，登录后才有），浏览器和手机不提醒。判定前先重新取一次任务，不用缓存：窗口在托盘里放了一晚上，任务可能已经在手机上处理完了。取不到或通知没发出去就不记“判定过”，下一分钟再试。
+  - 定时由外壳负责：Rust 每分钟给网页发一次 `minute-tick` 事件，网页打开时、设置变了时也查一次。没靠网页自己的定时器，因为窗口藏在托盘里时它可能被降频（原来列在“风险”里，这里直接按退路做了）。
+  - 托盘里的数据要自己保持新鲜。窗口藏进托盘再打开时，外壳不会告诉 WebView2 窗口藏起来了（读 wry 的源码得出，没在 Windows 上实测），页面一直算“可见”，数据层靠的 `visibilitychange` 不触发。所以：
+    - 窗口显示出来或拿到焦点时，外壳发 `window-focused`，网页把它当成“切回前台”（`queryClient.ts` 里接到 TanStack Query 的 focusManager，`useLogicalToday` 也听它）。
+    - 每分钟的信号顺带让设置最多旧 5 分钟、登录最多 6 小时续期一次（`queries.ts`）。别处改的提醒时间这样才用得上；PocketBase 的登录默认 5 天过期，不续的话托盘里的提醒会无声无息地停掉。
+    - 设置重取失败时（托盘里断了一会儿网）接着用已有的，主页不换成“加载失败”。
+  - 网页加载好后发 `page-loaded` 给外壳（`main.tsx`，登没登录都发），每次开始加载时外壳把它清掉。没收到之前，外壳每分钟重新打开一次服务器网址，而不是发提醒信号：开机自启时常常还没联网，窗口里是出错页，不重新打开就一整天都不会提醒。
+  - 外壳在运行时给服务器网址加一条权限（`CapabilityBuilder`），网页只能发通知、收发事件，别的外壳能力一概不开放。通知直接调插件命令 `plugin:notification|notify`（`src/lib/desktop.ts`）：插件自带的 `sendNotification` 不返回结果，失败了网页不知道。前端只加了 `@tauri-apps/api`。
+  - 点通知打开窗口（通知插件的 `on_action`）。Windows 上只认还在屏幕上的通知，进了通知中心再点没反应，那时用托盘打开。
+  - 本机验证过（Linux 的虚拟显示器里）：窗口藏起来后按时发出了通知（看到了系统通知的 D-Bus 调用），任务处理完后不发；服务器没开时启动，服务器开了以后一分钟内自己加载出来，之后不再重新打开；程序开着时在别处加任务、改提醒时间，把窗口叫到前台后列表马上更新、按新时间提醒；不碰窗口只改提醒时间，几分钟后也按新时间提醒。WebView2 上的表现要装到 Windows 上确认。
 - **备份**：定时备份由迁移 `1794312004` 开启，每天北京时间 4:00（PocketBase 的定时任务按 UTC 算，写成 `0 20 * * *`），留最近 7 份。发布前备份是停服务后把 `pb_data` 打成 `pre_deploy_<UTC 时间>.zip` 放进 `pb_data/backups/`，排除的目录和 PocketBase 自己的备份相同，后台能直接恢复（本机模拟过一次发布 + 恢复）。PocketBase 只清理自己的定时备份，发布前备份由发布脚本清理。
 - **shadcn/ui** 组件用到哪个加哪个，不一次性全部引入。已初始化：`components.json`，组件在 `src/components/ui/`，`cn` 在 `src/lib/utils.ts`，进出场动画用 `tw-animate-css`。用 CLI 加组件后检查它有没有往 `index.css` 写 `.dark` 变量块或 `@custom-variant dark`，有就删掉：夜间值已经写在 `light-dark()` 里了。`Toaster`（sonner）去掉了 next-themes，直接跟随系统。
 - **主题**：颜色变量在 `src/styles/theme.css`，变量名沿用 shadcn/ui 的约定；每个变量用 `light-dark(日间, 夜间)` 一行写两个值，跟随系统靠 `color-scheme: light dark`。拖延三级色是 `--delay-1`（黄）、`--delay-2`（橙）、`--delay-3`（红）。字号和间距用 Tailwind 的主题变量，要改在 `src/styles/index.css` 的 `@theme` 里覆盖。组件里只用 `bg-background`、`text-delay-2` 这类语义类名，不写具体颜色。
@@ -132,7 +145,7 @@ M10 的选标签直接用 `src/features/today/TagPicker.tsx`（选中即提交�
 | --- | --- | --- | --- |
 | M12 | 部署：manifest 和图标、服务器上的服务配置、发布用的 workflow（GitHub Actions 手动触发，经 SSH 发布并重启服务）、一份逐步部署文档。开启 PocketBase 定时备份；workflow 在发布前先备份一次数据。部署用专用 SSH 密钥和非 root 用户，密钥只放 GitHub Secrets | 手机和电脑浏览器打开域名能登录使用；iPhone 添加到主屏幕；后台看到定时备份已开启；发布一次后服务器上多出一份发布前的备份；用部署用户登录服务器，确认不是 root | 完成 |
 | M13 | Tauri 壳：加载服务器网页、托盘、关窗缩到托盘、开机自启；Windows runner 打包安装包 | 下载安装包装上；关窗后还在托盘；重启电脑自动启动 | 完成 |
-| M14 | 22:30 通知：domain 判定“该不该提醒”+ 调系统通知 | 把提醒时间临时改到几分钟后：有剩余任务弹通知，没有则不弹；窗口缩到托盘时也能弹 | — |
+| M14 | 22:30 通知：domain 判定“该不该提醒”+ 调系统通知 | 把提醒时间临时改到几分钟后：有剩余任务弹通知，没有则不弹；窗口缩到托盘时也能弹 | 完成 |
 
 PocketBase 0.40.6 的更新说明提到它可能是最后一个发布在 GitHub 上的版本，以后升级时 `scripts/pocketbase.ts` 里的下载地址要跟着换。
 
@@ -208,5 +221,4 @@ M29 的手动切换：给 `<html>` 加一个属性（比如 `data-theme="dark"`�
 
 ## 要在对应里程碑里先验证的风险
 
-- **M14**：窗口缩到托盘后，网页里的定时器可能被系统降频。如果通知不准时，改由 Tauri 一侧定时唤醒网页。
 - **M26**：B站和公众号的封面有防盗链，图片要不带来源地加载；香港服务器抓公众号可能被要求验证，那时按 PRD 退回手写。

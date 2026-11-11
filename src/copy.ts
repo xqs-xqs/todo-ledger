@@ -113,6 +113,11 @@ export const copy = {
       tomorrow: "明天",
     },
   },
+  /** 收尾提醒的系统通知（只在 Windows 外壳里弹） */
+  reminder: {
+    title: "该收尾了",
+    body: (count: number) => `今天还剩 ${count} 条没处理`,
+  },
   /** 标签选择器 */
   tags: {
     prompts: {

@@ -1,7 +1,21 @@
-import { QueryCache, QueryClient } from "@tanstack/react-query";
+import { QueryCache, QueryClient, focusManager } from "@tanstack/react-query";
 
+import { onWindowFocused } from "../lib/desktop";
 import { pb } from "./client";
 import { classifyError } from "./errors";
+
+// “切回前台”默认只看页面的可见性。Windows 外壳的窗口藏进托盘再打开时页面一直算可见，
+// 所以再加上外壳发来的信号；浏览器和手机上还是原来的行为。
+focusManager.setEventListener((handleFocus) => {
+  if (typeof window === "undefined") return;
+  const onVisibilityChange = () => handleFocus();
+  window.addEventListener("visibilitychange", onVisibilityChange, false);
+  const stopShellListener = onWindowFocused(() => handleFocus());
+  return () => {
+    window.removeEventListener("visibilitychange", onVisibilityChange);
+    stopShellListener();
+  };
+});
 
 export const queryClient = new QueryClient({
   queryCache: new QueryCache({

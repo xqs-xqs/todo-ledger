@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 
 import { logicalDate, type DateString } from "@/domain/dates";
+import { onWindowFocused } from "@/lib/desktop";
 
 /**
  * 逻辑今天（按日界线算）。每分钟和切回前台时重新算一次，
@@ -15,9 +16,12 @@ export function useLogicalToday(dayBoundary: string): DateString {
     update();
     const timer = setInterval(update, 60_000);
     document.addEventListener("visibilitychange", update);
+    // Windows 外壳的窗口从托盘打开时没有 visibilitychange，靠外壳的信号
+    const stopShellListener = onWindowFocused(update);
     return () => {
       clearInterval(timer);
       document.removeEventListener("visibilitychange", update);
+      stopShellListener();
     };
   }, [dayBoundary]);
 
