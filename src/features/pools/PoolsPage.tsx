@@ -7,6 +7,7 @@ import type { DateString } from "@/domain/dates";
 import { countInPool, poolList } from "@/domain/pools";
 import type { Item, Pool, Settings } from "@/domain/types";
 
+import { IdeaNotebook } from "./IdeaNotebook";
 import { NewPoolItemForm } from "./NewPoolItemForm";
 import { PoolItemCard } from "./PoolItemCard";
 import { PoolTabs } from "./PoolTabs";
@@ -24,7 +25,7 @@ interface Props {
 
 /**
  * 事项池（手机上的样子，电脑上的看板在 M20）：按池子分页，顶部写这个池子的名额，
- * 下面是添加表单和池子里的条目，新的在上。
+ * 下面是添加表单和池子里的条目，新的在上。灵感是记事本的样子。
  */
 export function PoolsPage({
   nav,
@@ -60,6 +61,13 @@ export function PoolsPage({
         <StatusMessage
           text={copy.pools.loadFailed}
           onRetry={() => void query.refetch()}
+        />
+      ) : pool === "idea" ? (
+        <IdeaNotebook
+          today={today}
+          settings={settings}
+          items={items}
+          scheduleItems={scheduleItems}
         />
       ) : (
         <>

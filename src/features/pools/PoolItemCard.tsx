@@ -1,18 +1,10 @@
-import { CalendarPlus, Ellipsis } from "lucide-react";
-import { useState } from "react";
-import { toast } from "sonner";
-
 import { CheckButton } from "@/components/check-button";
-import { Button } from "@/components/ui/button";
 import { copy } from "@/copy";
-import { savedItem } from "@/data/writes";
 import type { DateString } from "@/domain/dates";
-import { completeTask, uncompleteTask } from "@/domain/schedule";
 import type { Item, Settings } from "@/domain/types";
-import { useSubmit } from "@/hooks/useSubmit";
 
-import { PoolItemActions } from "./PoolItemActions";
-import { ScheduleDialog } from "./ScheduleDialog";
+import { ItemButtons } from "./ItemButtons";
+import { useCompleteItem } from "./useCompleteItem";
 
 interface Props {
   item: Item;
@@ -35,28 +27,7 @@ export function PoolItemCard({
   items,
   scheduleItems,
 }: Props) {
-  const { run, busy } = useSubmit();
-  const [actionsOpen, setActionsOpen] = useState(false);
-  const [scheduling, setScheduling] = useState(false);
-  const ctx = () => ({ now: new Date(), settings });
-
-  async function complete() {
-    const result = completeTask(item, ctx());
-    if (!(await run(result, { retry: () => void complete() }))) return;
-    const update = result.ok ? result.updates[0] : undefined;
-    if (!update) return;
-    // 完成后这条就从池子里消失了，误勾只能从提示里撤销
-    toast.success(copy.pools.completed, {
-      action: {
-        label: copy.pools.undo,
-        onClick: () => void undo(savedItem(item, update)),
-      },
-    });
-  }
-
-  async function undo(done: Item) {
-    await run(uncompleteTask(done, ctx()), { retry: () => void undo(done) });
-  }
+  const { complete, busy } = useCompleteItem(settings);
 
   return (
     <li className="bg-card text-card-foreground flex items-start gap-3 rounded-xl border p-3">
@@ -64,7 +35,7 @@ export function PoolItemCard({
         checked={false}
         label={copy.pools.complete}
         disabled={busy}
-        onClick={() => void complete()}
+        onClick={() => void complete(item)}
       />
       <div className="min-w-0 flex-1 space-y-0.5">
         {item.url ? (
@@ -90,44 +61,13 @@ export function PoolItemCard({
           </p>
         )}
       </div>
-      <Button
-        variant="ghost"
-        size="icon"
-        className="text-muted-foreground -my-1.5"
-        aria-label={copy.schedule.button}
-        title={copy.schedule.button}
-        disabled={!scheduleItems}
-        onClick={() => setScheduling(true)}
-      >
-        <CalendarPlus />
-      </Button>
-      <Button
-        variant="ghost"
-        size="icon"
-        className="text-muted-foreground -my-1.5 -mr-1.5"
-        aria-label={copy.pools.more}
-        title={copy.pools.more}
-        onClick={() => setActionsOpen(true)}
-      >
-        <Ellipsis />
-      </Button>
-      {actionsOpen && (
-        <PoolItemActions
-          item={item}
-          settings={settings}
-          items={items}
-          onClose={() => setActionsOpen(false)}
-        />
-      )}
-      {scheduling && scheduleItems && (
-        <ScheduleDialog
-          item={item}
-          today={today}
-          settings={settings}
-          scheduleItems={scheduleItems}
-          onClose={() => setScheduling(false)}
-        />
-      )}
+      <ItemButtons
+        item={item}
+        today={today}
+        settings={settings}
+        items={items}
+        scheduleItems={scheduleItems}
+      />
     </li>
   );
 }

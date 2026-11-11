@@ -1,3 +1,5 @@
+import { useEffect, useRef } from "react";
+
 import { copy } from "@/copy";
 import { countInPool } from "@/domain/pools";
 import { POOLS, type Item, type Pool } from "@/domain/types";
@@ -12,12 +14,19 @@ interface Props {
 
 /** 按池子分页：一排可以横着滑的标签，每个写上池子里有几条。 */
 export function PoolTabs({ pool, onChange, items }: Props) {
+  // 回到这一页时选中的是后面的池子（比如灵感），把它滑进来
+  const selected = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    selected.current?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }, [pool]);
+
   return (
     <div role="tablist" className="-mx-4 overflow-x-auto px-4 pb-1">
       <div className="flex w-max gap-1.5">
         {POOLS.map((option) => (
           <button
             key={option}
+            ref={option === pool ? selected : undefined}
             type="button"
             role="tab"
             aria-selected={option === pool}

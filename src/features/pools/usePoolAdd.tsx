@@ -15,8 +15,8 @@ interface Options {
   settings: Settings;
   /** 池子里的条目，用来数名额 */
   items: readonly Item[];
-  /** 存上了：清空输入 */
-  onAdded: () => void;
+  /** 存上了：清空输入。带着存上的那份，输入框在提交期间又被改过时用得上 */
+  onAdded: (input: NewPoolItem) => void;
 }
 
 /**
@@ -35,7 +35,7 @@ export function usePoolAdd({ settings, items, onAdded }: Options) {
       setFull(input);
       return;
     }
-    if (await run(result, { retry: () => void add(input) })) onAdded();
+    if (await run(result, { retry: () => void add(input) })) onAdded(input);
   }
 
   async function addWithEviction(
@@ -51,7 +51,7 @@ export function usePoolAdd({ settings, items, onAdded }: Options) {
     const retry = () => void addWithEviction(input, evict, tags);
     if (await run(result, { tags, retry })) {
       setFull(null);
-      onAdded();
+      onAdded(input);
     }
   }
 

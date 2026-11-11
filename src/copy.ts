@@ -153,6 +153,16 @@ export const copy = {
     pool: "所属池子",
     save: "保存",
     abandon: "放弃",
+    /** 灵感记事本 */
+    ideas: {
+      placeholder: "记下一个想法…",
+      add: "记下",
+      /** 点一条进入编辑（读屏文字） */
+      edit: "编辑这条",
+      save: "保存",
+      cancel: "取消",
+      empty: "还没有灵感，在上面记下第一条",
+    },
     /** 池满时一进一出 */
     full: {
       title: (name: string, count: number, limit: number) =>

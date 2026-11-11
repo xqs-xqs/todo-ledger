@@ -35,14 +35,22 @@ interface Props {
   settings: Settings;
   /** 池子里的条目：换池时数目标池的名额 */
   items: readonly Item[];
+  /** 给了就在菜单里放一个“完成”（灵感没有勾选框）；点了关掉对话框，由调用方提交 */
+  onComplete?: () => void;
   onClose: () => void;
 }
 
 /**
- * 池子里一条的“更多操作”：编辑（改文字、换池）、放弃（选标签即提交）。
+ * 池子里一条的“更多操作”：编辑（改文字、换池）、完成（只有灵感）、放弃（选标签即提交）。
  * 换进满了的池子时，先在那个池子里完成或放弃一条，和换池一起提交。失败时对话框不关，改到一半的内容留着。
  */
-export function PoolItemActions({ item, settings, items, onClose }: Props) {
+export function PoolItemActions({
+  item,
+  settings,
+  items,
+  onComplete,
+  onClose,
+}: Props) {
   const [step, setStep] = useState<Step>({ kind: "menu" });
   const [values, setValues] = useState<EditValues>(() => ({
     title: item.title,
@@ -134,6 +142,17 @@ export function PoolItemActions({ item, settings, items, onClose }: Props) {
             >
               {copy.pools.edit}
             </Button>
+            {onComplete && (
+              <Button
+                variant="secondary"
+                onClick={() => {
+                  onComplete();
+                  onClose();
+                }}
+              >
+                {copy.pools.complete}
+              </Button>
+            )}
             <Button
               variant="secondary"
               className="text-destructive"
