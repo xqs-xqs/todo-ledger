@@ -66,12 +66,15 @@ export const copy = {
     original: (date: string) => `原定 ${date}`,
     delayed: (days: number) => `已拖 ${days} 天`,
     rescheduled: (count: number) => `改期 ${count} 次`,
+    returnedCount: (count: number) => `曾放回 ${count} 次`,
     separator: " · ",
     complete: "完成",
     uncomplete: "取消完成",
     more: "更多操作",
     move: "挪日期",
     split: "拆分",
+    return: "放回事项池",
+    returned: (pool: string) => `已放回${pool}`,
     abandon: "放弃",
   },
   split: {
@@ -146,6 +149,9 @@ export const copy = {
     completed: "已完成",
     undo: "撤销",
     more: "更多操作",
+    edit: "编辑",
+    pool: "所属池子",
+    save: "保存",
     abandon: "放弃",
     /** 池满时一进一出 */
     full: {
@@ -158,6 +164,17 @@ export const copy = {
       complete: "完成",
       abandon: "放弃",
     },
+  },
+  /** 把池子里的条目排进日程（手机上没有拖拽，用这个按钮） */
+  schedule: {
+    button: "安排到",
+    title: "安排到哪天",
+    today: "今天",
+    tomorrow: "明天",
+    confirm: "确定",
+    dayLoad: (count: number, limit: number) => `已排 ${count}/${limit}`,
+    dayFull: "已排满",
+    done: (date: string) => `已安排到 ${date}`,
   },
   /** 收尾和补做 */
   review: {
@@ -173,6 +190,7 @@ export const copy = {
     defer: "顺延",
     reschedule: "改期",
     split: "拆分",
+    return: "放回",
     abandon: "放弃",
     completed: "已完成",
     undo: "撤销",
@@ -197,6 +215,7 @@ export const copy = {
       reschedule: "为什么改期？",
       defer: "为什么顺延？",
       split: "为什么拆分？",
+      return: "为什么放回？",
       abandon: "为什么放弃？",
     },
     input: "输入新标签，或从下面选一个",

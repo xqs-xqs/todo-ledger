@@ -11,7 +11,15 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { copy } from "@/copy";
+import { usePoolItems } from "@/data/queries";
 import { addDays, type DateString } from "@/domain/dates";
+import {
+  countInPool,
+  evictItem,
+  poolShortfall,
+  returnToPool,
+  type Eviction,
+} from "@/domain/pools";
 import {
   abandonTask,
   deferTarget,
@@ -22,6 +30,7 @@ import {
   type SplitPart,
 } from "@/domain/schedule";
 import type { Item, NewTag, Settings, Tag } from "@/domain/types";
+import { EvictPicker } from "@/features/pools/EvictPicker";
 import { useSubmit } from "@/hooks/useSubmit";
 import { formatShortDate } from "@/lib/format";
 
@@ -29,13 +38,15 @@ import { SplitForm } from "./SplitForm";
 import { newSplitPart } from "./splitParts";
 import { TagPicker } from "./TagPicker";
 
-type TagAction = "reschedule" | "defer" | "split" | "abandon";
+type TagAction = "reschedule" | "defer" | "split" | "return" | "abandon";
 
 export type Step =
   | { kind: "menu" }
   | { kind: "move" }
   | { kind: "split" }
-  | { kind: "tag"; action: TagAction };
+  | { kind: "tag"; action: TagAction }
+  /** 放回时池子满了：选好的放回标签留着，先腾出一条 */
+  | { kind: "evict"; tag: Tag; create: NewTag | null };
 
 interface Props {
   item: Item;
@@ -52,9 +63,10 @@ interface Props {
 const MENU: Step = { kind: "menu" };
 
 /**
- * 任务的操作：挪日期、顺延、拆分、放弃。卡片上先出菜单（挪日期、拆分、放弃），收尾里直接从某一步开始。
+ * 任务的操作：挪日期、顺延、拆分、放回事项池、放弃。卡片上先出菜单（挪日期、拆分、放回、放弃），
+ * 收尾里直接从某一步开始。
  * 挪日期先选日子：到期前算调整计划，直接提交；到期后算改期，再选标签。
- * 拆分先写子任务再选标签。顺延、放弃直接选标签。
+ * 拆分先写子任务再选标签。顺延、放回、放弃直接选标签；放回时池子满了，再在池子里完成或放弃一条，一起提交。
  * 选中标签就提交。失败时对话框不关，选好的日期、写好的子任务都留着。
  */
 export function TaskActions({
@@ -77,7 +89,14 @@ export function TaskActions({
     addDays(item.planned_date > today ? item.planned_date : today, 1),
   );
   const { run, busy } = useSubmit();
+  const pooled = usePoolItems();
   const ctx = () => ({ now: new Date(), settings, items });
+  const poolCtx = () => ({
+    now: new Date(),
+    settings,
+    items: pooled.data ?? [],
+  });
+  const poolName = copy.pools.names[item.pool];
 
   function finish(message?: string) {
     if (message) toast.success(message);
@@ -114,6 +133,8 @@ export function TaskActions({
         return deferTask(item, { tag }, ctx());
       case "split":
         return splitTask(item, { parts, tag }, ctx());
+      case "return":
+        return returnToPool(item, { tag }, poolCtx());
       case "abandon":
         return abandonTask(item, { tag }, ctx());
     }
@@ -121,11 +142,34 @@ export function TaskActions({
 
   async function pickTag(action: TagAction, tag: Tag, create: NewTag | null) {
     const result = actionResult(action, tag.id);
+    if (!result.ok && result.reason === "pool_full") {
+      setStep({ kind: "evict", tag, create });
+      return;
+    }
     const saved = await run(result, {
       tags: create ? [create] : [],
       retry: () => void pickTag(action, tag, create),
     });
     if (saved) finish(successMessage(action, result));
+  }
+
+  /** 放回满了的池子：先腾出选中的那条，和放回一起提交；超出上限不止一条时只腾这一条 */
+  async function returnWithEviction(
+    tag: Tag,
+    create: NewTag | null,
+    evict: Eviction,
+    evictTags: NewTag[],
+  ) {
+    const result = returnToPool(item, { tag: tag.id }, poolCtx(), evict);
+    if (!result.ok && result.reason === "pool_full") {
+      await run(evictItem(evict, poolCtx()), { tags: evictTags });
+      return;
+    }
+    const saved = await run(result, {
+      tags: [...(create ? [create] : []), ...evictTags],
+      retry: () => void returnWithEviction(tag, create, evict, evictTags),
+    });
+    if (saved) finish(copy.task.returned(poolName));
   }
 
   function successMessage(
@@ -141,6 +185,8 @@ export function TaskActions({
         return copy.review.deferred(
           formatShortDate(deferTarget(item, today), today),
         );
+      case "return":
+        return copy.task.returned(poolName);
       case "abandon":
         return undefined;
     }
@@ -149,13 +195,15 @@ export function TaskActions({
   /** “返回”回到上一步；已经是开始的那一步就关掉对话框 */
   function back() {
     const previous: Step =
-      step.kind !== "tag"
-        ? MENU
-        : step.action === "reschedule"
-          ? { kind: "move" }
-          : step.action === "split"
-            ? { kind: "split" }
-            : MENU;
+      step.kind === "evict"
+        ? { kind: "tag", action: "return" }
+        : step.kind !== "tag"
+          ? MENU
+          : step.action === "reschedule"
+            ? { kind: "move" }
+            : step.action === "split"
+              ? { kind: "split" }
+              : MENU;
     if (previous.kind === "menu" && start.kind !== "menu") onClose();
     else setStep(previous);
   }
@@ -169,8 +217,32 @@ export function TaskActions({
         return beforeDue ? copy.split.adjustHint : copy.split.carryHint;
       case "tag":
         return item.title;
+      case "evict": {
+        const limit = settings.pool_limits[item.pool];
+        const needed = poolShortfall(pooled.data ?? [], item.pool, limit);
+        return needed > 1 ? copy.pools.full.over(needed) : copy.pools.full.hint;
+      }
       case "menu":
         return "";
+    }
+  }
+
+  function title(): string {
+    switch (step.kind) {
+      case "tag":
+        return copy.tags.prompts[step.action];
+      case "move":
+        return copy.move.title;
+      case "split":
+        return copy.split.title;
+      case "evict":
+        return copy.pools.full.title(
+          poolName,
+          countInPool(pooled.data ?? [], item.pool),
+          settings.pool_limits[item.pool],
+        );
+      case "menu":
+        return item.title;
     }
   }
 
@@ -184,13 +256,7 @@ export function TaskActions({
       >
         <DialogHeader>
           <DialogTitle className="pr-6 leading-snug break-words">
-            {step.kind === "tag"
-              ? copy.tags.prompts[step.action]
-              : step.kind === "move"
-                ? copy.move.title
-                : step.kind === "split"
-                  ? copy.split.title
-                  : item.title}
+            {title()}
           </DialogTitle>
           <DialogDescription>{description()}</DialogDescription>
         </DialogHeader>
@@ -208,6 +274,12 @@ export function TaskActions({
               onClick={() => setStep({ kind: "split" })}
             >
               {copy.task.split}
+            </Button>
+            <Button
+              variant="secondary"
+              onClick={() => setStep({ kind: "tag", action: "return" })}
+            >
+              {copy.task.return}
             </Button>
             <Button
               variant="secondary"
@@ -260,12 +332,26 @@ export function TaskActions({
         {step.kind === "tag" && (
           <TagPicker
             action={step.action}
-            busy={busy}
+            // 放回要先知道池子满没满
+            busy={busy || (step.action === "return" && pooled.isPending)}
             onPick={(tag, create) => void pickTag(step.action, tag, create)}
           />
         )}
 
-        {step.kind !== "menu" && (
+        {step.kind === "evict" && (
+          <EvictPicker
+            pool={item.pool}
+            items={pooled.data ?? []}
+            settings={settings}
+            busy={busy}
+            onEvict={(evict, tags) =>
+              returnWithEviction(step.tag, step.create, evict, tags)
+            }
+            onBack={back}
+          />
+        )}
+
+        {step.kind !== "menu" && step.kind !== "evict" && (
           <Button
             variant="ghost"
             size="sm"

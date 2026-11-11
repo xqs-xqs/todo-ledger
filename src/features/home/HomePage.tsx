@@ -85,6 +85,8 @@ function Home({ settings }: { settings: Settings }) {
       <PoolsPage
         nav={nav}
         settings={settings}
+        today={today}
+        scheduleItems={items}
         pool={pool}
         onPoolChange={setPool}
       />

@@ -27,11 +27,11 @@ export function formatShortDate(date: DateString, today: DateString): string {
 }
 
 /**
- * 卡片上的一行：“原定 11/3 · 已拖 6 天 · 改期 1 次”。
- * 拖延和改期是 0 时不显示，免得每张卡片都挂着“已拖 0 天 · 改期 0 次”。
+ * 卡片上的一行：“原定 11/3 · 已拖 6 天 · 改期 1 次 · 曾放回 1 次”。
+ * 拖延、改期、放回是 0 时不显示，免得每张卡片都挂着“已拖 0 天 · 改期 0 次”。
  */
 export function formatTaskMeta(
-  item: Pick<Item, "original_date" | "reschedule_count">,
+  item: Pick<Item, "original_date" | "reschedule_count" | "return_count">,
   delay: number,
   today: DateString,
 ): string {
@@ -40,6 +40,7 @@ export function formatTaskMeta(
     task.original(formatShortDate(item.original_date, today)),
     delay > 0 && task.delayed(delay),
     item.reschedule_count > 0 && task.rescheduled(item.reschedule_count),
+    item.return_count > 0 && task.returnedCount(item.return_count),
   ]
     .filter(Boolean)
     .join(task.separator);

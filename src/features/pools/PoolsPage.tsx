@@ -1,8 +1,9 @@
-import type { ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 
 import { Page, PageHeader, StatusMessage } from "@/components/page";
 import { copy } from "@/copy";
 import { usePoolItems } from "@/data/queries";
+import type { DateString } from "@/domain/dates";
 import { countInPool, poolList } from "@/domain/pools";
 import type { Item, Pool, Settings } from "@/domain/types";
 
@@ -14,6 +15,9 @@ interface Props {
   /** 顶部的视图切换 */
   nav: ReactNode;
   settings: Settings;
+  today: DateString;
+  /** 日程里的任务（主页取好的），“安排到”数每天的名额 */
+  scheduleItems: readonly Item[] | undefined;
   pool: Pool;
   onPoolChange: (pool: Pool) => void;
 }
@@ -22,7 +26,14 @@ interface Props {
  * 事项池（手机上的样子，电脑上的看板在 M20）：按池子分页，顶部写这个池子的名额，
  * 下面是添加表单和池子里的条目，新的在上。
  */
-export function PoolsPage({ nav, settings, pool, onPoolChange }: Props) {
+export function PoolsPage({
+  nav,
+  settings,
+  today,
+  scheduleItems,
+  pool,
+  onPoolChange,
+}: Props) {
   const query = usePoolItems();
   const items = query.data ?? [];
   const name = copy.pools.names[pool];
@@ -53,7 +64,10 @@ export function PoolsPage({ nav, settings, pool, onPoolChange }: Props) {
       ) : (
         <>
           <NewPoolItemForm pool={pool} settings={settings} items={items} />
-          <PoolItems pool={pool} settings={settings} items={items} />
+          <PoolItems
+            pool={pool}
+            card={{ today, settings, items, scheduleItems }}
+          />
         </>
       )}
     </Page>
@@ -62,19 +76,17 @@ export function PoolsPage({ nav, settings, pool, onPoolChange }: Props) {
 
 function PoolItems({
   pool,
-  settings,
-  items,
+  card,
 }: {
   pool: Pool;
-  settings: Settings;
-  items: readonly Item[];
+  card: Omit<ComponentProps<typeof PoolItemCard>, "item">;
 }) {
-  const list = poolList(items, pool);
+  const list = poolList(card.items, pool);
   if (list.length === 0) return <StatusMessage text={copy.pools.empty} />;
   return (
     <ul className="space-y-2">
       {list.map((item) => (
-        <PoolItemCard key={item.id} item={item} settings={settings} />
+        <PoolItemCard key={item.id} item={item} {...card} />
       ))}
     </ul>
   );

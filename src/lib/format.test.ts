@@ -18,7 +18,7 @@ describe("formatTaskMeta", () => {
   test("PRD 的例子：原定 11/3 · 已拖 6 天 · 改期 1 次", () => {
     expect(
       formatTaskMeta(
-        { original_date: "2026-11-03", reschedule_count: 1 },
+        { original_date: "2026-11-03", reschedule_count: 1, return_count: 0 },
         6,
         "2026-11-09",
       ),
@@ -27,17 +27,42 @@ describe("formatTaskMeta", () => {
 
   test("拖延和改期是 0 的部分不显示", () => {
     expect(
-      formatTaskMeta({ original_date: TODAY, reschedule_count: 0 }, 0, TODAY),
+      formatTaskMeta(
+        { original_date: TODAY, reschedule_count: 0, return_count: 0 },
+        0,
+        TODAY,
+      ),
     ).toBe("原定 11/10");
     expect(
       formatTaskMeta(
-        { original_date: "2026-11-08", reschedule_count: 0 },
+        { original_date: "2026-11-08", reschedule_count: 0, return_count: 0 },
         2,
         TODAY,
       ),
     ).toBe("原定 11/8 · 已拖 2 天");
     expect(
-      formatTaskMeta({ original_date: TODAY, reschedule_count: 2 }, 0, TODAY),
+      formatTaskMeta(
+        { original_date: TODAY, reschedule_count: 2, return_count: 0 },
+        0,
+        TODAY,
+      ),
     ).toBe("原定 11/10 · 改期 2 次");
   });
+});
+
+test("formatTaskMeta：放回过的写上“曾放回 N 次”，排在最后", () => {
+  expect(
+    formatTaskMeta(
+      { original_date: TODAY, reschedule_count: 0, return_count: 2 },
+      0,
+      TODAY,
+    ),
+  ).toBe("原定 11/10 · 曾放回 2 次");
+  expect(
+    formatTaskMeta(
+      { original_date: "2026-11-08", reschedule_count: 1, return_count: 1 },
+      2,
+      TODAY,
+    ),
+  ).toBe("原定 11/8 · 已拖 2 天 · 改期 1 次 · 曾放回 1 次");
 });
