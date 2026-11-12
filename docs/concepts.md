@@ -3,7 +3,6 @@
 这个项目用到的后端和系统设计概念，每个指到仓库里的位置。以后学到某个概念时，这里有一个现成的、你知道需求背景的例子。
 
 - 读法：先看“防的是什么问题”，再打开位置。测试文件的用例标题是中文句子，通常比实现更好读。
-- 标了“阶段 6”的条目在阶段 6 合并后才出现在主分支上。
 
 ## 什么样的条目才加
 
@@ -24,19 +23,19 @@
 | 概念（通用叫法） | 防的是什么问题 | 在项目里的位置 |
 | --- | --- | --- |
 | 乐观锁（optimistic locking） | 两台设备改同一条，后写的悄悄盖掉先写的 | `pb_hooks/items_checks.js` 里的 `version_required`、`version_conflict`；测试 `tests/pb/items-hooks.test.ts` 里以“乐观锁：”开头的四条 |
-| 检查和写入放进同一个事务（transaction；防的那类问题叫 check-then-act 竞态） | 两个请求同时检查“还没满”，然后都写进去，结果超出上限 | `pb_hooks/items_checks.js` 的 `runInTransaction`；测试“两台设备同时往同一天加：不会超出上限” |
-| 原子提交（atomic batch） | 条目改了，操作记录没写上，或者反过来 | `src/data/writes.ts` 的 `batchSteps`；测试“batch 里版本号旧了：整批失败，操作记录也不落库” |
+| 检查和写入放进同一个事务（transaction；防的那类问题叫 check-then-act 竞态） | 两个请求同时检查“还没满”，然后都写进去，结果超出上限 | `pb_hooks/items_checks.js` 的 `runInTransaction`；测试“两台设备同时往同一天加：不会超出上限”（`tests/pb/items-hooks.test.ts`）、“两台设备同时往同一个池子加：不会超出上限”（`tests/pb/pool-hooks.test.ts`） |
+| 原子提交（atomic batch） | 条目改了，操作记录没写上，或者反过来 | `src/data/writes.ts` 的 `batchSteps`；测试“batch 里版本号旧了：整批失败，操作记录也不落库”；同一批里的先后也有讲究，见 `tests/pb/pool-hooks.test.ts` 的“一进一出：同一个 batch 里先关掉一条再进新的，成功；顺序反了整批失败” |
 | 幂等重试（idempotency） | 请求其实存上了但回复丢了，重试后存出两份 | `src/data/ids.ts` 的 `newRecordId`（设备先生成 id）；`src/data/errors.ts` 的 `already_saved`；`src/hooks/useSubmit.ts` |
-| 服务端复核（server-side validation，不信任客户端） | 绕过界面，或两台设备同时操作，突破每日上限和池子名额 | `pb_hooks/items_checks.js` 的 `day_full`；阶段 6 在同一个文件里加了 `pool_full` |
-| 两处实现保持一致 | 界面数名额和服务器数名额的方法不一样，界面说能加、服务器拒绝 | 测试“钩子和 domain 数名额的方法一致”（`tests/pb/items-hooks.test.ts`） |
-| 可重试和不可重试的错误（error classification） | 所有失败都提示“重试”，而版本冲突重试只会再失败一次 | `src/data/errors.ts`：`network`、`stale`、`day_full`、`already_saved`、`auth`、`unknown` |
+| 服务端复核（server-side validation，不信任客户端） | 绕过界面，或两台设备同时操作，突破每日上限和池子名额 | `pb_hooks/items_checks.js` 的 `day_full`、`pool_full` |
+| 两处实现保持一致 | 界面数名额和服务器数名额的方法不一样，界面说能加、服务器拒绝 | 测试“钩子和 domain 数名额的方法一致”（`tests/pb/items-hooks.test.ts`、`tests/pb/pool-hooks.test.ts` 各一条） |
+| 可重试和不可重试的错误（error classification） | 所有失败都提示“重试”，而版本冲突重试只会再失败一次 | `src/data/errors.ts`：`network`、`stale`、`day_full`、`pool_full`、`already_saved`、`auth`、`unknown` |
 
 ## 数据
 
 | 概念（通用叫法） | 防的是什么问题 | 在项目里的位置 |
 | --- | --- | --- |
-| 只增不改的迁移（schema migration） | 已经有数据的库，表结构和新代码对不上 | `pb_migrations/` 下按编号排的文件；`1794312003_items_done_date.js` 是给已有的表加字段的例子；阶段 6 的 `1794312005_events_pools.js` |
-| 只增的操作记录（append-only log、audit log） | 统计功能后加时没有历史数据；记录能被改就不可信 | `pb_migrations/1794312000_create_collections.js` 里 `events` 表的 `updateRule: null`、`deleteRule: null` |
+| 只增不改的迁移（schema migration） | 已经有数据的库，表结构和新代码对不上 | `pb_migrations/` 下按编号排的文件；`1794312003_items_done_date.js` 和 `1794312005_events_pools.js` 是给已有的表加字段的例子 |
+| 只增的操作记录（append-only log、audit log） | 统计功能后加时没有历史数据；记录能被改就不可信 | `pb_migrations/1794312000_create_collections.js` 里 `events` 表的 `updateRule: null`、`deleteRule: null`；`1794312005_events_pools.js` 在写入时就记下原池和新池，统计时直接数，不用回放历史 |
 | 用计算代替定时任务（derived state） | 定时任务漏跑，或者两台设备各跑一次 | `src/domain/today.ts` 的 `isPendingToday`、`todayList`：顺延不改数据，今天列表是按日期算出来的 |
 | 定时备份（scheduled backup） | 服务器坏了，数据全丢 | `pb_migrations/1794312004_scheduled_backups.js` |
 
@@ -49,6 +48,7 @@
 | 最小权限（least privilege） | 部署账号被盗后，整台服务器都被控制 | `deploy/todo-ledger.service` 的 `User=todo-ledger`；`deploy/todo-ledger.sudoers`（只能停、启、重启这一个服务） |
 | 密钥不进仓库（secrets management） | 密钥随代码一起泄露 | `.github/workflows/deploy.yml` 里的 `secrets.DEPLOY_SSH_KEY`、`secrets.DEPLOY_KNOWN_HOSTS` |
 | 固定版本和校验值（pinning、checksum） | 下载到被换过的程序 | `scripts/pocketbase.ts` 的 `PB_VERSION` 和 `sha256` |
+| 输入规范化和协议白名单（input normalization、URL scheme allowlist） | 用户粘贴的“链接”其实是 `javascript:` 之类的地址，点开就执行；同一个网址存出几种写法 | `src/domain/pools.ts` 的 `normalizeUrl`（只收 http 和 https）；测试 `src/domain/pools.test.ts` 的“normalizeUrl：链接” |
 
 ## 架构和测试
 
