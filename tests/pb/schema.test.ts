@@ -72,6 +72,8 @@ test("迁移建好 5 张表，字段和 PRD 的数据模型一致", async () => 
       "logical_date",
       "from_date",
       "to_date",
+      "from_pool",
+      "to_pool",
       "tag",
       "created",
       "updated",
@@ -110,6 +112,31 @@ test("默认设置和 PRD“设置项一览”一致", async () => {
       idea: 50,
     },
   });
+});
+
+test("操作记录的原池、新池只能是池子的标识", async () => {
+  const item = await pb.user<{ id: string }>(
+    "POST",
+    "/api/collections/items/records",
+    { pool: "idea", state: "pooled", title: "灵感" },
+  );
+  const event = (to_pool: string) =>
+    pb.user<{ data: Record<string, unknown> }>(
+      "POST",
+      "/api/collections/events/records",
+      {
+        item: item.body.id,
+        action: "create",
+        at: "2026-11-10 12:00:00.000Z",
+        logical_date: "2026-11-10",
+        to_pool,
+      },
+    );
+
+  expect((await event("idea")).status).toBe(200);
+  const wrong = await event("nope");
+  expect(wrong.status).toBe(400);
+  expect(Object.keys(wrong.body.data)).toEqual(["to_pool"]);
 });
 
 test("枚举和日期格式由表结构把关", async () => {

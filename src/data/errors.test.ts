@@ -67,6 +67,12 @@ describe("classifyError", () => {
     expect(classifyError(inBatch(full)).kind).toBe("day_full");
   });
 
+  test("池子满了", () => {
+    const full = fieldError("pool", "pool_full");
+    expect(classifyError(full).kind).toBe("pool_full");
+    expect(classifyError(inBatch(full, 1)).kind).toBe("pool_full");
+  });
+
   test("重试时 id 已存在：上一次其实存上了", () => {
     const duplicate = fieldError("id", "validation_not_unique");
     expect(classifyError(inBatch(duplicate)).kind).toBe("already_saved");

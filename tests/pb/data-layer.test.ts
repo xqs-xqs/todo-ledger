@@ -14,15 +14,20 @@ import {
   createTask,
   deferTask,
   moveTask,
+  scheduleItem,
   splitTask,
   uncompleteTask,
 } from "../../src/domain/schedule.ts";
+import { addToPool, editItem, returnToPool } from "../../src/domain/pools.ts";
 import { pickTagByName, rankTags } from "../../src/domain/tags.ts";
-import type {
-  ActionContext,
-  ActionResult,
-  DeferContext,
-  Item,
+import {
+  POOLS,
+  type ActionContext,
+  type ActionResult,
+  type DeferContext,
+  type Item,
+  type Pool,
+  type PoolContext,
 } from "../../src/domain/types.ts";
 import { startPocketBase, USER, type TestServer } from "./server.ts";
 
@@ -371,4 +376,229 @@ test("连不上服务器：认作 network", async () => {
   await expect(
     submitWrites(offline, newTask("2027-05-05")).catch(classifyError),
   ).resolves.toEqual({ kind: "network" });
+});
+
+// ---------- 事项池 ----------
+
+const poolLimits = (overrides: Partial<Record<Pool, number>> = {}) =>
+  ({
+    ...Object.fromEntries(POOLS.map((pool) => [pool, 20])),
+    ...overrides,
+  }) as Record<Pool, number>;
+
+async function setPoolLimits(value: Record<Pool, number>) {
+  const row = await pb
+    .collection("settings")
+    .getFirstListItem(pb.filter("key = 'pool_limits'"));
+  await pb.collection("settings").update(row.id, { value });
+}
+
+/** 某个池子里现在的条目，给 domain 数名额用 */
+const inPool = (pool: Pool) =>
+  pb.collection("items").getFullList<Item>({
+    filter: pb.filter("state = 'pooled' && pool = {:pool}", { pool }),
+  });
+
+const poolCtx = async (
+  pool: Pool,
+  limits = poolLimits(),
+): Promise<PoolContext> => ({
+  now: NOON,
+  settings: { day_boundary: "04:00", pool_limits: limits },
+  items: await inPool(pool),
+});
+
+const eventsOf = (id: string) =>
+  pb.collection("events").getFullList<{
+    action: string;
+    from_pool: string;
+    to_pool: string;
+    tag: string;
+  }>({ filter: pb.filter("item = {:id}", { id }), sort: "created" });
+
+test("池子：新建进池子、排进日程、放回；操作记录写上原池和新池", async () => {
+  const id = newRecordId();
+  const added = addToPool(
+    { id, pool: "want", title: "做个小工具", note: "周末试试" },
+    await poolCtx("want"),
+  );
+  expect(await trySubmit(writesOf(added))).toBeNull();
+  let item = await pb.collection("items").getOne<Item>(id);
+  expect(item).toMatchObject({
+    state: "pooled",
+    note: "周末试试",
+    planned_date: "",
+  });
+  expect(item.pooled_at).not.toBe("");
+
+  await submitWrites(
+    pb,
+    writesOf(scheduleItem(item, { date: "2027-05-01" }, ctx())),
+  );
+  item = await pb.collection("items").getOne<Item>(id);
+  const tag = { id: newRecordId(), name: "排不开" };
+  await submitWrites(pb, {
+    ...writesOf(returnToPool(item, { tag: tag.id }, await poolCtx("want"))),
+    tags: [tag],
+  });
+
+  expect(await pb.collection("items").getOne<Item>(id)).toMatchObject({
+    state: "pooled",
+    planned_date: "",
+    return_count: 1,
+  });
+  expect(
+    (await eventsOf(id)).map((event) => [
+      event.action,
+      event.from_pool,
+      event.to_pool,
+    ]),
+  ).toEqual([
+    ["create", "", "want"],
+    ["schedule", "want", ""],
+    ["return", "", "want"],
+  ]);
+});
+
+test("池子：链接存进 url 字段，服务器认规范化后的写法", async () => {
+  const id = newRecordId();
+  const added = addToPool(
+    {
+      id,
+      pool: "answer",
+      title: "AI 的回答",
+      url: "example.com/答案?id=1",
+    },
+    await poolCtx("answer"),
+  );
+  expect(await trySubmit(writesOf(added))).toBeNull();
+  expect((await pb.collection("items").getOne<Item>(id)).url).toBe(
+    "https://example.com/%E7%AD%94%E6%A1%88?id=1",
+  );
+});
+
+test("池满时一进一出：放回时当场放弃最旧的一条，两件事一次提交", async () => {
+  const limits = poolLimits({ ponder: 1 });
+  await setPoolLimits(limits);
+  try {
+    const old = newRecordId();
+    await submitWrites(
+      pb,
+      writesOf(
+        addToPool(
+          { id: old, pool: "ponder", title: "旧的" },
+          await poolCtx("ponder", limits),
+        ),
+      ),
+    );
+    const task = writesOf(
+      createTask(
+        { id: newRecordId(), title: "想想", date: "2027-05-01" },
+        ctx(),
+      ),
+    );
+    const created = { ...task.creates[0]!, pool: "ponder" as const };
+    await submitWrites(pb, { ...task, creates: [created] });
+    const scheduled = await pb.collection("items").getOne<Item>(created.id);
+    const tag = { id: newRecordId(), name: "想不清楚" };
+
+    // 不腾名额：domain 拒绝；本机数据旧了没拦住的，服务器拦下
+    const full = await poolCtx("ponder", limits);
+    expect(returnToPool(scheduled, { tag: tag.id }, full)).toEqual({
+      ok: false,
+      reason: "pool_full",
+    });
+    const stale = returnToPool(
+      scheduled,
+      { tag: tag.id },
+      {
+        ...full,
+        items: [],
+      },
+    );
+    expect(await trySubmit({ ...writesOf(stale), tags: [tag] })).toEqual({
+      kind: "pool_full",
+    });
+
+    const oldItem = await pb.collection("items").getOne<Item>(old);
+    const result = returnToPool(scheduled, { tag: tag.id }, full, {
+      item: oldItem,
+      action: "abandon",
+      tag: tag.id,
+    });
+    expect(await trySubmit({ ...writesOf(result), tags: [tag] })).toBeNull();
+    expect((await inPool("ponder")).map((item) => item.id)).toEqual([
+      scheduled.id,
+    ]);
+    expect((await pb.collection("items").getOne<Item>(old)).state).toBe(
+      "abandoned",
+    );
+  } finally {
+    await setPoolLimits(poolLimits());
+  }
+});
+
+test("换池：记一条移池；目标池满了服务器拦下，认作 pool_full", async () => {
+  const id = newRecordId();
+  await submitWrites(
+    pb,
+    writesOf(
+      addToPool(
+        { id, pool: "question", title: "要不要换工作" },
+        await poolCtx("question"),
+      ),
+    ),
+  );
+  const item = await pb.collection("items").getOne<Item>(id);
+
+  await submitWrites(
+    pb,
+    writesOf(editItem(item, { pool: "ponder" }, await poolCtx("ponder"))),
+  );
+  const moved = await pb.collection("items").getOne<Item>(id);
+  expect(moved).toMatchObject({ pool: "ponder", pooled_at: item.pooled_at });
+  expect((await eventsOf(id)).at(-1)).toMatchObject({
+    action: "move_pool",
+    from_pool: "question",
+    to_pool: "ponder",
+  });
+
+  const limits = poolLimits({ question: 0 });
+  await setPoolLimits(limits);
+  try {
+    const back = editItem(moved, { pool: "question" }, await poolCtx("ponder"));
+    expect(await trySubmit(writesOf(back))).toEqual({ kind: "pool_full" });
+  } finally {
+    await setPoolLimits(poolLimits());
+  }
+});
+
+test("池子里直接完成：不出现在今天的已完成里；取消完成回到池子", async () => {
+  const id = newRecordId();
+  await submitWrites(
+    pb,
+    writesOf(
+      addToPool(
+        { id, pool: "ask_ai", title: "问问 AI" },
+        await poolCtx("ask_ai"),
+      ),
+    ),
+  );
+  const item = await pb.collection("items").getOne<Item>(id);
+
+  const result = completeTask(item, ctx());
+  await submitWrites(pb, writesOf(result));
+  expect((await pb.collection("items").getOne<Item>(id)).done_date).toBe(
+    "2027-05-01",
+  );
+  expect(
+    (await fetchActiveItems(pb, "2027-05-01")).map((active) => active.id),
+  ).not.toContain(id);
+
+  const done = savedItem(item, writesOf(result).updates[0]!);
+  await submitWrites(pb, writesOf(uncompleteTask(done, ctx())));
+  expect(await pb.collection("items").getOne<Item>(id)).toMatchObject({
+    state: "pooled",
+    done_date: "",
+  });
 });

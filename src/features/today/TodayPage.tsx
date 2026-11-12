@@ -1,3 +1,5 @@
+import type { ReactNode } from "react";
+
 import { Page, PageHeader, StatusMessage } from "@/components/page";
 import { Button } from "@/components/ui/button";
 import { copy } from "@/copy";
@@ -13,6 +15,8 @@ import { NewTaskForm } from "./NewTaskForm";
 import { TaskCard } from "./TaskCard";
 
 interface Props {
+  /** 顶部的视图切换 */
+  nav: ReactNode;
   settings: Settings;
   today: DateString;
   /** 日程里没处理的任务和今天完成的，由主页取好传进来（补做关卡也要用） */
@@ -25,7 +29,13 @@ interface Props {
  * 顶部一直有收尾的入口。
  * 最下面是折叠起来的“以后”，在本周列表（M21）之前，计划在以后的任务从这里看和挪。
  */
-export function TodayPage({ settings, today, query, onStartReview }: Props) {
+export function TodayPage({
+  nav,
+  settings,
+  today,
+  query,
+  onStartReview,
+}: Props) {
   const items = query.data ?? [];
   const { pending, done } = todayList(items, today);
   const upcoming = upcomingByDate(items, today);
@@ -33,6 +43,7 @@ export function TodayPage({ settings, today, query, onStartReview }: Props) {
 
   return (
     <Page>
+      {nav}
       <PageHeader
         title={formatLongDate(today)}
         subtitle={copy.today.quota(

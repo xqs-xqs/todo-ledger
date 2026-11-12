@@ -43,17 +43,25 @@ export type EventAction =
   | "renew" // 续期（v0.2）
   | "archive"; // 归档（v0.2）
 
-/** items 表里规则用到的字段。没填的日期是空字符串。 */
+/** items 表里规则用到的字段。没填的日期和文字是空字符串。 */
 export interface Item {
   id: string;
+  /** 所属池子。排进日程后不变，放回时回到这里 */
   pool: Pool;
   state: ItemState;
+  /** 各池的“标题 / 问题 / 名称 / 内容 / 一句话 / 描述”都存在这里，叫法见 src/copy.ts */
   title: string;
+  note: string;
+  url: string;
+  /** 入池时间（UTC 时间点）。新建进池子、放回时记下；换池不变 */
+  pooled_at: string;
   planned_date: DateString;
   original_date: DateString;
   /** 完成那天（按日界线算），没完成是空字符串 */
   done_date: DateString;
   reschedule_count: number;
+  /** 曾放回次数 */
+  return_count: number;
   defer_streak: number;
   /** 拆分出来的子任务指向原任务的 id，其余是空字符串 */
   parent: string;
@@ -74,13 +82,23 @@ export interface Settings {
 
 /**
  * 要新增的条目。id 由调用方先生成，这样同一次提交里的操作记录能指向它。
- * 拆分出来的子任务还带着从原任务继承的计数和 parent。
+ * 拆分出来的子任务还带着从原任务继承的计数和 parent；进池子的带着备注、链接和入池时间。
  */
 export type NewItem = Pick<
   Item,
   "id" | "pool" | "state" | "title" | "planned_date" | "original_date"
 > &
-  Partial<Pick<Item, "reschedule_count" | "defer_streak" | "parent">>;
+  Partial<
+    Pick<
+      Item,
+      | "note"
+      | "url"
+      | "pooled_at"
+      | "reschedule_count"
+      | "defer_streak"
+      | "parent"
+    >
+  >;
 
 /** 对已有条目的改动。version 是读到的版本号，服务器发现和库里不一致就拒绝。 */
 export interface ItemUpdate {
@@ -108,6 +126,10 @@ export interface NewEvent {
   logical_date: DateString;
   from_date?: DateString;
   to_date?: DateString;
+  /** 离开了哪个池子（排进日程、在池子里完成或放弃、换池） */
+  from_pool?: Pool;
+  /** 进了哪个池子（新建进池子、放回、换池、池子里的取消完成） */
+  to_pool?: Pool;
   /** 标签的记录 id */
   tag?: string;
 }
@@ -123,14 +145,23 @@ export type RejectReason =
   | "not_due" // 还没到计划日期，不能顺延
   | "defer_limit" // 到了顺延阈值，不能再顺延
   | "no_parts" // 拆分时一条子任务都没写
-  | "too_many_parts"; // 拆分的子任务超过上限
+  | "too_many_parts" // 拆分的子任务超过上限
+  | "invalid_url" // 链接不是网址
+  | "pool_full"; // 池子已到名额上限，要先腾出一条
 
 /** 一个动作的结果：要么是一组一起提交的写入，要么是拒绝原因。 */
 export type ActionResult =
   | { ok: true; creates: NewItem[]; updates: ItemUpdate[]; events: NewEvent[] }
   | { ok: false; reason: RejectReason };
 
-/** 每个动作都要的上下文。 */
+/** 只要知道“今天”是哪天的动作（完成、放弃这类）用的上下文。 */
+export interface ClockContext {
+  /** 动作发生的时间点，由界面传入；“今天”从它和日界线算出 */
+  now: Date;
+  settings: Pick<Settings, "day_boundary">;
+}
+
+/** 每个日程动作都要的上下文。 */
 export interface ActionContext {
   /** 动作发生的时间点，由界面传入；“今天”从它和日界线算出 */
   now: Date;
@@ -145,4 +176,12 @@ export interface DeferContext extends ActionContext {
     Settings,
     "day_boundary" | "daily_limit" | "defer_threshold" | "defer_basis"
   >;
+}
+
+/** 进池子的动作（新建进池子、放回、换池）要数名额。 */
+export interface PoolContext {
+  now: Date;
+  settings: Pick<Settings, "day_boundary" | "pool_limits">;
+  /** 当前已知的池中条目，用来数名额（换池、放回时按 id 去掉条目自己） */
+  items: readonly Pick<Item, "id" | "state" | "pool">[];
 }

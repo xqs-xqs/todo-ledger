@@ -1,0 +1,207 @@
+import { useState } from "react";
+
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { copy } from "@/copy";
+import {
+  countInPool,
+  editItem,
+  evictItem,
+  poolShortfall,
+  type Eviction,
+} from "@/domain/pools";
+import { abandonTask } from "@/domain/schedule";
+import type { Item, NewTag, Pool, Settings, Tag } from "@/domain/types";
+import { TagPicker } from "@/features/today/TagPicker";
+import { useSubmit } from "@/hooks/useSubmit";
+
+import { EditItemForm, type EditValues } from "./EditItemForm";
+import { EvictPicker } from "./EvictPicker";
+
+type Step =
+  | { kind: "menu" }
+  | { kind: "edit" }
+  | { kind: "evict"; pool: Pool }
+  | { kind: "abandon" };
+
+interface Props {
+  item: Item;
+  settings: Settings;
+  /** 池子里的条目：换池时数目标池的名额 */
+  items: readonly Item[];
+  /** 给了就在菜单里放一个“完成”（灵感没有勾选框）；点了关掉对话框，由调用方提交 */
+  onComplete?: () => void;
+  onClose: () => void;
+}
+
+/**
+ * 池子里一条的“更多操作”：编辑（改文字、换池）、完成（只有灵感）、放弃（选标签即提交）。
+ * 换进满了的池子时，先在那个池子里完成或放弃一条，和换池一起提交。失败时对话框不关，改到一半的内容留着。
+ */
+export function PoolItemActions({
+  item,
+  settings,
+  items,
+  onComplete,
+  onClose,
+}: Props) {
+  const [step, setStep] = useState<Step>({ kind: "menu" });
+  const [values, setValues] = useState<EditValues>(() => ({
+    title: item.title,
+    note: item.note,
+    url: item.url,
+    pool: item.pool,
+  }));
+  const { run, busy } = useSubmit();
+  const ctx = () => ({ now: new Date(), settings, items });
+
+  async function abandon(tag: Tag, create: NewTag | null) {
+    const saved = await run(abandonTask(item, { tag: tag.id }, ctx()), {
+      tags: create ? [create] : [],
+      retry: () => void abandon(tag, create),
+    });
+    if (saved) onClose();
+  }
+
+  async function save(evict?: Eviction, tags: NewTag[] = []) {
+    const result = editItem(item, values, ctx(), evict);
+    if (!result.ok && result.reason === "pool_full") {
+      // 超出上限不止一条：这次只腾出选中的那条
+      if (evict) await run(evictItem(evict, ctx()), { tags });
+      else setStep({ kind: "evict", pool: values.pool });
+      return;
+    }
+    if (result.ok && result.updates.length === 0) {
+      onClose();
+      return;
+    }
+    const saved = await run(result, {
+      tags,
+      retry: () => void save(evict, tags),
+    });
+    if (saved) onClose();
+  }
+
+  const title = (): string => {
+    switch (step.kind) {
+      case "abandon":
+        return copy.tags.prompts.abandon;
+      case "edit":
+        return copy.pools.edit;
+      case "evict":
+        return copy.pools.full.title(
+          copy.pools.names[step.pool],
+          countInPool(items, step.pool),
+          settings.pool_limits[step.pool],
+        );
+      case "menu":
+        return item.title;
+    }
+  };
+
+  const description = (): string => {
+    switch (step.kind) {
+      case "abandon":
+        return item.title;
+      case "evict": {
+        const limit = settings.pool_limits[step.pool];
+        const needed = poolShortfall(items, step.pool, limit, item.id);
+        return needed > 1 ? copy.pools.full.over(needed) : copy.pools.full.hint;
+      }
+      default:
+        return "";
+    }
+  };
+
+  return (
+    <Dialog open onOpenChange={(open) => !open && onClose()}>
+      <DialogContent
+        className="top-[max(1rem,env(safe-area-inset-top))] translate-y-0 sm:top-[50%] sm:translate-y-[-50%]"
+        onOpenAutoFocus={(event) => event.preventDefault()}
+      >
+        <DialogHeader>
+          <DialogTitle className="pr-6 leading-snug break-words">
+            {title()}
+          </DialogTitle>
+          <DialogDescription className="break-words">
+            {description()}
+          </DialogDescription>
+        </DialogHeader>
+
+        {step.kind === "menu" && (
+          <div className="grid gap-2">
+            <Button
+              variant="secondary"
+              onClick={() => setStep({ kind: "edit" })}
+            >
+              {copy.pools.edit}
+            </Button>
+            {onComplete && (
+              <Button
+                variant="secondary"
+                onClick={() => {
+                  onComplete();
+                  onClose();
+                }}
+              >
+                {copy.pools.complete}
+              </Button>
+            )}
+            <Button
+              variant="secondary"
+              className="text-destructive"
+              onClick={() => setStep({ kind: "abandon" })}
+            >
+              {copy.pools.abandon}
+            </Button>
+          </div>
+        )}
+
+        {step.kind === "edit" && (
+          <EditItemForm
+            values={values}
+            onChange={setValues}
+            onSave={() => void save()}
+            busy={busy}
+          />
+        )}
+
+        {step.kind === "evict" && (
+          <EvictPicker
+            pool={step.pool}
+            items={items}
+            settings={settings}
+            busy={busy}
+            onEvict={(evict, tags) => save(evict, tags)}
+            onBack={() => setStep({ kind: "edit" })}
+          />
+        )}
+
+        {step.kind === "abandon" && (
+          <TagPicker
+            action="abandon"
+            busy={busy}
+            onPick={(tag, create) => void abandon(tag, create)}
+          />
+        )}
+
+        {(step.kind === "edit" || step.kind === "abandon") && (
+          <Button
+            variant="ghost"
+            size="sm"
+            className="justify-self-start"
+            onClick={() => setStep({ kind: "menu" })}
+          >
+            {copy.tags.back}
+          </Button>
+        )}
+      </DialogContent>
+    </Dialog>
+  );
+}

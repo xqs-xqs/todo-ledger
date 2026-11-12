@@ -39,10 +39,14 @@ const task = (overrides: Partial<Item> = {}): Item => ({
   pool: "unscheduled",
   state: "scheduled",
   title: "写周报",
+  note: "",
+  url: "",
+  pooled_at: "",
   planned_date: TODAY,
   original_date: TODAY,
   done_date: "",
   reschedule_count: 0,
+  return_count: 0,
   defer_streak: 0,
   parent: "",
   version: 3,
@@ -202,17 +206,27 @@ describe("scheduleItem：从池子排进日程", () => {
           at: NOON.toISOString(),
           logical_date: TODAY,
           to_date: TOMORROW,
+          from_pool: "want",
         },
       ],
     });
   });
 
-  test("放回过的条目再排期：改期次数和连续顺延次数重新算", () => {
-    const returned = { ...pooled, reschedule_count: 2, defer_streak: 1 };
+  test("放回过的条目再排期：原定日期、改期次数、连续顺延次数重新算，曾放回次数不动", () => {
+    const returned = {
+      ...pooled,
+      original_date: "2026-11-01",
+      reschedule_count: 2,
+      defer_streak: 1,
+      return_count: 1,
+    };
 
     const result = scheduleItem(returned, { date: TODAY }, ctx());
 
-    expect(result.ok && result.updates[0]?.changes).toMatchObject({
+    expect(result.ok && result.updates[0]?.changes).toEqual({
+      state: "scheduled",
+      planned_date: TODAY,
+      original_date: TODAY,
       reschedule_count: 0,
       defer_streak: 0,
     });
@@ -431,13 +445,43 @@ describe("completeTask / uncompleteTask：完成和取消完成", () => {
     expect(result.ok && result.updates[0]?.changes.done_date).toBe(TODAY);
   });
 
-  test("已经完成或放弃的不能再完成", () => {
-    for (const state of ["done", "abandoned", "pooled"] as const) {
+  test("已经完成、放弃、拆分的不能再完成", () => {
+    for (const state of ["done", "abandoned", "split"] as const) {
       expect(completeTask(task({ state }), ctx())).toEqual({
         ok: false,
         reason: "wrong_state",
       });
     }
+  });
+
+  test("池子里直接完成：完成日期是今天，记录写上离开了哪个池子", () => {
+    const pooled = task({
+      pool: "ask_ai",
+      state: "pooled",
+      planned_date: "",
+      original_date: "",
+    });
+
+    expect(completeTask(pooled, ctx())).toEqual({
+      ok: true,
+      creates: [],
+      updates: [
+        {
+          id: "task1",
+          version: 3,
+          changes: { state: "done", done_date: TODAY },
+        },
+      ],
+      events: [
+        {
+          item: "task1",
+          action: "complete",
+          at: NOON.toISOString(),
+          logical_date: TODAY,
+          from_pool: "ask_ai",
+        },
+      ],
+    });
   });
 
   test("取消完成：回到已排期，计划日期不动，清掉完成日期，记一条取消完成", () => {
@@ -471,11 +515,44 @@ describe("completeTask / uncompleteTask：完成和取消完成", () => {
     expect(uncompleteTask(done, full).ok).toBe(true);
   });
 
-  test("没完成的不能取消完成", () => {
-    expect(uncompleteTask(task(), ctx())).toEqual({
-      ok: false,
-      reason: "wrong_state",
+  test("池子里直接完成的取消完成：回到池子，记录写上进了哪个池子", () => {
+    const done = task({
+      pool: "ask_ai",
+      state: "done",
+      planned_date: "",
+      original_date: "",
+      done_date: TODAY,
     });
+
+    expect(uncompleteTask(done, ctx())).toEqual({
+      ok: true,
+      creates: [],
+      updates: [
+        {
+          id: "task1",
+          version: 3,
+          changes: { state: "pooled", done_date: "" },
+        },
+      ],
+      events: [
+        {
+          item: "task1",
+          action: "uncomplete",
+          at: NOON.toISOString(),
+          logical_date: TODAY,
+          to_pool: "ask_ai",
+        },
+      ],
+    });
+  });
+
+  test("没完成的不能取消完成", () => {
+    for (const state of ["scheduled", "pooled", "abandoned"] as const) {
+      expect(uncompleteTask(task({ state }), ctx())).toEqual({
+        ok: false,
+        reason: "wrong_state",
+      });
+    }
   });
 });
 
@@ -507,8 +584,34 @@ describe("abandonTask：放弃", () => {
     });
   });
 
-  test("只能放弃日程里还没处理的任务", () => {
-    for (const state of ["done", "abandoned", "pooled"] as const) {
+  test("池子里的条目也能放弃：没有计划日期，记录写上离开了哪个池子", () => {
+    const pooled = task({
+      pool: "buy",
+      state: "pooled",
+      planned_date: "",
+      original_date: "",
+    });
+
+    expect(abandonTask(pooled, { tag: "tag1" }, ctx())).toEqual({
+      ok: true,
+      creates: [],
+      updates: [{ id: "task1", version: 3, changes: { state: "abandoned" } }],
+      events: [
+        {
+          item: "task1",
+          action: "abandon",
+          at: NOON.toISOString(),
+          logical_date: TODAY,
+          from_date: "",
+          from_pool: "buy",
+          tag: "tag1",
+        },
+      ],
+    });
+  });
+
+  test("只能放弃日程里还没处理的任务和池子里的条目", () => {
+    for (const state of ["done", "abandoned", "split"] as const) {
       expect(abandonTask(task({ state }), { tag: "tag1" }, ctx())).toEqual({
         ok: false,
         reason: "wrong_state",

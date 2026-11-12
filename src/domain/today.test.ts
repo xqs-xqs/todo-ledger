@@ -44,7 +44,7 @@ describe("todayList", () => {
     expect(ids(pending).sort()).toEqual(["overdue", "today"]);
   });
 
-  test("做完的：只列今天完成的，不管计划在哪天", () => {
+  test("做完的：只列今天完成的，不管计划在哪天；池子里直接完成的不算日程", () => {
     const { pending, done } = todayList(
       [
         row("doneToday", { state: "done", done_date: TODAY }),
@@ -55,6 +55,12 @@ describe("todayList", () => {
           done_date: TODAY,
         }),
         row("doneYesterday", { state: "done", done_date: "2026-11-09" }),
+        row("doneInPool", {
+          state: "done",
+          planned_date: "",
+          original_date: "",
+          done_date: TODAY,
+        }),
       ],
       TODAY,
     );

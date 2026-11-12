@@ -1,7 +1,7 @@
 // 写入的统一做法：
 // - 以服务器确认为准，不先改界面；提交期间 busy 为 true，成功后等重新拉取完才结束，免得界面闪回旧状态。
 // - 失败时不清空用户的输入（由调用方决定什么时候清），按 classifyError 的分类提示：
-//   没连上和未知错误可以重试；别处改过、那天满了会先刷新数据。
+//   没连上和未知错误可以重试；别处改过、那天满了、池子满了会先刷新数据。
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -42,7 +42,11 @@ export function useSubmit() {
         if (failure.kind !== "already_saved") {
           reportFailure(failure, options.retry);
           if (failure.kind === "auth") pb.authStore.clear();
-          if (failure.kind === "stale" || failure.kind === "day_full") {
+          if (
+            failure.kind === "stale" ||
+            failure.kind === "day_full" ||
+            failure.kind === "pool_full"
+          ) {
             await queryClient.invalidateQueries();
           }
           return false;
@@ -88,6 +92,9 @@ function reportFailure(failure: Failure, retry?: () => void) {
       return;
     case "day_full":
       toast.warning(copy.rejections.day_full);
+      return;
+    case "pool_full":
+      toast.warning(copy.rejections.pool_full);
       return;
     case "auth":
       toast.warning(copy.errors.authExpired);

@@ -1,0 +1,279 @@
+// 事项池：各池的字段、名额、进池子的动作（新建进池子、放回、换池）和池满时的一进一出。
+// 名额只算还在池子里的条目：拖进日程的不占，放回时重新占；调低上限后超出的不强制删，但回到上限以下之前进不来。
+// 池子里的完成、放弃、取消完成和日程共用 schedule.ts 的函数；排进日程是 schedule.ts 的 scheduleItem。
+
+import { merged, newEvent, reject, todayOf, updated } from "./results";
+import { abandonTask, completeTask } from "./schedule";
+import type {
+  ActionResult,
+  ClockContext,
+  Item,
+  ItemUpdate,
+  NewItem,
+  Pool,
+  PoolContext,
+} from "./types";
+
+/**
+ * 各池除了标题之外还有哪些字段。标题都存在 title，只是叫法不同（问题、名称、内容、一句话、描述），
+ * 叫法在 src/copy.ts。待看视频、待看文章的链接卡片（截链接、识别平台、自动取标题封面）在 M24–M26。
+ */
+export const POOL_FIELDS: Record<Pool, { note: boolean; url: boolean }> = {
+  unscheduled: { note: true, url: false },
+  question: { note: true, url: false },
+  ponder: { note: true, url: false },
+  ask_ai: { note: true, url: false },
+  answer: { note: false, url: true },
+  video: { note: false, url: true },
+  article: { note: false, url: true },
+  want: { note: true, url: false },
+  buy: { note: true, url: false },
+  idea: { note: false, url: false },
+};
+
+type Slot = Pick<Item, "id" | "state" | "pool">;
+
+/** 池子占了几个名额：还在池子里的条目。 */
+export function countInPool(items: readonly Slot[], pool: Pool): number {
+  return items.filter((item) => item.state === "pooled" && item.pool === pool)
+    .length;
+}
+
+/**
+ * 要再进一条，得先腾出几条：0 表示有空位。正好满是 1（一进一出）；
+ * 调低上限后超出的，要腾到上限以下才进得来。except 是要进来的条目自己，不算在里面。
+ */
+export function poolShortfall(
+  items: readonly Slot[],
+  pool: Pool,
+  limit: number,
+  except = "",
+): number {
+  const others = items.filter((item) => item.id !== except);
+  return Math.max(0, countInPool(others, pool) - limit + 1);
+}
+
+type Listed = Pick<Item, "state" | "pool" | "pooled_at">;
+
+/** 池子里的条目，按入池时间排，新的在上。（手动排序在 M23） */
+export function poolList<T extends Listed>(
+  items: readonly T[],
+  pool: Pool,
+): T[] {
+  return inPool(items, pool).sort((a, b) => byPooledAt(b, a));
+}
+
+/** 池满时列出来的最旧几条（按入池时间），当场完成或放弃一条，新的才能进来。 */
+export function oldestInPool<T extends Listed>(
+  items: readonly T[],
+  pool: Pool,
+  count: number,
+): T[] {
+  return inPool(items, pool).sort(byPooledAt).slice(0, count);
+}
+
+function inPool<T extends Listed>(items: readonly T[], pool: Pool): T[] {
+  return items.filter((item) => item.state === "pooled" && item.pool === pool);
+}
+
+function byPooledAt(a: Listed, b: Listed): number {
+  // 服务器返回的时间点中间是空格，本机生成的是 T，统一后再按文本比
+  const time = (item: Listed) => item.pooled_at.replace(" ", "T");
+  return time(a) < time(b) ? -1 : time(a) > time(b) ? 1 : 0;
+}
+
+/**
+ * 链接：去掉首尾空白，没写 http(s):// 的补上 https://。空的返回空字符串，不像网址的返回 null。
+ * 存的是规范化后的写法（中文会被转码），反正网址不明文显示。
+ */
+export function normalizeUrl(text: string): string | null {
+  const trimmed = text.trim();
+  if (trimmed === "") return "";
+  const withScheme = /^[a-z][a-z\d+.-]*:\/\//i.test(trimmed)
+    ? trimmed
+    : `https://${trimmed}`;
+  let url: URL;
+  try {
+    url = new URL(withScheme);
+  } catch {
+    return null;
+  }
+  const web = url.protocol === "http:" || url.protocol === "https:";
+  return web && url.hostname.includes(".") ? url.href : null;
+}
+
+/** 池满时腾名额：当场完成或放弃池子里的一条，放弃要标签。 */
+export type Eviction =
+  | { item: Item; action: "complete" }
+  | { item: Item; action: "abandon"; tag?: string };
+
+/** 只腾名额、不进新的：池子超出上限不止一条时，前面几条单独提交。 */
+export function evictItem(evict: Eviction, ctx: ClockContext): ActionResult {
+  if (evict.item.state !== "pooled") return reject("wrong_state");
+  return evict.action === "complete"
+    ? completeTask(evict.item, ctx)
+    : abandonTask(evict.item, { tag: evict.tag }, ctx);
+}
+
+/** 新建进池子的条目。标题必填；备注、链接看池子（见 POOL_FIELDS），由界面决定给不给。 */
+export interface NewPoolItem {
+  id: string;
+  pool: Pool;
+  title: string;
+  note?: string;
+  url?: string;
+}
+
+/**
+ * 新建一条进池子：状态池中，记下入池时间，记一条新建（写上进了哪个池子）。
+ * 池子满了拒绝为 pool_full；给了 evict 就先腾出那一条，两件事一次提交。
+ */
+export function addToPool(
+  input: NewPoolItem,
+  ctx: PoolContext,
+  evict?: Eviction,
+): ActionResult {
+  const title = input.title.trim();
+  if (title === "") return reject("empty_title");
+  const url = normalizeUrl(input.url ?? "");
+  if (url === null) return reject("invalid_url");
+
+  const item: NewItem = {
+    id: input.id,
+    pool: input.pool,
+    state: "pooled",
+    title,
+    note: (input.note ?? "").trim(),
+    url,
+    pooled_at: ctx.now.toISOString(),
+    planned_date: "",
+    original_date: "",
+  };
+  const event = newEvent(item.id, "create", ctx, todayOf(ctx), {
+    to_pool: input.pool,
+  });
+  return enterPool(input.pool, item.id, ctx, evict, {
+    ok: true,
+    creates: [item],
+    updates: [],
+    events: [event],
+  });
+}
+
+/**
+ * 放回事项池：日程里没处理的任务回到它来的池子，要标签。清掉计划日期，拖延计数停止；
+ * 入池时间重新记，“曾放回次数” +1。原定日期、改期次数留着，再排进日程时重新算（见 scheduleItem）。
+ * 池子满了拒绝为 pool_full；给了 evict 就先腾出那一条，两件事一次提交。
+ */
+export function returnToPool(
+  item: Item,
+  input: { tag?: string },
+  ctx: PoolContext,
+  evict?: Eviction,
+): ActionResult {
+  if (item.state !== "scheduled") return reject("wrong_state");
+  if (!input.tag) return reject("tag_required");
+  const result = updated(
+    item,
+    {
+      state: "pooled",
+      planned_date: "",
+      pooled_at: ctx.now.toISOString(),
+      return_count: item.return_count + 1,
+    },
+    newEvent(item.id, "return", ctx, todayOf(ctx), {
+      from_date: item.planned_date,
+      to_pool: item.pool,
+      tag: input.tag,
+    }),
+  );
+  return enterPool(item.pool, item.id, ctx, evict, result);
+}
+
+/** 编辑池子里的条目时能改的：没给的字段不动。 */
+export interface ItemEdit {
+  title?: string;
+  note?: string;
+  url?: string;
+  pool?: Pool;
+}
+
+/**
+ * 编辑池子里的条目。只改文字不记操作记录（不是处理动作）；改了所属池子记一条“移池”，
+ * 不要标签，入池时间不变（换池不重新计时）。目标池满了拒绝为 pool_full，给了 evict 就一进一出。
+ * 什么都没改时返回空的写入。
+ */
+export function editItem(
+  item: Item,
+  input: ItemEdit,
+  ctx: PoolContext,
+  evict?: Eviction,
+): ActionResult {
+  if (item.state !== "pooled") return reject("wrong_state");
+  const changes: ItemUpdate["changes"] = {};
+  if (input.title !== undefined) {
+    const title = input.title.trim();
+    if (title === "") return reject("empty_title");
+    if (title !== item.title) changes.title = title;
+  }
+  if (input.note !== undefined) {
+    const note = input.note.trim();
+    if (note !== item.note) changes.note = note;
+  }
+  if (input.url !== undefined) {
+    const url = normalizeUrl(input.url);
+    if (url === null) return reject("invalid_url");
+    if (url !== item.url) changes.url = url;
+  }
+
+  const target = input.pool ?? item.pool;
+  if (target === item.pool) {
+    const edits = Object.keys(changes).length > 0;
+    return {
+      ok: true,
+      creates: [],
+      updates: edits ? [{ id: item.id, version: item.version, changes }] : [],
+      events: [],
+    };
+  }
+  const result = updated(
+    item,
+    { ...changes, pool: target },
+    newEvent(item.id, "move_pool", ctx, todayOf(ctx), {
+      from_pool: item.pool,
+      to_pool: target,
+    }),
+  );
+  return enterPool(target, item.id, ctx, evict, result);
+}
+
+/**
+ * 进池子的动作共用：先看要腾出的那条对不对，再数名额。腾出的那条排在前面一起提交，
+ * 服务器按顺序执行，数到要进来的这条时名额已经空出来了。
+ */
+function enterPool(
+  pool: Pool,
+  entering: string,
+  ctx: PoolContext,
+  evict: Eviction | undefined,
+  result: ActionResult,
+): ActionResult {
+  if (!result.ok) return result;
+  if (!evict) {
+    const full =
+      poolShortfall(ctx.items, pool, ctx.settings.pool_limits[pool], entering) >
+      0;
+    return full ? reject("pool_full") : result;
+  }
+
+  if (evict.item.pool !== pool || evict.item.id === entering) {
+    return reject("wrong_state");
+  }
+  const freed = evictItem(evict, ctx);
+  if (!freed.ok) return freed;
+  const rest = ctx.items.filter((item) => item.id !== evict.item.id);
+  if (poolShortfall(rest, pool, ctx.settings.pool_limits[pool], entering) > 0) {
+    return reject("pool_full");
+  }
+  return merged(freed, result);
+}

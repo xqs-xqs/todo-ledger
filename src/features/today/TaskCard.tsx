@@ -1,6 +1,7 @@
-import { Check, Ellipsis } from "lucide-react";
+import { Ellipsis } from "lucide-react";
 import { useState } from "react";
 
+import { CheckButton } from "@/components/check-button";
 import { Button } from "@/components/ui/button";
 import { copy } from "@/copy";
 import type { DateString } from "@/domain/dates";
@@ -36,23 +37,12 @@ export function TaskCard({ item, today, settings, items }: Props) {
 
   return (
     <li className="bg-card text-card-foreground flex items-start gap-3 rounded-xl border p-3">
-      <button
-        type="button"
-        role="checkbox"
-        aria-checked={done}
-        aria-label={done ? copy.task.uncomplete : copy.task.complete}
+      <CheckButton
+        checked={done}
+        label={done ? copy.task.uncomplete : copy.task.complete}
         disabled={busy}
         onClick={() => void toggle()}
-        className={cn(
-          "mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full border-2 transition-colors disabled:opacity-50",
-          "focus-visible:ring-ring/50 outline-none focus-visible:ring-[3px]",
-          done
-            ? "border-primary bg-primary text-primary-foreground"
-            : "border-muted-foreground/50 hover:border-primary",
-        )}
-      >
-        {done && <Check className="size-3.5" strokeWidth={3} />}
-      </button>
+      />
       <div className="min-w-0 flex-1 space-y-0.5">
         <p
           className={cn(
