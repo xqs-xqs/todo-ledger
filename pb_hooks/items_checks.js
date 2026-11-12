@@ -86,4 +86,40 @@ module.exports = {
       );
     }
   },
+
+  /**
+   * 名额上限：只算还在池子里的条目（状态是池中）。
+   * 只在“新进入这个池子”时检查：新建、换池、从日程放回。取消完成（已完成回到同一个池子）是纠错，不拦；
+   * 改文字不动池子和状态，也不拦。调低上限后已经超出的不动，但回到上限以下之前进不来。
+   * 数法和 src/domain/pools.ts 的 countInPool 一致，由集成测试对照。
+   */
+  checkPoolLimit(e) {
+    const record = e.record;
+    if (record.getString("state") !== "pooled") return;
+    const pool = record.getString("pool");
+    if (!record.isNew()) {
+      const original = record.original();
+      const was = original.getString("state");
+      const stayed = original.getString("pool") === pool;
+      if (stayed && (was === "pooled" || was === "done")) return;
+    }
+
+    const setting = e.app.findFirstRecordByData(
+      "settings",
+      "key",
+      "pool_limits",
+    );
+    const limit = JSON.parse(setting.getString("value"))[pool];
+    if (typeof limit !== "number") return;
+    const count = e.app.countRecords(
+      "items",
+      $dbx.exp("state = 'pooled' AND pool = {:pool} AND id != {:id}", {
+        pool,
+        id: record.id,
+      }),
+    );
+    if (count >= limit) {
+      throw fieldError(400, "pool", "pool_full", "That pool is full.");
+    }
+  },
 };

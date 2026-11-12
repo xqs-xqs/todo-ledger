@@ -12,7 +12,7 @@ import type { DateString } from "../domain/dates";
 import { onMinuteTick } from "../lib/desktop";
 import { refreshAuth, requireAuth } from "./auth";
 import { pb } from "./client";
-import { fetchActiveItems } from "./items";
+import { fetchActiveItems, fetchPoolItems } from "./items";
 import { fetchSettings } from "./settings";
 import { fetchTagUses, fetchTags } from "./tags";
 
@@ -81,6 +81,17 @@ export function useActiveItems(today: DateString) {
     ...activeItemsQuery(today),
     // 跨过日界线换了查询条件时，先显示旧的，不闪“加载中”
     placeholderData: keepPreviousData,
+  });
+}
+
+/** 池子里的全部条目。写入后和别的查询一起重新拉取（useSubmit 让全部查询失效）。 */
+export function usePoolItems() {
+  return useQuery({
+    queryKey: ["items", "pooled"],
+    queryFn: () => {
+      requireAuth();
+      return fetchPoolItems(pb);
+    },
   });
 }
 

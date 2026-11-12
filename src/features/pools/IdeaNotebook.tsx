@@ -1,0 +1,209 @@
+import { useRef, useState, type KeyboardEvent } from "react";
+
+import { StatusMessage } from "@/components/page";
+import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
+import { copy } from "@/copy";
+import { newRecordId } from "@/data/ids";
+import type { DateString } from "@/domain/dates";
+import { editItem, poolList } from "@/domain/pools";
+import type { Item, Settings } from "@/domain/types";
+import { useSubmit } from "@/hooks/useSubmit";
+
+import { ItemButtons } from "./ItemButtons";
+import { useCompleteItem } from "./useCompleteItem";
+import { usePoolAdd } from "./usePoolAdd";
+
+interface Props {
+  today: DateString;
+  settings: Settings;
+  /** 池子里的条目 */
+  items: readonly Item[];
+  scheduleItems: readonly Item[] | undefined;
+}
+
+/** Ctrl / ⌘ + Enter：多行输入里换行用 Enter，提交用这个 */
+const isSubmitKey = (event: KeyboardEvent) =>
+  event.key === "Enter" && (event.ctrlKey || event.metaKey);
+
+/**
+ * 存上之后输入框里还剩什么：连着记的时候，上一条还在提交，人已经接着往后打字了，
+ * 只去掉存上的那段，后面新打的留着。框里的内容被改得对不上时整段留着，不替人删。
+ */
+function remainingText(current: string, saved: string): string {
+  return current.startsWith(saved)
+    ? current.slice(saved.length).replace(/^\s+/, "")
+    : current;
+}
+
+/**
+ * 灵感记事本：顶部一个多行输入框，记下后留在框里接着记；下面按入池时间倒序排，新的在上，
+ * 点一条就地编辑。灵感没有勾选框，完成、换池、放弃在“更多操作”里，排进日程用“安排到”。
+ */
+export function IdeaNotebook({ today, settings, items, scheduleItems }: Props) {
+  const [text, setText] = useState("");
+  const [id, setId] = useState(() => newRecordId());
+  const input = useRef<HTMLTextAreaElement>(null);
+  const { add, busy, dialog } = usePoolAdd({
+    settings,
+    items,
+    onAdded: (saved) => {
+      setText((current) => remainingText(current, saved.title));
+      setId(newRecordId());
+      // 连着记下一条，不用再点输入框
+      input.current?.focus();
+    },
+  });
+  const ideas = poolList(items, "idea");
+  const submit = () => {
+    if (!busy) void add({ id, pool: "idea", title: text });
+  };
+
+  return (
+    <>
+      <form
+        className="bg-card space-y-2 rounded-xl border p-3"
+        onSubmit={(event) => {
+          event.preventDefault();
+          submit();
+        }}
+      >
+        <Textarea
+          ref={input}
+          aria-label={copy.pools.titleLabels.idea}
+          placeholder={copy.pools.ideas.placeholder}
+          rows={3}
+          value={text}
+          onChange={(event) => setText(event.target.value)}
+          onKeyDown={(event) => {
+            if (isSubmitKey(event)) {
+              event.preventDefault();
+              submit();
+            }
+          }}
+        />
+        <div className="flex justify-end">
+          <Button type="submit" disabled={busy}>
+            {copy.pools.ideas.add}
+          </Button>
+        </div>
+      </form>
+      {dialog}
+
+      {ideas.length === 0 ? (
+        <StatusMessage text={copy.pools.ideas.empty} />
+      ) : (
+        <ul className="bg-card text-card-foreground divide-y rounded-xl border">
+          {ideas.map((item) => (
+            <IdeaEntry
+              key={item.id}
+              item={item}
+              today={today}
+              settings={settings}
+              items={items}
+              scheduleItems={scheduleItems}
+            />
+          ))}
+        </ul>
+      )}
+    </>
+  );
+}
+
+/** 记事本里的一条：平时是一段文字，点了变成输入框，保存或取消（Esc）后变回来。 */
+function IdeaEntry({
+  item,
+  today,
+  settings,
+  items,
+  scheduleItems,
+}: Omit<Props, "items"> & { item: Item; items: readonly Item[] }) {
+  const [draft, setDraft] = useState<string | null>(null);
+  const { run, busy } = useSubmit();
+  const { complete } = useCompleteItem(settings);
+
+  async function save(text: string) {
+    const result = editItem(
+      item,
+      { title: text },
+      { now: new Date(), settings, items },
+    );
+    // 没改就直接收起来；存不上时输入框留着
+    if (result.ok && result.updates.length === 0) {
+      setDraft(null);
+      return;
+    }
+    if (await run(result, { retry: () => void save(text) })) setDraft(null);
+  }
+
+  return (
+    <li className="flex items-start gap-2 p-3">
+      <div className="min-w-0 flex-1 space-y-0.5">
+        {draft === null ? (
+          <button
+            type="button"
+            aria-label={copy.pools.ideas.edit}
+            className="w-full cursor-text text-left break-words whitespace-pre-wrap"
+            onClick={() => setDraft(item.title)}
+          >
+            {item.title}
+          </button>
+        ) : (
+          <form
+            className="space-y-2"
+            onSubmit={(event) => {
+              event.preventDefault();
+              void save(draft);
+            }}
+          >
+            <Textarea
+              autoFocus
+              aria-label={copy.pools.titleLabels.idea}
+              value={draft}
+              onChange={(event) => setDraft(event.target.value)}
+              onKeyDown={(event) => {
+                if (isSubmitKey(event)) {
+                  event.preventDefault();
+                  void save(draft);
+                }
+                if (event.key === "Escape") {
+                  // 只收起这一条，不让外层（比如对话框）也收到
+                  event.stopPropagation();
+                  setDraft(null);
+                }
+              }}
+            />
+            <div className="flex justify-end gap-2">
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={() => setDraft(null)}
+              >
+                {copy.pools.ideas.cancel}
+              </Button>
+              <Button type="submit" size="sm" disabled={busy}>
+                {copy.pools.ideas.save}
+              </Button>
+            </div>
+          </form>
+        )}
+        {item.return_count > 0 && (
+          <p className="text-muted-foreground text-xs">
+            {copy.task.returnedCount(item.return_count)}
+          </p>
+        )}
+      </div>
+      {draft === null && (
+        <ItemButtons
+          item={item}
+          today={today}
+          settings={settings}
+          items={items}
+          scheduleItems={scheduleItems}
+          onComplete={() => void complete(item)}
+        />
+      )}
+    </li>
+  );
+}

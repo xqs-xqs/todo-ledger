@@ -152,7 +152,7 @@ Nov 9, 2026 · @Felix
 
 ### 操作记录表
 
-新建、排期、调整计划、完成、取消完成、顺延、改期、拆分、放回、放弃、移池、续期、归档，每次都记一条：发生时间、所属日期（按日界线算）、原日期、新日期、标签。拆分记在原任务上（带标签），每个子任务另记一条新建。
+新建、排期、调整计划、完成、取消完成、顺延、改期、拆分、放回、放弃、移池、续期、归档，每次都记一条：发生时间、所属日期（按日界线算）、原日期、新日期、原池、新池、标签。拆分记在原任务上（带标签），每个子任务另记一条新建。
 
 ### 周报（v0.2）
 
@@ -239,7 +239,7 @@ Nov 9, 2026 · @Felix
 | --- | --- | --- |
 | items | 所有条目；池子里的和日程里的是同一条记录 | pool、state、title、note、url、platform、cover、duration、pooled\_at、renew\_count、planned\_date、original\_date、done\_date、reschedule\_count、return\_count、defer\_streak、rank、parent、version |
 | recurring | 周期规则 | name、rule、next\_due、remind\_days、note |
-| events | 操作记录 | item、action、at、logical\_date、from\_date、to\_date、tag |
+| events | 操作记录 | item、action、at、logical\_date、from\_date、to\_date、from\_pool、to\_pool、tag |
 | tags | 标签 | name、merged\_into |
 | settings | 阈值和偏好 | key、value |
 

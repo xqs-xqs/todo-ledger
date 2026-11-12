@@ -1,5 +1,8 @@
 /** 界面文案集中在这里。改名、改措辞只动这个文件，组件里不写中文。 */
-import type { RejectReason } from "@/domain/types";
+import type { Pool, RejectReason } from "@/domain/types";
+
+/** “事项池”的叫法（PRD 备注里的候选：苗圃、拾遗、后备箱、库存），改名只改这里 */
+const POOLS_NAME = "事项池";
 
 export const copy = {
   app: {
@@ -30,6 +33,11 @@ export const copy = {
     loadFailed: "加载失败",
     loadFailedNetwork: "连不上服务器",
   },
+  /** 顶部的视图切换（M20 换成日程、事项池、组合三种） */
+  views: {
+    schedule: "日程",
+    pools: POOLS_NAME,
+  },
   dates: {
     weekdays: ["周日", "周一", "周二", "周三", "周四", "周五", "周六"],
     long: (month: number, day: number, weekday: string) =>
@@ -58,12 +66,15 @@ export const copy = {
     original: (date: string) => `原定 ${date}`,
     delayed: (days: number) => `已拖 ${days} 天`,
     rescheduled: (count: number) => `改期 ${count} 次`,
+    returnedCount: (count: number) => `曾放回 ${count} 次`,
     separator: " · ",
     complete: "完成",
     uncomplete: "取消完成",
     more: "更多操作",
     move: "挪日期",
     split: "拆分",
+    return: "放回事项池",
+    returned: (pool: string) => `已放回${pool}`,
     abandon: "放弃",
   },
   split: {
@@ -86,6 +97,95 @@ export const copy = {
     next: "下一步",
     done: (date: string) => `已挪到 ${date}`,
   },
+  /** 事项池 */
+  pools: {
+    title: POOLS_NAME,
+    names: {
+      unscheduled: "待安排",
+      question: "疑问",
+      ponder: "待思考",
+      ask_ai: "待问 AI",
+      answer: "待看回答",
+      video: "待看视频",
+      article: "待看文章",
+      want: "想做",
+      buy: "待买",
+      idea: "灵感",
+    } satisfies Record<Pool, string>,
+    /** 各池的标题叫什么，存的都是 title */
+    titleLabels: {
+      unscheduled: "标题",
+      question: "问题",
+      ponder: "问题",
+      ask_ai: "问题",
+      answer: "一句话",
+      video: "描述",
+      article: "描述",
+      want: "名称",
+      buy: "名称",
+      idea: "内容",
+    } satisfies Record<Pool, string>,
+    noteLabels: {
+      unscheduled: "备注",
+      question: "备注",
+      ponder: "备注",
+      ask_ai: "备注",
+      answer: "备注",
+      video: "备注",
+      article: "备注",
+      want: "备注",
+      buy: "研究记录",
+      idea: "备注",
+    } satisfies Record<Pool, string>,
+    url: "链接（可选）",
+    /** 页面顶部和标签上的名额 */
+    quota: (name: string, count: number, limit: number) =>
+      `${name} ${count}/${limit}`,
+    add: "添加",
+    empty: "这个池子是空的",
+    loadFailed: "事项池没加载出来",
+    complete: "完成",
+    uncomplete: "取消完成",
+    completed: "已完成",
+    undo: "撤销",
+    more: "更多操作",
+    edit: "编辑",
+    pool: "所属池子",
+    save: "保存",
+    abandon: "放弃",
+    /** 灵感记事本 */
+    ideas: {
+      placeholder: "记下一个想法…",
+      add: "记下",
+      /** 点一条进入编辑（读屏文字） */
+      edit: "编辑这条",
+      save: "保存",
+      cancel: "取消",
+      empty: "还没有灵感，在上面记下第一条",
+    },
+    /** 池满时一进一出 */
+    full: {
+      title: (name: string, count: number, limit: number) =>
+        `${name}满了（${count}/${limit}）`,
+      hint: "完成或放弃一条旧的，新的才能进来。下面是最旧的几条。",
+      over: (needed: number) =>
+        `超出了上限，要先腾出 ${needed} 条，新的才能进来。下面是最旧的几条。`,
+      nothing: "池子里没有能腾出的条目，先把这个池子的上限调高。",
+      complete: "完成",
+      abandon: "放弃",
+    },
+  },
+  /** 把池子里的条目排进日程（手机上没有拖拽，用这个按钮） */
+  schedule: {
+    button: "安排到",
+    title: "安排到哪天",
+    today: "今天",
+    tomorrow: "明天",
+    confirm: "确定",
+    dayLoad: (count: number, limit: number) => `已排 ${count}/${limit}`,
+    dayFull: "已排满",
+    done: (date: string) => `已安排到 ${date}`,
+  },
   /** 收尾和补做 */
   review: {
     title: "收尾",
@@ -100,10 +200,21 @@ export const copy = {
     defer: "顺延",
     reschedule: "改期",
     split: "拆分",
+    return: "放回",
     abandon: "放弃",
     completed: "已完成",
     undo: "撤销",
     deferred: (date: string) => `已顺延到 ${date}`,
+    /** 第 4 步：计划明天（只在晚上的收尾里，补做没有） */
+    plan: {
+      title: "计划明天",
+      hint: "今天的任务都处理完了。从事项池挑几件放进明天，也可以跳过。",
+      tomorrow: (count: number, limit: number) => `明天已排 ${count}/${limit}`,
+      add: "放进明天",
+      full: "明天已排满",
+      empty: "这个池子是空的",
+      finish: "完成收尾",
+    },
     /** 顺延按钮置灰时下面那行字 */
     deferBlocked: {
       delayDays: (days: number) => `已拖 ${days} 天，不能再顺延`,
@@ -124,6 +235,7 @@ export const copy = {
       reschedule: "为什么改期？",
       defer: "为什么顺延？",
       split: "为什么拆分？",
+      return: "为什么放回？",
       abandon: "为什么放弃？",
     },
     input: "输入新标签，或从下面选一个",
@@ -153,5 +265,7 @@ export const copy = {
     defer_limit: "到了顺延的上限，不能再顺延",
     no_parts: "至少写一条子任务",
     too_many_parts: "子任务太多了，少拆几条",
+    invalid_url: "链接不像网址",
+    pool_full: "池子满了，先腾出一条",
   } satisfies Record<RejectReason, string>,
 } as const;

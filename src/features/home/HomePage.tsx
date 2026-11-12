@@ -7,11 +7,14 @@ import { classifyError } from "@/data/errors";
 import { useActiveItems, useAuthRefresh, useSettings } from "@/data/queries";
 import type { DateString } from "@/domain/dates";
 import { needsMakeup } from "@/domain/review";
-import type { Settings } from "@/domain/types";
+import type { Pool, Settings } from "@/domain/types";
+import { PoolsPage } from "@/features/pools/PoolsPage";
 import { ReviewPage } from "@/features/review/ReviewPage";
 import { TodayPage } from "@/features/today/TodayPage";
 import { useLogicalToday } from "@/hooks/useLogicalToday";
 import { useReviewReminder } from "@/hooks/useReviewReminder";
+
+import { ViewSwitch, type View } from "./ViewSwitch";
 
 /** 登录后的主页。先读设置，日界线和上限都从设置来。 */
 export function HomePage() {
@@ -19,7 +22,7 @@ export function HomePage() {
   const settings = useSettings();
 
   // 已经取到过设置，后面重取失败（比如托盘里断了一会儿网）就接着用旧的，不把页面换成“加载失败”
-  if (settings.data) return <Schedule settings={settings.data} />;
+  if (settings.data) return <Home settings={settings.data} />;
   if (settings.isPending) {
     return (
       <Page>
@@ -39,14 +42,18 @@ export function HomePage() {
 }
 
 /**
- * 日程：跨过日界线后还有没处理的任务，先出补做，补完才显示今天。
+ * 跨过日界线后还有没处理的任务，先出补做，补完才显示今天和事项池。
  * 晚上的收尾从今天页顶部进去，记的是哪天开始的，跨过日界线自然就退出了。
+ * 补做和收尾时不显示视图切换。
  */
-function Schedule({ settings }: { settings: Settings }) {
+function Home({ settings }: { settings: Settings }) {
   const today = useLogicalToday(settings.day_boundary);
   const query = useActiveItems(today);
   useReviewReminder(settings);
   const [reviewDay, setReviewDay] = useState<DateString | null>(null);
+  const [view, setView] = useState<View>("schedule");
+  // 切到日程再切回来，还停在原来那个池子
+  const [pool, setPool] = useState<Pool>("unscheduled");
   const items = query.data;
   const makeup = items !== undefined && needsMakeup(items, today);
   useMakeupDoneToast(makeup);
@@ -72,8 +79,22 @@ function Schedule({ settings }: { settings: Settings }) {
       />
     );
   }
+  const nav = <ViewSwitch view={view} onChange={setView} />;
+  if (view === "pools") {
+    return (
+      <PoolsPage
+        nav={nav}
+        settings={settings}
+        today={today}
+        scheduleItems={items}
+        pool={pool}
+        onPoolChange={setPool}
+      />
+    );
+  }
   return (
     <TodayPage
+      nav={nav}
       settings={settings}
       today={today}
       query={query}

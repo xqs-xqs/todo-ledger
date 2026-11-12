@@ -18,9 +18,13 @@ export function isPendingToday(item: Listable, today: DateString): boolean {
   );
 }
 
-/** 今天完成的。 */
+/** 今天完成的日程任务。池子里直接完成的没有计划日期，不算日程，不在这里。 */
 export function isDoneToday(item: Listable, today: DateString): boolean {
-  return item.state === "done" && item.done_date === today;
+  return (
+    item.state === "done" &&
+    item.planned_date !== "" &&
+    item.done_date === today
+  );
 }
 
 /** 以后的：计划在今天之后、还没处理。 */
