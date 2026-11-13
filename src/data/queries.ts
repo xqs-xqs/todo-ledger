@@ -13,6 +13,7 @@ import { onMinuteTick } from "../lib/desktop";
 import { refreshAuth, requireAuth } from "./auth";
 import { pb } from "./client";
 import { fetchActiveItems, fetchPoolItems } from "./items";
+import { searchItems } from "./search";
 import { fetchSettings } from "./settings";
 import { fetchTagUses, fetchTags } from "./tags";
 
@@ -92,6 +93,19 @@ export function usePoolItems() {
       requireAuth();
       return fetchPoolItems(pb);
     },
+  });
+}
+
+/** 全局搜索。没有词时不查；换了词先接着显示上一次的结果，不闪“搜索中”。 */
+export function useSearch(terms: readonly string[]) {
+  return useQuery({
+    queryKey: ["items", "search", terms],
+    queryFn: () => {
+      requireAuth();
+      return searchItems(pb, terms);
+    },
+    enabled: terms.length > 0,
+    placeholderData: keepPreviousData,
   });
 }
 

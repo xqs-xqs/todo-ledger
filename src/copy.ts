@@ -251,6 +251,28 @@ export const copy = {
       tomorrow: "明天",
     },
   },
+  /** 全局搜索：所有池子和日程里的条目，包括已处理的 */
+  search: {
+    button: "搜索",
+    title: "搜索",
+    placeholder: "搜标题和备注",
+    hint: "所有池子和日程里的都能搜到，包括已完成、已放弃的。几个词用空格分开，都要出现才算。",
+    searching: "搜索中…",
+    failed: "没搜出来",
+    empty: "没有找到",
+    /** 结果太多时只列出最近改过的几条 */
+    truncated: (shown: number, total: number) =>
+      `一共 ${total} 条，只列出最近改过的 ${shown} 条。多写几个字缩小范围。`,
+    /** 已处理的那一组 */
+    closed: "已处理",
+    states: {
+      /** 在后台手动改成已完成的可能没有完成日期，只写“已完成” */
+      done: (date: string) => (date ? `已完成 ${date}` : "已完成"),
+      abandoned: "已放弃",
+      split: "已拆分",
+      archived: "已归档",
+    },
+  },
   /** 收尾提醒的系统通知（只在 Windows 外壳里弹） */
   reminder: {
     title: "该收尾了",

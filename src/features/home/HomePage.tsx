@@ -13,6 +13,7 @@ import { ComboPage } from "@/features/combo/ComboPage";
 import { PoolBoardPage } from "@/features/pools/PoolBoardPage";
 import { PoolsPage } from "@/features/pools/PoolsPage";
 import { ReviewPage } from "@/features/review/ReviewPage";
+import { SearchButton } from "@/features/search/SearchButton";
 import { TodayPage } from "@/features/today/TodayPage";
 import { WeekPage } from "@/features/today/WeekPage";
 import { useDevicePref } from "@/hooks/useDevicePref";
@@ -20,6 +21,7 @@ import { useLogicalToday } from "@/hooks/useLogicalToday";
 import { useRestoredState } from "@/hooks/useRestoredState";
 import { useReviewReminder } from "@/hooks/useReviewReminder";
 import { useWideScreen } from "@/hooks/useWideScreen";
+import { cn } from "@/lib/utils";
 
 import { SCHEDULE_MODES, VIEWS } from "./views";
 import { ViewSwitch } from "./ViewSwitch";
@@ -52,7 +54,7 @@ export function HomePage() {
 /**
  * 跨过日界线后还有没处理的任务，先出补做，补完才显示今天和事项池。
  * 晚上的收尾从今天页顶部进去，记的是哪天开始的，跨过日界线自然就退出了。
- * 补做和收尾时不显示视图切换。
+ * 补做和收尾时不显示视图切换，旁边的全局搜索也不显示。
  * 视图按设备记住上次用的。组合视图只在宽屏上有，窗口变窄时先显示日程，记着的不改。
  * 宽屏的日程里再分今天列表和周视图，也按设备记住。
  * 关掉程序再打开，停在关之前的页面：晚上的收尾做到一半的接着收尾（还是同一天的话），选中的池子也还在。
@@ -101,28 +103,32 @@ function Home({ settings }: { settings: Settings }) {
       />
     );
   }
-  const viewSwitch = (
-    <ViewSwitch
-      view={view}
-      wide={wide}
-      onChange={setView}
-      className={wide ? "w-64 shrink-0" : undefined}
-    />
-  );
   const weekly = wide && view === "schedule";
-  const nav = weekly ? (
-    <div className="flex shrink-0 gap-2">
-      {viewSwitch}
-      <Segmented
-        options={SCHEDULE_MODES}
-        value={scheduleMode}
-        labels={copy.scheduleModes}
-        onChange={setScheduleMode}
-        className="w-36"
+  // 视图切换，旁边是全局搜索
+  const nav = (
+    <div className={cn("flex gap-2", wide && "shrink-0")}>
+      <ViewSwitch
+        view={view}
+        wide={wide}
+        onChange={setView}
+        className={wide ? "w-64 shrink-0" : "flex-1"}
+      />
+      {weekly && (
+        <Segmented
+          options={SCHEDULE_MODES}
+          value={scheduleMode}
+          labels={copy.scheduleModes}
+          onChange={setScheduleMode}
+          className="w-36"
+        />
+      )}
+      <SearchButton
+        wide={wide}
+        today={today}
+        settings={settings}
+        scheduleItems={items}
       />
     </div>
-  ) : (
-    viewSwitch
   );
   const startReview = () => setReviewDay(today);
   if (view === "combo") {
