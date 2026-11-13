@@ -273,6 +273,81 @@ export const copy = {
       archived: "已归档",
     },
   },
+  /** 设置页：v0.1 用到的阈值、上限、提醒时间 */
+  settings: {
+    open: "设置",
+    title: "设置",
+    back: "返回",
+    unsaved: "有修改还没保存",
+    save: "保存",
+    saving: "保存中…",
+    discard: "撤销修改",
+    saved: "设置已保存",
+    stale: "有几项刚在别处改过，已换成最新的值，其余的修改还在",
+    invalid: "有几项不在能填的范围里，改好再保存",
+    sections: {
+      day: "一天",
+      schedule: "日程",
+      pools: POOLS_NAME,
+    },
+    dayBoundary: {
+      label: "日界线",
+      hint: (latest: string) =>
+        `这个时间之前算前一天，最晚设到 ${latest}。改了以后，“今天”马上按新的算。`,
+    },
+    reminder: {
+      label: "收尾提醒",
+      hint: "到了这个时间，今天还有没处理的任务就弹通知（只在 Windows 程序里）。",
+    },
+    dailyLimit: {
+      label: "每日上限",
+      unit: "条",
+      hint: "每天最多排几条。调低后，已经排了的不会挪走，但那天加不进新的。",
+    },
+    deferBasis: {
+      label: "顺延看什么",
+      options: {
+        delay_days: "拖延天数",
+        defer_streak: "连续顺延次数",
+      },
+    },
+    deferThreshold: {
+      label: "顺延上限",
+      units: { delay_days: "天", defer_streak: "次" },
+      hints: {
+        delay_days:
+          "拖延天数达到这个数就不能再顺延。从原定日期算，改期不清零。",
+        defer_streak:
+          "连续顺延达到这么多次就不能再顺延。改期、重新排期时清零。",
+      },
+    },
+    delayLevels: {
+      label: "拖延变色",
+      hint: "拖了几天起变色，从原定日期算。",
+      names: ["黄", "橙", "红"],
+      before: "已拖",
+      after: "天起",
+    },
+    poolFullListSize: {
+      label: "池满时列出",
+      unit: "条",
+      hint: "池子满了再加时，列出最旧的几条，完成或放弃一条，新的才能进来。",
+    },
+    poolLimits: {
+      label: "各池上限",
+      unit: "条",
+      count: (count: number) => `现有 ${count}`,
+      over: "现有的比上限多：已有的不会删，回到上限以下之前加不进新的",
+    },
+    /** 格子填得不对，见 src/domain/settings.ts 的 SettingProblem */
+    problems: {
+      range: (min: number, max: number) => `填 ${min}–${max} 的整数`,
+      time: "填一个时间",
+      late_boundary: (latest: string) => `最晚设到 ${latest}`,
+      level_order: "要比前一档晚",
+      choice: "选一个",
+    },
+  },
   /** 收尾提醒的系统通知（只在 Windows 外壳里弹） */
   reminder: {
     title: "该收尾了",

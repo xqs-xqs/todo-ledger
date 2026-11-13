@@ -27,6 +27,7 @@
 | 原子提交（atomic batch） | 条目改了，操作记录没写上，或者反过来 | `src/data/writes.ts` 的 `batchSteps`；测试“batch 里版本号旧了：整批失败，操作记录也不落库”；同一批里的先后也有讲究，见 `tests/pb/pool-hooks.test.ts` 的“一进一出：同一个 batch 里先关掉一条再进新的，成功；顺序反了整批失败” |
 | 幂等重试（idempotency） | 请求其实存上了但回复丢了，重试后存出两份 | `src/data/ids.ts` 的 `newRecordId`（设备先生成 id）；`src/data/errors.ts` 的 `already_saved`；`src/hooks/useSubmit.ts` |
 | 服务端复核（server-side validation，不信任客户端） | 绕过界面，或两台设备同时操作，突破每日上限和池子名额 | `pb_hooks/items_checks.js` 的 `day_full`、`pool_full` |
+| 按字段比对旧值再合并（three-way merge；防的那类问题叫丢失更新 lost update） | 两台设备各改了一个池子的上限，后保存的把整份上限写回去，先保存的那个改动悄悄没了 | `src/domain/settings.ts` 的 `saveSettings`（草稿记着每一格开始改时的值）；测试 `tests/pb/settings.test.ts` 的“别处改了别的格子：合并；别处改了同一格：拒绝，什么都不写”。设置表没有版本号，比对和写入不在一个事务里，和乐观锁比是弱一档的做法 |
 | 两处实现保持一致 | 界面数名额和服务器数名额的方法不一样，界面说能加、服务器拒绝 | 测试“钩子和 domain 数名额的方法一致”（`tests/pb/items-hooks.test.ts`、`tests/pb/pool-hooks.test.ts` 各一条） |
 | 可重试和不可重试的错误（error classification） | 所有失败都提示“重试”，而版本冲突重试只会再失败一次 | `src/data/errors.ts`：`network`、`stale`、`day_full`、`pool_full`、`already_saved`、`auth`、`unknown` |
 
