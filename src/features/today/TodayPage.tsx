@@ -4,12 +4,17 @@ import { Page, StatusMessage } from "@/components/page";
 import { copy } from "@/copy";
 import type { useActiveItems } from "@/data/queries";
 import type { DateString } from "@/domain/dates";
+import type { ListRef } from "@/domain/order";
 import { todayList, upcomingByDate } from "@/domain/today";
-import type { Settings } from "@/domain/types";
+import type { Item, Settings } from "@/domain/types";
+import { BoardDnd } from "@/features/drag/BoardDnd";
+import { useDropColumn } from "@/features/drag/hooks";
+import { RuleSortButton } from "@/features/drag/RuleSortButton";
 import { formatLongDate } from "@/lib/format";
 
 import { NewTaskForm } from "./NewTaskForm";
 import { ScheduleHeader } from "./ScheduleHeader";
+import { SortableTasks } from "./SortableTasks";
 import { TaskCard } from "./TaskCard";
 
 interface Props {
@@ -26,7 +31,7 @@ interface Props {
 
 /**
  * 今天列表：今天要做的、今天做完的。过期没处理的先在补做里处理，不会出现在这里。
- * 顶部一直有收尾的入口。
+ * 顶部一直有收尾的入口。宽屏上今天要做的能拖着排顺序；排过的上面有“按规则重排”。
  * 最下面是折叠起来的“以后”：计划在以后的任务都在这里看和挪。宽屏的周视图只到第 7 天，
  * 手机还没有本周列表（S2），所以留着它（M21 定的）。
  */
@@ -68,11 +73,26 @@ export function TodayPage({
           {pending.length === 0 && done.length === 0 && (
             <StatusMessage text={copy.today.empty} />
           )}
-          <ul className="space-y-2">
-            {pending.map((item) => (
-              <TaskCard key={item.id} item={item} {...card} />
-            ))}
-          </ul>
+          <RuleSortButton
+            variant="text"
+            list={{ kind: "day", date: today }}
+            items={items}
+          />
+          {wide ? (
+            <BoardDnd
+              settings={settings}
+              today={today}
+              scheduleItems={query.data}
+            >
+              <SortableToday tasks={pending} {...card} />
+            </BoardDnd>
+          ) : (
+            <ul className="space-y-2">
+              {pending.map((item) => (
+                <TaskCard key={item.id} item={item} {...card} />
+              ))}
+            </ul>
+          )}
           {done.length > 0 && (
             <section className="space-y-2">
               <h2 className="text-muted-foreground px-1 text-sm">
@@ -131,5 +151,27 @@ export function TodayPage({
       {header}
       {body}
     </Page>
+  );
+}
+
+/**
+ * 宽屏上今天要做的能拖着排顺序（手机上的长按拖动在 S2）。
+ * 整个列表也是接收区：指针落在两张卡片中间的空隙里，还算在这一列里排。
+ */
+function SortableToday({
+  tasks,
+  ...card
+}: {
+  tasks: readonly Item[];
+  today: DateString;
+  settings: Settings;
+  items: readonly Item[];
+}) {
+  const list: ListRef = { kind: "day", date: card.today };
+  const { ref: setDropNode } = useDropColumn(list);
+  return (
+    <div ref={setDropNode}>
+      <SortableTasks list={list} tasks={tasks} {...card} />
+    </div>
   );
 }

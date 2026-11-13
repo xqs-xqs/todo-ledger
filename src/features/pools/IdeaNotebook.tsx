@@ -8,8 +8,13 @@ import { newRecordId } from "@/data/ids";
 import type { DateString } from "@/domain/dates";
 import { editItem, poolList } from "@/domain/pools";
 import type { Item, Settings } from "@/domain/types";
-import { useDraggableCard, type DragHandle } from "@/features/drag/hooks";
+import {
+  useArranged,
+  useDraggableCard,
+  type DragHandle,
+} from "@/features/drag/hooks";
 import type { ListRef } from "@/features/drag/lists";
+import { SortableList } from "@/features/drag/SortableList";
 import { useSubmit } from "@/hooks/useSubmit";
 import { cn } from "@/lib/utils";
 
@@ -67,7 +72,8 @@ export function IdeaNotebook({
       input.current?.focus();
     },
   });
-  const ideas = poolList(items, "idea");
+  // 刚在看板里拖着排完、还在提交时，按拖到的顺序显示
+  const ideas = useArranged(IDEAS, poolList(items, "idea"));
   const submit = () => {
     if (!busy) void add({ id, pool: "idea", title: text });
   };
@@ -105,16 +111,25 @@ export function IdeaNotebook({
 
       {ideas.length === 0 ? (
         <StatusMessage text={copy.pools.ideas.empty} />
+      ) : draggable ? (
+        <SortableList list={IDEAS} items={ideas}>
+          <ul className="bg-card text-card-foreground divide-y rounded-xl border">
+            {ideas.map((item) => (
+              <DraggableIdeaEntry
+                key={item.id}
+                {...{ item, today, settings, items, scheduleItems }}
+              />
+            ))}
+          </ul>
+        </SortableList>
       ) : (
         <ul className="bg-card text-card-foreground divide-y rounded-xl border">
-          {ideas.map((item) => {
-            const entry = { item, today, settings, items, scheduleItems };
-            return draggable ? (
-              <DraggableIdeaEntry key={item.id} {...entry} />
-            ) : (
-              <IdeaEntry key={item.id} {...entry} />
-            );
-          })}
+          {ideas.map((item) => (
+            <IdeaEntry
+              key={item.id}
+              {...{ item, today, settings, items, scheduleItems }}
+            />
+          ))}
         </ul>
       )}
     </>
@@ -163,6 +178,7 @@ function IdeaEntry({
     <li
       ref={drag?.ref}
       {...(editing ? {} : drag?.listeners)}
+      style={drag?.style}
       className={cn(
         "flex items-start gap-2 p-3",
         drag && !editing && "cursor-grab",

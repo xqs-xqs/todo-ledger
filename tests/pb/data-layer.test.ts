@@ -7,7 +7,12 @@ import { newRecordId } from "../../src/data/ids.ts";
 import { fetchActiveItems } from "../../src/data/items.ts";
 import { fetchSettings } from "../../src/data/settings.ts";
 import { fetchTagUses, fetchTags } from "../../src/data/tags.ts";
-import { savedItem, submitWrites, type Writes } from "../../src/data/writes.ts";
+import {
+  reorderBatches,
+  savedItem,
+  submitWrites,
+  type Writes,
+} from "../../src/data/writes.ts";
 import {
   abandonTask,
   completeTask,
@@ -18,6 +23,11 @@ import {
   splitTask,
   uncompleteTask,
 } from "../../src/domain/schedule.ts";
+import {
+  moveWithin,
+  orderedList,
+  type ListRef,
+} from "../../src/domain/order.ts";
 import { addToPool, editItem, returnToPool } from "../../src/domain/pools.ts";
 import { pickTagByName, rankTags } from "../../src/domain/tags.ts";
 import {
@@ -601,4 +611,104 @@ test("池子里直接完成：不出现在今天的已完成里；取消完成�
     state: "pooled",
     done_date: "",
   });
+});
+
+const idsOf = (items: readonly Item[]) => items.map((item) => item.id);
+
+test("排顺序：只改 rank、带版本号；调低上限后超出的池子、满了的那天照样能排，不写操作记录", async () => {
+  const ids = [newRecordId(), newRecordId(), newRecordId()];
+  for (const [index, id] of ids.entries()) {
+    // 一条比一条晚一分钟进池子
+    const now = new Date(NOON.getTime() + index * 60_000);
+    const add = addToPool(
+      { id, pool: "buy", title: `第 ${index + 1} 样` },
+      { ...(await poolCtx("buy")), now },
+    );
+    await submitWrites(pb, writesOf(add));
+  }
+  const buy: ListRef = { kind: "pool", pool: "buy" };
+  // 新进来的排在最上面
+  expect(idsOf(orderedList(await inPool("buy"), buy))).toEqual(
+    [...ids].reverse(),
+  );
+
+  await setPoolLimits(poolLimits({ buy: 1 }));
+  try {
+    const items = await inPool("buy");
+    const updates = moveWithin(items, buy, ids[0]!, 0);
+    expect(await trySubmit({ creates: [], updates, events: [] })).toBeNull();
+    expect(idsOf(orderedList(await inPool("buy"), buy))).toEqual([
+      ids[0],
+      ids[2],
+      ids[1],
+    ]);
+    const moved = await pb.collection("items").getOne<Item>(ids[0]!);
+    const was = items.find((item) => item.id === ids[0])!;
+    expect(moved.version).toBe(was.version + 1);
+    expect(await eventsOf(ids[0]!)).toHaveLength(1); // 只有新建那一条
+  } finally {
+    await setPoolLimits(poolLimits());
+  }
+
+  const date = "2027-05-20";
+  const first = newTask(date, "先建的");
+  const second = newTask(date, "后建的");
+  await submitWrites(pb, first);
+  await submitWrites(pb, second);
+  await setDailyLimit(2);
+  try {
+    const day: ListRef = { kind: "day", date };
+    const items = await pb.collection("items").getFullList<Item>({
+      filter: pb.filter("planned_date = {:date}", { date }),
+      sort: "created",
+    });
+    const updates = moveWithin(items, day, second.creates[0]!.id, 0);
+    expect(await trySubmit({ creates: [], updates, events: [] })).toBeNull();
+  } finally {
+    await setDailyLimit(8);
+  }
+});
+
+test("整列重新编号超过一个 batch：一次提交服务器不收，分批提交全部生效", async () => {
+  const date = "2027-06-01";
+  const day: ListRef = { kind: "day", date };
+  await setDailyLimit(100);
+  try {
+    // 60 条从没排过的任务（rank 都是 0），先建 50 条再建 10 条
+    const tasks = Array.from({ length: 60 }, (_, index) =>
+      writesOf(
+        createTask(
+          { id: newRecordId(), title: `第 ${index + 1} 条`, date },
+          ctx(100),
+        ),
+      ),
+    ).map((writes) => ({ ...writes.creates[0]!, rank: 0 }));
+    for (let start = 0; start < tasks.length; start += 50) {
+      const creates = tasks.slice(start, start + 50);
+      await submitWrites(pb, { creates, updates: [], events: [] });
+    }
+    const items = await pb.collection("items").getFullList<Item>({
+      filter: pb.filter("planned_date = {:date}", { date }),
+      sort: "created",
+    });
+
+    // 最后一条拖到中间：两边的 rank 都是 0，没有空，整列重新编号
+    const last = items.at(-1)!.id;
+    const updates = moveWithin(items, day, last, 30);
+    expect(updates).toHaveLength(60);
+    expect(
+      await trySubmit({ creates: [], updates, events: [] }),
+    ).not.toBeNull();
+
+    for (const batch of reorderBatches(updates)) await submitWrites(pb, batch);
+    const after = await pb.collection("items").getFullList<Item>({
+      filter: pb.filter("planned_date = {:date}", { date }),
+      sort: "created",
+    });
+    const expected = idsOf(items).filter((id) => id !== last);
+    expected.splice(30, 0, last);
+    expect(idsOf(orderedList(after, day))).toEqual(expected);
+  } finally {
+    await setDailyLimit(8);
+  }
 });

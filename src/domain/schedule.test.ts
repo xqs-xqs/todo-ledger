@@ -48,6 +48,7 @@ const task = (overrides: Partial<Item> = {}): Item => ({
   reschedule_count: 0,
   return_count: 0,
   defer_streak: 0,
+  rank: 0,
   parent: "",
   version: 3,
   ...overrides,
@@ -103,6 +104,7 @@ describe("createTask：直接新建", () => {
           title: "买牛奶",
           planned_date: TOMORROW,
           original_date: TOMORROW,
+          rank: 0,
         },
       ],
       updates: [],
@@ -196,6 +198,7 @@ describe("scheduleItem：从池子排进日程", () => {
             original_date: TOMORROW,
             reschedule_count: 0,
             defer_streak: 0,
+            rank: 0,
           },
         },
       ],
@@ -229,6 +232,7 @@ describe("scheduleItem：从池子排进日程", () => {
       original_date: TODAY,
       reschedule_count: 0,
       defer_streak: 0,
+      rank: 0,
     });
   });
 
@@ -277,6 +281,7 @@ describe("moveTask：挪日期", () => {
           changes: {
             planned_date: "2026-11-15",
             original_date: "2026-11-15",
+            rank: 0,
           },
         },
       ],
@@ -320,6 +325,7 @@ describe("moveTask：挪日期", () => {
             planned_date: TOMORROW,
             reschedule_count: 2,
             defer_streak: 0,
+            rank: 0,
           },
         },
       ],
@@ -664,7 +670,7 @@ describe("顺延", () => {
           {
             id: "task1",
             version: 3,
-            changes: { planned_date: TOMORROW, defer_streak: 2 },
+            changes: { planned_date: TOMORROW, defer_streak: 2, rank: 0 },
           },
         ],
         events: [
@@ -825,6 +831,7 @@ describe("拆分", () => {
           title: "列提纲",
           planned_date: TODAY,
           original_date: "2026-11-07",
+          rank: 0,
           reschedule_count: 1,
           defer_streak: 2,
           parent: "task1",
@@ -836,6 +843,7 @@ describe("拆分", () => {
           title: "写正文",
           planned_date: "2026-11-12",
           original_date: "2026-11-07",
+          rank: 0,
           reschedule_count: 1,
           defer_streak: 2,
           parent: "task1",
@@ -1032,5 +1040,68 @@ describe("拆分", () => {
         ),
       ).toEqual({ ok: false, reason: "wrong_state" });
     }
+  });
+});
+
+describe("顺序值：进入某一天时按原定日期插进那天的列表", () => {
+  const ranked = (id: string, date: string, rank: number, original = date) =>
+    task({ id, planned_date: date, original_date: original, rank });
+
+  test("新建的原定日期就是那天，排在那天最后", () => {
+    const items = [ranked("a", TODAY, 1), ranked("b", TODAY, 2)];
+
+    const result = createTask(
+      { id: "new1", title: "买牛奶", date: TODAY },
+      ctx({ items }),
+    );
+
+    expect(result.ok && result.creates[0]?.rank).toBe(3);
+  });
+
+  test("顺延到明天的旧任务，排在明天原定日期更晚的任务前面", () => {
+    const items = [ranked("later", TOMORROW, 5)];
+    const due = task({ original_date: "2026-11-08" });
+    const settings = {
+      ...ctx().settings,
+      defer_threshold: 3,
+      defer_basis: "delay_days" as const,
+    };
+
+    const result = deferTask(
+      due,
+      { tag: "tag1" },
+      { ...ctx({ items }), settings },
+    );
+
+    expect(result.ok && result.updates[0]?.changes.rank).toBe(4);
+  });
+
+  test("拆到同一天的几条：按原定日期插进去，后一条排在前一条后面", () => {
+    const items = [ranked("tomorrow", TOMORROW, 1)];
+    const due = task({ original_date: "2026-11-07" });
+
+    const result = splitTask(
+      due,
+      {
+        parts: [
+          { id: "child1", title: "列提纲", date: TOMORROW },
+          { id: "child2", title: "写正文", date: TOMORROW },
+        ],
+        tag: "tag1",
+      },
+      ctx({ items: [due, ...items] }),
+    );
+
+    expect(result.ok && result.creates.map((child) => child.rank)).toEqual([
+      0, 0.5,
+    ]);
+  });
+
+  test("取消完成回到原来的位置：顺序值不动", () => {
+    const done = task({ state: "done", done_date: TODAY, rank: 7 });
+
+    const result = uncompleteTask(done, ctx());
+
+    expect(result.ok && result.updates[0]?.changes).not.toHaveProperty("rank");
   });
 });

@@ -1,9 +1,11 @@
 // 日程动作：新建、排期、挪日期（调整计划 / 改期）、完成、取消完成、放弃、顺延、拆分，以及每日上限。
 // 每个动作返回一组一起提交的写入（条目 + 操作记录），或者拒绝原因。
+// 进入某一天的任务按原定日期插进那天的列表（rank，见 order.ts）；取消完成回到原来的位置，rank 不动。
 // 完成、取消完成、放弃对池子里的条目也适用；进池子的动作（新建进池子、放回、换池）在 pools.ts。
 
 import { addDays, isValidDate, type DateString } from "./dates";
 import { taskDelayDays } from "./delay";
+import { entryRank } from "./order";
 import { newEvent, reject, todayOf, updated } from "./results";
 import type {
   ActionContext,
@@ -12,6 +14,7 @@ import type {
   DeferContext,
   Item,
   NewItem,
+  Placed,
   RejectReason,
 } from "./types";
 
@@ -37,6 +40,19 @@ export function isDayFull(
   dailyLimit: number,
 ): boolean {
   return countOnDay(items, date) >= dailyLimit;
+}
+
+/** 进入某一天时的 rank：按原定日期插进那天的列表，早的在前。 */
+function dayRank(
+  items: readonly Placed[],
+  date: DateString,
+  entering: Pick<Item, "id" | "original_date">,
+): number {
+  return entryRank(
+    items,
+    { kind: "day", date },
+    { ...entering, pooled_at: "" },
+  );
 }
 
 /** 现在挪这条任务算什么：原定日期还没到是调整计划，到了或过了是改期。 */
@@ -65,6 +81,10 @@ export function createTask(
     title,
     planned_date: input.date,
     original_date: input.date,
+    rank: dayRank(ctx.items, input.date, {
+      id: input.id,
+      original_date: input.date,
+    }),
   };
   const event = newEvent(item.id, "create", ctx, today, {
     to_date: input.date,
@@ -91,6 +111,10 @@ export function scheduleItem(
       original_date: input.date,
       reschedule_count: 0,
       defer_streak: 0,
+      rank: dayRank(ctx.items, input.date, {
+        id: item.id,
+        original_date: input.date,
+      }),
     },
     newEvent(item.id, "schedule", ctx, today, {
       to_date: input.date,
@@ -119,7 +143,14 @@ export function moveTask(
   if (moveKind(item, today) === "adjust") {
     return updated(
       item,
-      { planned_date: input.date, original_date: input.date },
+      {
+        planned_date: input.date,
+        original_date: input.date,
+        rank: dayRank(ctx.items, input.date, {
+          id: item.id,
+          original_date: input.date,
+        }),
+      },
       newEvent(item.id, "adjust", ctx, today, dates),
     );
   }
@@ -131,6 +162,7 @@ export function moveTask(
       planned_date: input.date,
       reschedule_count: item.reschedule_count + 1,
       defer_streak: 0,
+      rank: dayRank(ctx.items, input.date, item),
     },
     newEvent(item.id, "reschedule", ctx, today, { ...dates, tag: input.tag }),
   );
@@ -252,7 +284,11 @@ export function deferTask(
   const target = deferTarget(item, today);
   return updated(
     item,
-    { planned_date: target, defer_streak: item.defer_streak + 1 },
+    {
+      planned_date: target,
+      defer_streak: item.defer_streak + 1,
+      rank: dayRank(ctx.items, target, item),
+    },
     newEvent(item.id, "defer", ctx, today, {
       from_date: item.planned_date,
       to_date: target,
@@ -320,17 +356,27 @@ export function splitTask(
   if (!input.tag) return reject("tag_required");
 
   const beforeDue = moveKind(item, today) === "adjust";
-  const creates = parts.map((part): NewItem => ({
-    id: part.id,
-    pool: item.pool,
-    state: "scheduled",
-    title: part.title.trim(),
-    planned_date: part.date,
-    original_date: beforeDue ? part.date : item.original_date,
-    reschedule_count: item.reschedule_count,
-    defer_streak: item.defer_streak,
-    parent: item.id,
-  }));
+  // 子任务一条条插进各自那天的列表；排到同一天的，后一条要排在前一条后面
+  const placed: Placed[] = [...ctx.items];
+  const creates = parts.map((part): NewItem => {
+    const original_date = beforeDue ? part.date : item.original_date;
+    const child = {
+      id: part.id,
+      pool: item.pool,
+      state: "scheduled" as const,
+      title: part.title.trim(),
+      planned_date: part.date,
+      original_date,
+      rank: dayRank(placed, part.date, { id: part.id, original_date }),
+    };
+    placed.push({ ...child, pooled_at: "" });
+    return {
+      ...child,
+      reschedule_count: item.reschedule_count,
+      defer_streak: item.defer_streak,
+      parent: item.id,
+    };
+  });
   return {
     ok: true,
     creates,

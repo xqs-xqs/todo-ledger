@@ -38,6 +38,7 @@ export function PoolItemCard({
     <li
       ref={drag?.ref}
       {...drag?.listeners}
+      style={drag?.style}
       className={cn(
         "bg-card text-card-foreground flex items-start gap-3 rounded-xl border p-3",
         drag && "cursor-grab",

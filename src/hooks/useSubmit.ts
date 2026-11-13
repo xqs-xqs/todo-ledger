@@ -10,8 +10,13 @@ import { copy } from "@/copy";
 import { requireAuth } from "@/data/auth";
 import { pb } from "@/data/client";
 import { classifyError, type Failure } from "@/data/errors";
-import { submitWrites, type Writes } from "@/data/writes";
-import type { ActionResult, NewTag, RejectReason } from "@/domain/types";
+import { reorderBatches, submitWrites, type Writes } from "@/data/writes";
+import type {
+  ActionResult,
+  ItemUpdate,
+  NewTag,
+  RejectReason,
+} from "@/domain/types";
 
 export interface SubmitOptions {
   /** 没连上或未知错误时，提示里给一个“重试”按钮 */
@@ -28,15 +33,28 @@ export function useSubmit() {
   const [busy, setBusy] = useState(false);
 
   /** 提交一组写入，成功返回 true。 */
-  async function submit(
-    writes: Writes,
+  function submit(writes: Writes, options: SubmitOptions = {}) {
+    return submitAll([writes], options);
+  }
+
+  /** 排顺序（只改 rank）：整列重新编号时可能超过 batch 的上限，分几批依次提交。 */
+  function reorder(
+    updates: readonly ItemUpdate[],
     options: SubmitOptions = {},
+  ) {
+    return submitAll(reorderBatches(updates), options);
+  }
+
+  /** 依次提交几批写入，全部成功后才重新拉取；某一批失败就停下，按失败的分类提示。 */
+  async function submitAll(
+    batches: readonly Writes[],
+    options: SubmitOptions,
   ): Promise<boolean> {
     setBusy(true);
     try {
       try {
         requireAuth();
-        await submitWrites(pb, writes);
+        for (const writes of batches) await submitWrites(pb, writes);
       } catch (error) {
         const failure = classifyError(error);
         if (failure.kind !== "already_saved") {
@@ -75,7 +93,7 @@ export function useSubmit() {
     return submit({ ...result, tags: options.tags ?? [] }, options);
   }
 
-  return { submit, run, busy };
+  return { submit, reorder, run, busy };
 }
 
 function reportFailure(failure: Failure, retry?: () => void) {

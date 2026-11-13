@@ -1,6 +1,11 @@
 import { expect, test } from "vitest";
 
-import { batchSteps, savedItem } from "./writes";
+import {
+  batchSteps,
+  MAX_BATCH_REQUESTS,
+  reorderBatches,
+  savedItem,
+} from "./writes";
 
 test("先改条目、再建条目、最后写操作记录；更新带上读到的版本号", () => {
   const steps = batchSteps({
@@ -12,6 +17,7 @@ test("先改条目、再建条目、最后写操作记录；更新带上读到�
         title: "买牛奶",
         planned_date: "2026-11-10",
         original_date: "2026-11-10",
+        rank: 0,
       },
     ],
     updates: [{ id: "old1", version: 3, changes: { state: "done" } }],
@@ -82,6 +88,7 @@ test("savedItem：改动生效，版本号 +1，其余字段不动", () => {
     reschedule_count: 0,
     return_count: 0,
     defer_streak: 0,
+    rank: 0,
     parent: "",
     version: 3,
   };
@@ -93,4 +100,25 @@ test("savedItem：改动生效，版本号 +1，其余字段不动", () => {
       changes: { state: "done", done_date: "2026-11-09" },
     }),
   ).toEqual({ ...item, state: "done", done_date: "2026-11-09", version: 4 });
+});
+
+test("排顺序的写入按 batch 的上限分批，顺序不变；没有要改的就是空", () => {
+  const updates = Array.from(
+    { length: MAX_BATCH_REQUESTS + 3 },
+    (_, index) => ({
+      id: `item${index}`,
+      version: 1,
+      changes: { rank: index + 1 },
+    }),
+  );
+
+  const batches = reorderBatches(updates);
+
+  expect(batches.map((batch) => batch.updates.length)).toEqual([
+    MAX_BATCH_REQUESTS,
+    3,
+  ]);
+  expect(batches.flatMap((batch) => batch.updates)).toEqual(updates);
+  expect(batches.every((batch) => batch.events.length === 0)).toBe(true);
+  expect(reorderBatches([])).toEqual([]);
 });

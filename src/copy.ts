@@ -39,6 +39,10 @@ export const copy = {
     pools: POOLS_NAME,
     combo: "组合",
   },
+  /** 列表的顺序：手动拖过之后可以按规则重排（日程按原定日期，池子按入池时间） */
+  order: {
+    ruleSort: "按规则重排",
+  },
   /** 宽屏的日程里再分今天列表和周视图 */
   scheduleModes: {
     today: "今天",

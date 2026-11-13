@@ -25,9 +25,9 @@ describe("dropIntent：松手时做什么", () => {
     expect(dropIntent(day("2026-11-13"), pool("unscheduled"))).toBeNull();
   });
 
-  test("放回原来那一列：什么都不做", () => {
-    expect(dropIntent(day("2026-11-13"), day("2026-11-13"))).toBeNull();
-    expect(dropIntent(pool("idea"), pool("idea"))).toBeNull();
+  test("在原来那一列里：排顺序", () => {
+    expect(dropIntent(day("2026-11-13"), day("2026-11-13"))).toBe("reorder");
+    expect(dropIntent(pool("idea"), pool("idea"))).toBe("reorder");
   });
 });
 

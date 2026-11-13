@@ -4,7 +4,7 @@
 // 改了提醒时间等于重新定了闹钟，当天会按新的时间再判定一次。
 
 import { logicalDate, parseTimeOfDay, type DateString } from "./dates";
-import { todayList } from "./today";
+import { isPendingToday } from "./today";
 import type { Item, Settings } from "./types";
 
 const MINUTES_PER_DAY = 24 * 60;
@@ -48,5 +48,5 @@ export function reminderRemaining(
   >[],
   today: DateString,
 ): number {
-  return todayList(items, today).pending.length;
+  return items.filter((item) => isPendingToday(item, today)).length;
 }

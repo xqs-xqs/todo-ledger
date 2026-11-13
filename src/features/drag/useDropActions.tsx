@@ -1,7 +1,9 @@
+import { arrayMove } from "@dnd-kit/sortable";
 import { useState } from "react";
 
 import { usePoolItems } from "@/data/queries";
 import type { DateString } from "@/domain/dates";
+import { moveWithin, orderedList } from "@/domain/order";
 import { editItem, evictItem, type Eviction } from "@/domain/pools";
 import { isDayFull, moveTask, scheduleItem } from "@/domain/schedule";
 import type {
@@ -15,7 +17,7 @@ import { PoolFullDialog } from "@/features/pools/PoolFullDialog";
 import { TaskActions } from "@/features/today/TaskActions";
 import { useSubmit } from "@/hooks/useSubmit";
 
-import { dropIntent, type Dragged, type ListRef } from "./lists";
+import { dropIntent, listKey, type Dragged, type ListRef } from "./lists";
 import type { DropVerdict } from "./state";
 
 interface Options {
@@ -27,14 +29,19 @@ interface Options {
 
 /**
  * 松手后做什么（见 dropIntent），规则都由 domain 判断，被拒绝时和点按钮一样提示原因：
+ * - 同一列里：排顺序（moveWithin）。提交期间先按拖到的顺序显示，失败了回到原来的顺序。
  * - 拖到另一天：到期前直接提交（调整计划）；到期后是改期，接着弹出标签选择，选中即提交。
  * - 池子里的拖到某一天：排进那天，那天满了被拦下。
  * - 拖到另一个池子：换池；那个池子满了，弹出它最旧的几条，完成或放弃一条后和换池一起提交。
  */
 export function useDropActions({ settings, today, scheduleItems }: Options) {
-  const { run, busy } = useSubmit();
+  const { run, reorder: submitOrder, busy } = useSubmit();
   const pooled = usePoolItems();
   const [pendingId, setPendingId] = useState<string | null>(null);
+  const [pendingOrder, setPendingOrder] = useState<{
+    key: string;
+    ids: string[];
+  } | null>(null);
   const [rescheduling, setRescheduling] = useState<{
     item: Item;
     date: DateString;
@@ -57,6 +64,25 @@ export function useDropActions({ settings, today, scheduleItems }: Options) {
       return await run(result, options);
     } finally {
       setPendingId(null);
+    }
+  }
+
+  /** 同一列里拖到第 index 位（按挪完以后的顺序数） */
+  async function reorder(dragged: Dragged, index: number) {
+    const { item, from } = dragged;
+    const items = from.kind === "day" ? scheduleItems : pooled.data;
+    if (!items) return;
+    const updates = moveWithin(items, from, item.id, index);
+    if (updates.length === 0) return;
+    const ids = orderedList(items, from).map((listed) => listed.id);
+    setPendingOrder({
+      key: listKey(from),
+      ids: arrayMove(ids, ids.indexOf(item.id), index),
+    });
+    try {
+      await submitOrder(updates, { retry: () => void reorder(dragged, index) });
+    } finally {
+      setPendingOrder(null);
     }
   }
 
@@ -109,7 +135,9 @@ export function useDropActions({ settings, today, scheduleItems }: Options) {
   }
 
   function verdict(dragged: Dragged, to: ListRef): DropVerdict | null {
-    if (!dropIntent(dragged.from, to)) return null;
+    const intent = dropIntent(dragged.from, to);
+    // 在自己这一列里排顺序时，列不用亮
+    if (!intent || intent === "reorder") return null;
     if (to.kind === "pool") return pooled.data ? "ok" : null;
     if (!scheduleItems) return null;
     return isDayFull(scheduleItems, to.date, settings.daily_limit)
@@ -145,5 +173,5 @@ export function useDropActions({ settings, today, scheduleItems }: Options) {
     </>
   );
 
-  return { drop, verdict, busy, pendingId, dialog };
+  return { drop, reorder, verdict, busy, pendingId, pendingOrder, dialog };
 }

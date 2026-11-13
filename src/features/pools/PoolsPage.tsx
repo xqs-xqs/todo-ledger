@@ -6,6 +6,7 @@ import { usePoolItems } from "@/data/queries";
 import type { DateString } from "@/domain/dates";
 import { countInPool, poolList } from "@/domain/pools";
 import type { Item, Pool, Settings } from "@/domain/types";
+import { RuleSortButton } from "@/features/drag/RuleSortButton";
 
 import { IdeaNotebook } from "./IdeaNotebook";
 import { NewPoolItemForm } from "./NewPoolItemForm";
@@ -54,6 +55,12 @@ export function PoolsPage({
         }
       />
       <PoolTabs pool={pool} onChange={onPoolChange} items={items} />
+      {/* 手机上还不能拖（S2），电脑上排过的这里能排回去 */}
+      <RuleSortButton
+        variant="text"
+        list={{ kind: "pool", pool }}
+        items={items}
+      />
 
       {query.isPending ? (
         <StatusMessage text={copy.common.loading} />

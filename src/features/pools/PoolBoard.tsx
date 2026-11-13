@@ -9,8 +9,14 @@ import { usePoolItems } from "@/data/queries";
 import type { DateString } from "@/domain/dates";
 import { countInPool, poolList } from "@/domain/pools";
 import { POOLS, type Item, type Pool, type Settings } from "@/domain/types";
-import { useDraggableCard, useDropColumn } from "@/features/drag/hooks";
+import {
+  useArranged,
+  useDraggableCard,
+  useDropColumn,
+} from "@/features/drag/hooks";
 import type { ListRef } from "@/features/drag/lists";
+import { RuleSortButton } from "@/features/drag/RuleSortButton";
+import { SortableList } from "@/features/drag/SortableList";
 
 import { IdeaNotebook } from "./IdeaNotebook";
 import { NewPoolItemForm } from "./NewPoolItemForm";
@@ -65,7 +71,7 @@ export function PoolBoard({
 
 /**
  * 看板里的一个池子。添加表单平时收着，点列头的“+”展开，加完不收，方便接着加。
- * 灵感是记事本，输入框一直在最上面。
+ * 灵感是记事本，输入框一直在最上面。卡片能在列里拖着排顺序，手动排过的列头有“按规则重排”。
  */
 function PoolColumn({
   pool,
@@ -81,7 +87,7 @@ function PoolColumn({
   const limit = settings.pool_limits[pool];
   const name = copy.pools.names[pool];
   const card = { today, settings, items, scheduleItems };
-  const listed = poolList(items, pool);
+  const listed = useArranged(list, poolList(items, pool));
   const toggleLabel = adding ? copy.board.closeAdd : copy.board.add(name);
 
   return (
@@ -94,19 +100,22 @@ function PoolColumn({
       dropRef={drop.ref}
       highlight={drop.verdict && "accept"}
       actions={
-        pool !== "idea" && (
-          <Button
-            variant="ghost"
-            size="icon"
-            className="text-muted-foreground size-8"
-            aria-label={toggleLabel}
-            aria-expanded={adding}
-            title={toggleLabel}
-            onClick={() => setAdding((open) => !open)}
-          >
-            {adding ? <X /> : <Plus />}
-          </Button>
-        )
+        <>
+          <RuleSortButton list={list} items={items} />
+          {pool !== "idea" && (
+            <Button
+              variant="ghost"
+              size="icon"
+              className="text-muted-foreground size-8"
+              aria-label={toggleLabel}
+              aria-expanded={adding}
+              title={toggleLabel}
+              onClick={() => setAdding((open) => !open)}
+            >
+              {adding ? <X /> : <Plus />}
+            </Button>
+          )}
+        </>
       }
     >
       {pool === "idea" ? (
@@ -119,16 +128,18 @@ function PoolColumn({
           {listed.length === 0 ? (
             <ColumnEmpty text={copy.pools.empty} />
           ) : (
-            <ul className="space-y-2">
-              {listed.map((item) => (
-                <DraggablePoolItem
-                  key={item.id}
-                  item={item}
-                  from={list}
-                  {...card}
-                />
-              ))}
-            </ul>
+            <SortableList list={list} items={listed}>
+              <ul className="space-y-2">
+                {listed.map((item) => (
+                  <DraggablePoolItem
+                    key={item.id}
+                    item={item}
+                    from={list}
+                    {...card}
+                  />
+                ))}
+              </ul>
+            </SortableList>
           )}
         </>
       )}

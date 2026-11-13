@@ -4,10 +4,12 @@ import { addDays, type DateString } from "@/domain/dates";
 import { countOnDay } from "@/domain/schedule";
 import { dayList, todayList } from "@/domain/today";
 import type { Item, Settings } from "@/domain/types";
-import { useDraggableCard, useDropColumn } from "@/features/drag/hooks";
+import { useDropColumn } from "@/features/drag/hooks";
 import type { ListRef } from "@/features/drag/lists";
+import { RuleSortButton } from "@/features/drag/RuleSortButton";
 import { formatLongDate } from "@/lib/format";
 
+import { SortableTasks } from "./SortableTasks";
 import { TaskCard } from "./TaskCard";
 
 interface Props {
@@ -22,7 +24,8 @@ interface Props {
 /**
  * 看板里的一天：列头写日期和已排几条（满了标红），下面是那天要做的。
  * 今天这一列和今天列表一样，下面还有今天做完的，误勾了可以取消。
- * 要做的能拖到别的日子（只能在 BoardDnd 里面用）；做完的不能拖。
+ * 要做的能拖到别的日子、能在这一天里排顺序（只能在 BoardDnd 里面用）；做完的不能拖。
+ * 手动排过的，列头有“按规则重排”。
  */
 export function DayColumn({ date, today, settings, items, className }: Props) {
   const list: ListRef = { kind: "day", date };
@@ -44,15 +47,12 @@ export function DayColumn({ date, today, settings, items, className }: Props) {
       className={className}
       dropRef={drop.ref}
       highlight={drop.verdict && (drop.verdict === "ok" ? "accept" : "reject")}
+      actions={<RuleSortButton list={list} items={items} />}
     >
       {pending.length === 0 && done.length === 0 && (
         <ColumnEmpty text={copy.board.noTasks} />
       )}
-      <ul className="space-y-2">
-        {pending.map((item) => (
-          <DraggableTask key={item.id} item={item} from={list} {...card} />
-        ))}
-      </ul>
+      <SortableTasks list={list} tasks={pending} {...card} />
       {done.length > 0 && (
         <section className="space-y-2 pt-2">
           <h3 className="text-muted-foreground px-1 text-xs">
@@ -67,14 +67,6 @@ export function DayColumn({ date, today, settings, items, className }: Props) {
       )}
     </BoardColumn>
   );
-}
-
-function DraggableTask({
-  from,
-  ...card
-}: Omit<Parameters<typeof TaskCard>[0], "drag"> & { from: ListRef }) {
-  const drag = useDraggableCard(card.item, from);
-  return <TaskCard {...card} drag={drag} />;
 }
 
 function dayBadge(date: DateString, today: DateString): string | undefined {

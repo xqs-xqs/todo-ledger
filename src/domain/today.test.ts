@@ -7,7 +7,7 @@ const TODAY = "2026-11-10";
 
 type Row = Pick<
   Item,
-  "id" | "state" | "planned_date" | "original_date" | "done_date"
+  "id" | "state" | "planned_date" | "original_date" | "done_date" | "rank"
 >;
 
 const row = (id: string, fields: Partial<Row> = {}): Row => ({
@@ -16,6 +16,7 @@ const row = (id: string, fields: Partial<Row> = {}): Row => ({
   planned_date: TODAY,
   original_date: TODAY,
   done_date: "",
+  rank: 0,
   ...fields,
 });
 
