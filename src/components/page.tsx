@@ -6,20 +6,36 @@ import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { copy } from "@/copy";
 import { logout } from "@/data/auth";
+import { cn } from "@/lib/utils";
 
-export function Page({ children }: { children: ReactNode }) {
-  return (
-    <main className="mx-auto max-w-md space-y-4 px-4 pt-[max(1.5rem,env(safe-area-inset-top))] pb-[max(2.5rem,env(safe-area-inset-bottom))]">
-      {children}
-    </main>
-  );
+const layouts = {
+  /** 和手机一样宽，居中 */
+  narrow:
+    "mx-auto max-w-md space-y-4 px-4 pt-[max(1.5rem,env(safe-area-inset-top))] pb-[max(2.5rem,env(safe-area-inset-bottom))]",
+  /** 宽屏：占满窗口宽度，内容自己决定多宽（比如今天列表还是居中的一列） */
+  wide: "space-y-4 px-6 pt-6 pb-10",
+  /** 宽屏的看板：再占满窗口高度，页面本身不滚，看板横着滚、每列自己上下滚 */
+  board: "flex h-dvh flex-col gap-4 px-6 pt-6 pb-4",
+};
+
+export function Page({
+  children,
+  layout = "narrow",
+}: {
+  children: ReactNode;
+  layout?: keyof typeof layouts;
+}) {
+  return <main className={layouts[layout]}>{children}</main>;
 }
 
 export function PageHeader({
+  nav,
   title,
   subtitle,
   actions,
 }: {
+  /** 宽屏上视图切换和标题排在同一行，放在最左边；窄屏上切换单独一行，不经过这里 */
+  nav?: ReactNode;
   title: string;
   subtitle?: string;
   /** 放在退出登录左边的按钮 */
@@ -27,8 +43,14 @@ export function PageHeader({
 }) {
   const queryClient = useQueryClient();
   return (
-    <header className="flex items-start justify-between gap-2">
-      <div className="space-y-0.5">
+    <header
+      className={cn(
+        "flex items-start justify-between",
+        nav ? "gap-6" : "gap-2",
+      )}
+    >
+      {nav}
+      <div className="min-w-0 flex-1 space-y-0.5">
         <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
         {subtitle && (
           <p className="text-muted-foreground text-sm">{subtitle}</p>

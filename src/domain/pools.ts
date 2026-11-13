@@ -1,7 +1,9 @@
 // 事项池：各池的字段、名额、进池子的动作（新建进池子、放回、换池）和池满时的一进一出。
 // 名额只算还在池子里的条目：拖进日程的不占，放回时重新占；调低上限后超出的不强制删，但回到上限以下之前进不来。
+// 进入池子的条目按入池时间插进那个池子的列表（rank，见 order.ts）：新建进池子、放回的入池时间是现在，排在最上面。
 // 池子里的完成、放弃、取消完成和日程共用 schedule.ts 的函数；排进日程是 schedule.ts 的 scheduleItem。
 
+import { entryRank, orderedList } from "./order";
 import { merged, newEvent, reject, todayOf, updated } from "./results";
 import { abandonTask, completeTask } from "./schedule";
 import type {
@@ -10,6 +12,7 @@ import type {
   Item,
   ItemUpdate,
   NewItem,
+  Placed,
   Pool,
   PoolContext,
 } from "./types";
@@ -55,12 +58,25 @@ export function poolShortfall(
 
 type Listed = Pick<Item, "state" | "pool" | "pooled_at">;
 
-/** 池子里的条目，按入池时间排，新的在上。（手动排序在 M23） */
-export function poolList<T extends Listed>(
+/** 池子里的条目，按列表的顺序（rank，一样的按入池时间，新的在上）。 */
+export function poolList<T extends Placed>(
   items: readonly T[],
   pool: Pool,
 ): T[] {
-  return inPool(items, pool).sort((a, b) => byPooledAt(b, a));
+  return orderedList(items, { kind: "pool", pool });
+}
+
+/** 进入池子时的 rank：按入池时间插进那个池子的列表，新的在上。 */
+function poolRank(
+  items: readonly Placed[],
+  pool: Pool,
+  entering: Pick<Item, "id" | "pooled_at">,
+): number {
+  return entryRank(
+    items,
+    { kind: "pool", pool },
+    { ...entering, original_date: "" },
+  );
 }
 
 /** 池满时列出来的最旧几条（按入池时间），当场完成或放弃一条，新的才能进来。 */
@@ -138,6 +154,7 @@ export function addToPool(
   const url = normalizeUrl(input.url ?? "");
   if (url === null) return reject("invalid_url");
 
+  const pooledAt = ctx.now.toISOString();
   const item: NewItem = {
     id: input.id,
     pool: input.pool,
@@ -145,9 +162,13 @@ export function addToPool(
     title,
     note: (input.note ?? "").trim(),
     url,
-    pooled_at: ctx.now.toISOString(),
+    pooled_at: pooledAt,
     planned_date: "",
     original_date: "",
+    rank: poolRank(ctx.items, input.pool, {
+      id: input.id,
+      pooled_at: pooledAt,
+    }),
   };
   const event = newEvent(item.id, "create", ctx, todayOf(ctx), {
     to_pool: input.pool,
@@ -173,13 +194,18 @@ export function returnToPool(
 ): ActionResult {
   if (item.state !== "scheduled") return reject("wrong_state");
   if (!input.tag) return reject("tag_required");
+  const pooledAt = ctx.now.toISOString();
   const result = updated(
     item,
     {
       state: "pooled",
       planned_date: "",
-      pooled_at: ctx.now.toISOString(),
+      pooled_at: pooledAt,
       return_count: item.return_count + 1,
+      rank: poolRank(ctx.items, item.pool, {
+        id: item.id,
+        pooled_at: pooledAt,
+      }),
     },
     newEvent(item.id, "return", ctx, todayOf(ctx), {
       from_date: item.planned_date,
@@ -238,7 +264,7 @@ export function editItem(
   }
   const result = updated(
     item,
-    { ...changes, pool: target },
+    { ...changes, pool: target, rank: poolRank(ctx.items, target, item) },
     newEvent(item.id, "move_pool", ctx, todayOf(ctx), {
       from_pool: item.pool,
       to_pool: target,

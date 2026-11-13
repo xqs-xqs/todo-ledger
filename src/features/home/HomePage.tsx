@@ -1,20 +1,28 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import { toast } from "sonner";
 
 import { Page, StatusMessage } from "@/components/page";
+import { Segmented } from "@/components/segmented";
 import { copy } from "@/copy";
 import { classifyError } from "@/data/errors";
 import { useActiveItems, useAuthRefresh, useSettings } from "@/data/queries";
-import type { DateString } from "@/domain/dates";
+import { isValidDate, type DateString } from "@/domain/dates";
 import { needsMakeup } from "@/domain/review";
-import type { Pool, Settings } from "@/domain/types";
+import { isPool, type Pool, type Settings } from "@/domain/types";
+import { ComboPage } from "@/features/combo/ComboPage";
+import { PoolBoardPage } from "@/features/pools/PoolBoardPage";
 import { PoolsPage } from "@/features/pools/PoolsPage";
 import { ReviewPage } from "@/features/review/ReviewPage";
 import { TodayPage } from "@/features/today/TodayPage";
+import { WeekPage } from "@/features/today/WeekPage";
+import { useDevicePref } from "@/hooks/useDevicePref";
 import { useLogicalToday } from "@/hooks/useLogicalToday";
+import { useRestoredState } from "@/hooks/useRestoredState";
 import { useReviewReminder } from "@/hooks/useReviewReminder";
+import { useWideScreen } from "@/hooks/useWideScreen";
 
-import { ViewSwitch, type View } from "./ViewSwitch";
+import { SCHEDULE_MODES, VIEWS } from "./views";
+import { ViewSwitch } from "./ViewSwitch";
 
 /** 登录后的主页。先读设置，日界线和上限都从设置来。 */
 export function HomePage() {
@@ -45,15 +53,29 @@ export function HomePage() {
  * 跨过日界线后还有没处理的任务，先出补做，补完才显示今天和事项池。
  * 晚上的收尾从今天页顶部进去，记的是哪天开始的，跨过日界线自然就退出了。
  * 补做和收尾时不显示视图切换。
+ * 视图按设备记住上次用的。组合视图只在宽屏上有，窗口变窄时先显示日程，记着的不改。
+ * 宽屏的日程里再分今天列表和周视图，也按设备记住。
+ * 关掉程序再打开，停在关之前的页面：晚上的收尾做到一半的接着收尾（还是同一天的话），选中的池子也还在。
  */
 function Home({ settings }: { settings: Settings }) {
   const today = useLogicalToday(settings.day_boundary);
   const query = useActiveItems(today);
   useReviewReminder(settings);
-  const [reviewDay, setReviewDay] = useState<DateString | null>(null);
-  const [view, setView] = useState<View>("schedule");
-  // 切到日程再切回来，还停在原来那个池子
-  const [pool, setPool] = useState<Pool>("unscheduled");
+  const wide = useWideScreen();
+  const [reviewDay, setReviewDay] = useRestoredState<DateString | null>(
+    "review-day",
+    null,
+    isDayOrNull,
+  );
+  const [savedView, setView] = useDevicePref("view", VIEWS, "schedule");
+  const view = !wide && savedView === "combo" ? "schedule" : savedView;
+  const [scheduleMode, setScheduleMode] = useDevicePref(
+    "schedule-mode",
+    SCHEDULE_MODES,
+    "today",
+  );
+  // 切到日程再切回来，还停在原来那个池子（手机上按池子分页时）；第一次打开是灵感，打开就能写
+  const [pool, setPool] = useRestoredState<Pool>("pool", "idea", isPool);
   const items = query.data;
   const makeup = items !== undefined && needsMakeup(items, today);
   useMakeupDoneToast(makeup);
@@ -79,9 +101,50 @@ function Home({ settings }: { settings: Settings }) {
       />
     );
   }
-  const nav = <ViewSwitch view={view} onChange={setView} />;
-  if (view === "pools") {
+  const viewSwitch = (
+    <ViewSwitch
+      view={view}
+      wide={wide}
+      onChange={setView}
+      className={wide ? "w-64 shrink-0" : undefined}
+    />
+  );
+  const weekly = wide && view === "schedule";
+  const nav = weekly ? (
+    <div className="flex shrink-0 gap-2">
+      {viewSwitch}
+      <Segmented
+        options={SCHEDULE_MODES}
+        value={scheduleMode}
+        labels={copy.scheduleModes}
+        onChange={setScheduleMode}
+        className="w-36"
+      />
+    </div>
+  ) : (
+    viewSwitch
+  );
+  const startReview = () => setReviewDay(today);
+  if (view === "combo") {
     return (
+      <ComboPage
+        nav={nav}
+        settings={settings}
+        today={today}
+        query={query}
+        onStartReview={startReview}
+      />
+    );
+  }
+  if (view === "pools") {
+    return wide ? (
+      <PoolBoardPage
+        nav={nav}
+        settings={settings}
+        today={today}
+        scheduleItems={items}
+      />
+    ) : (
       <PoolsPage
         nav={nav}
         settings={settings}
@@ -92,13 +155,25 @@ function Home({ settings }: { settings: Settings }) {
       />
     );
   }
+  if (weekly && scheduleMode === "week") {
+    return (
+      <WeekPage
+        nav={nav}
+        settings={settings}
+        today={today}
+        query={query}
+        onStartReview={startReview}
+      />
+    );
+  }
   return (
     <TodayPage
       nav={nav}
+      wide={wide}
       settings={settings}
       today={today}
       query={query}
-      onStartReview={() => setReviewDay(today)}
+      onStartReview={startReview}
     />
   );
 }
@@ -111,3 +186,6 @@ function useMakeupDoneToast(makeup: boolean) {
     previous.current = makeup;
   }, [makeup]);
 }
+
+const isDayOrNull = (value: unknown): value is DateString | null =>
+  value === null || (typeof value === "string" && isValidDate(value));

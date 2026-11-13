@@ -68,6 +68,25 @@ export async function submitWrites(
   await batch.send();
 }
 
+/** batch 一次最多几个请求（迁移 1794312002 里开的） */
+export const MAX_BATCH_REQUESTS = 50;
+
+/**
+ * 排顺序（只改 rank）的写入，按 batch 的上限分成几批。整列重新编号时可能超过一个 batch：
+ * 排顺序不是处理动作，没有操作记录要和它一起成功，所以可以分批；中途失败了顺序乱一点，再排一次就好。
+ */
+export function reorderBatches(updates: readonly ItemUpdate[]): Writes[] {
+  const batches: Writes[] = [];
+  for (let start = 0; start < updates.length; start += MAX_BATCH_REQUESTS) {
+    batches.push({
+      creates: [],
+      updates: updates.slice(start, start + MAX_BATCH_REQUESTS),
+      events: [],
+    });
+  }
+  return batches;
+}
+
 /**
  * 提交成功后这条在服务器上的样子：改动生效，版本号由钩子 +1。
  * 紧接着撤销时用它，不用再读一次（补做里完成的任务不在今天的列表里）。

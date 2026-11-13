@@ -38,6 +38,7 @@
 | 只增的操作记录（append-only log、audit log） | 统计功能后加时没有历史数据；记录能被改就不可信 | `pb_migrations/1794312000_create_collections.js` 里 `events` 表的 `updateRule: null`、`deleteRule: null`；`1794312005_events_pools.js` 在写入时就记下原池和新池，统计时直接数，不用回放历史 |
 | 用计算代替定时任务（derived state） | 定时任务漏跑，或者两台设备各跑一次 | `src/domain/today.ts` 的 `isPendingToday`、`todayList`：顺延不改数据，今天列表是按日期算出来的 |
 | 定时备份（scheduled backup） | 服务器坏了，数据全丢 | `pb_migrations/1794312004_scheduled_backups.js` |
+| 顺序值取中间值（fractional indexing） | 拖动一条就要把整个列表的序号重写一遍：写得多，还会和另一台设备同时改的条目撞版本号 | `src/domain/order.ts` 的 `entryRank`、`moveWithin`（间隔用尽才整列重新编号）；测试 `src/domain/order.test.ts` 的“一直往同一个地方插也不会乱” |
 
 ## 权限和安全
 
@@ -64,7 +65,7 @@
 | 概念（通用叫法） | 防的是什么问题 | 在项目里的位置 |
 | --- | --- | --- |
 | 服务器数据的缓存和刷新（server state、cache invalidation） | 界面显示的是旧数据 | `src/data/queryClient.ts`（切回前台重新拉取）；`src/hooks/useSubmit.ts` 的 `invalidateQueries`（写入成功后刷新） |
-| 等服务器确认，不做乐观更新（optimistic UI 的反面） | 先改界面再等服务器，失败时界面闪回旧状态 | `src/hooks/useSubmit.ts` 开头的注释；`docs/milestones.md` 的“写入不做乐观更新”一条 |
+| 等服务器确认，不做乐观更新（optimistic UI 的反面） | 先改界面再等服务器，失败时界面闪回旧状态 | `src/hooks/useSubmit.ts` 开头的注释；`docs/milestones.md` 的“写入不做乐观更新”一条。例外是拖着排顺序：不先显示的话，卡片反而会先弹回原位，见 `src/features/drag/hooks.ts` 的 `useArranged` |
 | 同源和开发代理（same-origin、dev proxy） | 网页和接口不同源时，浏览器会拦请求 | `vite.config.ts` 的 `proxy: { "/api": … }`；部署后网页由 PocketBase 托管 |
 | 静态文件的缓存头（HTTP caching、cache busting） | 发布后手机还拿着旧页面去找已删掉的旧脚本，白屏 | `pb_hooks/static.pb.js`；测试 `tests/pb/static.test.ts` |
 

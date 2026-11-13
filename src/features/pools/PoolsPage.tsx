@@ -6,6 +6,8 @@ import { usePoolItems } from "@/data/queries";
 import type { DateString } from "@/domain/dates";
 import { countInPool, poolList } from "@/domain/pools";
 import type { Item, Pool, Settings } from "@/domain/types";
+import { RuleSortButton } from "@/features/drag/RuleSortButton";
+import { useRestoredWindowScroll } from "@/hooks/useRestoredScroll";
 
 import { IdeaNotebook } from "./IdeaNotebook";
 import { NewPoolItemForm } from "./NewPoolItemForm";
@@ -24,7 +26,7 @@ interface Props {
 }
 
 /**
- * 事项池（手机上的样子，电脑上的看板在 M20）：按池子分页，顶部写这个池子的名额，
+ * 窄屏（手机）上的事项池：按池子分页，顶部写这个池子的名额，
  * 下面是添加表单和池子里的条目，新的在上。灵感是记事本的样子。
  */
 export function PoolsPage({
@@ -36,6 +38,8 @@ export function PoolsPage({
   onPoolChange,
 }: Props) {
   const query = usePoolItems();
+  // 每个池子各记各的滚动位置，关掉再打开也接着
+  useRestoredWindowScroll(`pools:${pool}`, query.data !== undefined);
   const items = query.data ?? [];
   const name = copy.pools.names[pool];
 
@@ -54,6 +58,12 @@ export function PoolsPage({
         }
       />
       <PoolTabs pool={pool} onChange={onPoolChange} items={items} />
+      {/* 手机上还不能拖（S2），电脑上排过的这里能排回去 */}
+      <RuleSortButton
+        variant="text"
+        list={{ kind: "pool", pool }}
+        items={items}
+      />
 
       {query.isPending ? (
         <StatusMessage text={copy.common.loading} />
@@ -71,7 +81,13 @@ export function PoolsPage({
         />
       ) : (
         <>
-          <NewPoolItemForm pool={pool} settings={settings} items={items} />
+          <NewPoolItemForm
+            // 切换池子时写到一半的留着，所以各池共用一份
+            draftKey="draft:pool-item"
+            pool={pool}
+            settings={settings}
+            items={items}
+          />
           <PoolItems
             pool={pool}
             card={{ today, settings, items, scheduleItems }}

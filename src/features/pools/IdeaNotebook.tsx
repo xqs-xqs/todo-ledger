@@ -8,7 +8,17 @@ import { newRecordId } from "@/data/ids";
 import type { DateString } from "@/domain/dates";
 import { editItem, poolList } from "@/domain/pools";
 import type { Item, Settings } from "@/domain/types";
+import {
+  useArranged,
+  useDraggableCard,
+  type DragHandle,
+} from "@/features/drag/hooks";
+import type { ListRef } from "@/features/drag/lists";
+import { SortableList } from "@/features/drag/SortableList";
+import { useRestoredState } from "@/hooks/useRestoredState";
 import { useSubmit } from "@/hooks/useSubmit";
+import { hasStrings } from "@/lib/devicePrefs";
+import { cn } from "@/lib/utils";
 
 import { ItemButtons } from "./ItemButtons";
 import { useCompleteItem } from "./useCompleteItem";
@@ -20,7 +30,14 @@ interface Props {
   /** 池子里的条目 */
   items: readonly Item[];
   scheduleItems: readonly Item[] | undefined;
+  /** 在宽屏的看板里，每条能拖进日程或别的池子（只能在 BoardDnd 里面用） */
+  draggable?: boolean;
 }
+
+const IDEAS: ListRef = { kind: "pool", pool: "idea" };
+
+const newDraft = () => ({ id: newRecordId(), text: "" });
+const isDraft = (value: unknown) => hasStrings(value, ["id", "text"]);
 
 /** Ctrl / ⌘ + Enter：多行输入里换行用 Enter，提交用这个 */
 const isSubmitKey = (event: KeyboardEvent) =>
@@ -40,21 +57,32 @@ function remainingText(current: string, saved: string): string {
  * 灵感记事本：顶部一个多行输入框，记下后留在框里接着记；下面按入池时间倒序排，新的在上，
  * 点一条就地编辑。灵感没有勾选框，完成、换池、放弃在“更多操作”里，排进日程用“安排到”。
  */
-export function IdeaNotebook({ today, settings, items, scheduleItems }: Props) {
-  const [text, setText] = useState("");
-  const [id, setId] = useState(() => newRecordId());
+export function IdeaNotebook({
+  today,
+  settings,
+  items,
+  scheduleItems,
+  draggable = false,
+}: Props) {
+  // 写了一半的，关掉程序再打开还在；提交前定好的 id 也存着，重试时沿用
+  const [draft, setDraft] = useRestoredState("draft:idea", newDraft, isDraft);
+  const { id, text } = draft;
   const input = useRef<HTMLTextAreaElement>(null);
   const { add, busy, dialog } = usePoolAdd({
     settings,
     items,
     onAdded: (saved) => {
-      setText((current) => remainingText(current, saved.title));
-      setId(newRecordId());
+      const next = newRecordId();
+      setDraft((current) => ({
+        id: next,
+        text: remainingText(current.text, saved.title),
+      }));
       // 连着记下一条，不用再点输入框
       input.current?.focus();
     },
   });
-  const ideas = poolList(items, "idea");
+  // 刚在看板里拖着排完、还在提交时，按拖到的顺序显示
+  const ideas = useArranged(IDEAS, poolList(items, "idea"));
   const submit = () => {
     if (!busy) void add({ id, pool: "idea", title: text });
   };
@@ -74,7 +102,9 @@ export function IdeaNotebook({ today, settings, items, scheduleItems }: Props) {
           placeholder={copy.pools.ideas.placeholder}
           rows={3}
           value={text}
-          onChange={(event) => setText(event.target.value)}
+          onChange={(event) =>
+            setDraft((current) => ({ ...current, text: event.target.value }))
+          }
           onKeyDown={(event) => {
             if (isSubmitKey(event)) {
               event.preventDefault();
@@ -92,16 +122,23 @@ export function IdeaNotebook({ today, settings, items, scheduleItems }: Props) {
 
       {ideas.length === 0 ? (
         <StatusMessage text={copy.pools.ideas.empty} />
+      ) : draggable ? (
+        <SortableList list={IDEAS} items={ideas}>
+          <ul className="bg-card text-card-foreground divide-y rounded-xl border">
+            {ideas.map((item) => (
+              <DraggableIdeaEntry
+                key={item.id}
+                {...{ item, today, settings, items, scheduleItems }}
+              />
+            ))}
+          </ul>
+        </SortableList>
       ) : (
         <ul className="bg-card text-card-foreground divide-y rounded-xl border">
           {ideas.map((item) => (
             <IdeaEntry
               key={item.id}
-              item={item}
-              today={today}
-              settings={settings}
-              items={items}
-              scheduleItems={scheduleItems}
+              {...{ item, today, settings, items, scheduleItems }}
             />
           ))}
         </ul>
@@ -110,14 +147,25 @@ export function IdeaNotebook({ today, settings, items, scheduleItems }: Props) {
   );
 }
 
-/** 记事本里的一条：平时是一段文字，点了变成输入框，保存或取消（Esc）后变回来。 */
+type EntryProps = Omit<Props, "draggable"> & { item: Item; drag?: DragHandle };
+
+function DraggableIdeaEntry(props: Omit<EntryProps, "drag">) {
+  const drag = useDraggableCard(props.item, IDEAS);
+  return <IdeaEntry {...props} drag={drag} />;
+}
+
+/**
+ * 记事本里的一条：平时是一段文字，点了变成输入框，保存或取消（Esc）后变回来。
+ * 在看板里能拖，正在编辑时不能（不然在输入框里拖着选字会把它拖走）。
+ */
 function IdeaEntry({
   item,
   today,
   settings,
   items,
   scheduleItems,
-}: Omit<Props, "items"> & { item: Item; items: readonly Item[] }) {
+  drag,
+}: EntryProps) {
   const [draft, setDraft] = useState<string | null>(null);
   const { run, busy } = useSubmit();
   const { complete } = useCompleteItem(settings);
@@ -136,8 +184,18 @@ function IdeaEntry({
     if (await run(result, { retry: () => void save(text) })) setDraft(null);
   }
 
+  const editing = draft !== null;
   return (
-    <li className="flex items-start gap-2 p-3">
+    <li
+      ref={drag?.ref}
+      {...(editing ? {} : drag?.listeners)}
+      style={drag?.style}
+      className={cn(
+        "flex items-start gap-2 p-3",
+        drag && !editing && "cursor-grab",
+        drag?.dimmed && "opacity-40",
+      )}
+    >
       <div className="min-w-0 flex-1 space-y-0.5">
         {draft === null ? (
           <button

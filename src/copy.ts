@@ -33,10 +33,37 @@ export const copy = {
     loadFailed: "加载失败",
     loadFailedNetwork: "连不上服务器",
   },
-  /** 顶部的视图切换（M20 换成日程、事项池、组合三种） */
+  /** 顶部的视图切换。组合视图只在宽屏上有 */
   views: {
     schedule: "日程",
     pools: POOLS_NAME,
+    combo: "组合",
+  },
+  /** 列表的顺序：手动拖过之后可以按规则重排（日程按原定日期，池子按入池时间） */
+  order: {
+    ruleSort: "按规则重排",
+  },
+  /** 宽屏的日程里再分今天列表和周视图 */
+  scheduleModes: {
+    today: "今天",
+    week: "本周",
+  },
+  /** 宽屏上的看板（事项池每池一列；周视图每天一列；组合视图右边的今天、明天各一列） */
+  board: {
+    /** 列头的名额 */
+    count: (count: number, limit: number) => `${count}/${limit}`,
+    today: "今天",
+    tomorrow: "明天",
+    noTasks: "这天还没有任务",
+    /** 看板上面的缩略图：每个池子一根竖条，高度是名额用了多少 */
+    overview: {
+      label: "各池子用了多少名额，点一个跳到那一列",
+      bar: (pool: string, count: number, limit: number) =>
+        `${pool}：${count} 条，上限 ${limit}`,
+      full: "满",
+    },
+    add: (pool: string) => `往${pool}里添加`,
+    closeAdd: "收起添加",
   },
   dates: {
     weekdays: ["周日", "周一", "周二", "周三", "周四", "周五", "周六"],

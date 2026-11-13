@@ -7,6 +7,7 @@ import { copy } from "@/copy";
 import type { DateString } from "@/domain/dates";
 import { completeTask, uncompleteTask } from "@/domain/schedule";
 import type { Item, Settings } from "@/domain/types";
+import type { DragHandle } from "@/features/drag/hooks";
 import { useSubmit } from "@/hooks/useSubmit";
 import { cn } from "@/lib/utils";
 
@@ -18,13 +19,15 @@ interface Props {
   today: DateString;
   settings: Settings;
   items: readonly Item[];
+  /** 在宽屏的看板里能拖（到另一天挪日期） */
+  drag?: DragHandle;
 }
 
 /**
  * 一条任务：勾选完成 / 取消完成，标题，“原定 · 已拖 · 改期”一行按拖延天数变色。
  * 没完成的右边有“更多操作”：挪日期、拆分、放弃。
  */
-export function TaskCard({ item, today, settings, items }: Props) {
+export function TaskCard({ item, today, settings, items, drag }: Props) {
   const { run, busy } = useSubmit();
   const [actionsOpen, setActionsOpen] = useState(false);
   const done = item.state === "done";
@@ -36,7 +39,16 @@ export function TaskCard({ item, today, settings, items }: Props) {
   }
 
   return (
-    <li className="bg-card text-card-foreground flex items-start gap-3 rounded-xl border p-3">
+    <li
+      ref={drag?.ref}
+      {...drag?.listeners}
+      style={drag?.style}
+      className={cn(
+        "bg-card text-card-foreground flex items-start gap-3 rounded-xl border p-3",
+        drag && "cursor-grab",
+        drag?.dimmed && "opacity-40",
+      )}
+    >
       <CheckButton
         checked={done}
         label={done ? copy.task.uncomplete : copy.task.complete}

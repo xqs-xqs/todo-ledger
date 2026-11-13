@@ -4,8 +4,12 @@
 import type { DateString } from "./dates";
 import type { DelayLevels } from "./delay";
 
-/** 池子的英文标识（周期事项单独一张表，不在这里）。 */
+/**
+ * 池子的英文标识（周期事项单独一张表，不在这里）。界面上按这个顺序排：
+ * 灵感排第一，想到什么打开就能写。
+ */
 export const POOLS = [
+  "idea", // 灵感
   "unscheduled", // 待安排
   "question", // 疑问
   "ponder", // 待思考
@@ -15,10 +19,14 @@ export const POOLS = [
   "article", // 待看文章
   "want", // 想做
   "buy", // 待买
-  "idea", // 灵感
 ] as const;
 
 export type Pool = (typeof POOLS)[number];
+
+/** 是不是一个池子的标识（读本机存的界面状态时用，存的可能是旧的或坏的）。 */
+export function isPool(value: unknown): value is Pool {
+  return POOLS.some((pool) => pool === value);
+}
 
 export type ItemState =
   | "pooled" // 池中
@@ -63,10 +71,24 @@ export interface Item {
   /** 曾放回次数 */
   return_count: number;
   defer_streak: number;
+  /** 在列表里的顺序值，小的在前（见 order.ts）。进入列表时按规则算，没排过的是 0 */
+  rank: number;
   /** 拆分出来的子任务指向原任务的 id，其余是空字符串 */
   parent: string;
   version: number;
 }
+
+/** 排顺序要用到的字段（见 order.ts）：在哪个列表里、按规则的先后、顺序值。 */
+export type Placed = Pick<
+  Item,
+  | "id"
+  | "state"
+  | "pool"
+  | "planned_date"
+  | "original_date"
+  | "pooled_at"
+  | "rank"
+>;
 
 /** settings 表的 8 行，key 就是字段名。 */
 export interface Settings {
@@ -86,7 +108,7 @@ export interface Settings {
  */
 export type NewItem = Pick<
   Item,
-  "id" | "pool" | "state" | "title" | "planned_date" | "original_date"
+  "id" | "pool" | "state" | "title" | "planned_date" | "original_date" | "rank"
 > &
   Partial<
     Pick<
@@ -166,8 +188,11 @@ export interface ActionContext {
   /** 动作发生的时间点，由界面传入；“今天”从它和日界线算出 */
   now: Date;
   settings: Pick<Settings, "day_boundary" | "daily_limit">;
-  /** 当前已知的条目，用来数每天的名额（拆分时要按 id 去掉原任务自己） */
-  items: readonly Pick<Item, "id" | "state" | "planned_date">[];
+  /**
+   * 当前已知的日程条目：数每天的名额（拆分时要按 id 去掉原任务自己），
+   * 算进入某一天时排在哪
+   */
+  items: readonly Placed[];
 }
 
 /** 顺延还要看阈值和阈值依据。 */
@@ -182,6 +207,6 @@ export interface DeferContext extends ActionContext {
 export interface PoolContext {
   now: Date;
   settings: Pick<Settings, "day_boundary" | "pool_limits">;
-  /** 当前已知的池中条目，用来数名额（换池、放回时按 id 去掉条目自己） */
-  items: readonly Pick<Item, "id" | "state" | "pool">[];
+  /** 当前已知的池中条目：数名额（换池、放回时按 id 去掉条目自己），算进入池子时排在哪 */
+  items: readonly Placed[];
 }

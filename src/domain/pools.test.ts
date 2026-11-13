@@ -13,7 +13,7 @@ import {
   type Eviction,
 } from "./pools";
 import { scheduleItem } from "./schedule";
-import { POOLS, type Item, type Pool, type PoolContext } from "./types";
+import { isPool, POOLS, type Item, type Pool, type PoolContext } from "./types";
 
 // 下面的“今天”都是 2026-11-10（本机时间中午 12 点，日界线 04:00）
 const NOON = new Date(2026, 10, 10, 12, 0);
@@ -51,6 +51,7 @@ const pooled = (overrides: Partial<Item> = {}): Item => ({
   reschedule_count: 0,
   return_count: 0,
   defer_streak: 0,
+  rank: 0,
   parent: "",
   version: 2,
   ...overrides,
@@ -170,6 +171,7 @@ describe("addToPool：新建进池子", () => {
           pooled_at: NOON.toISOString(),
           planned_date: "",
           original_date: "",
+          rank: 0,
         },
       ],
       updates: [],
@@ -335,6 +337,7 @@ describe("returnToPool：放回事项池", () => {
             planned_date: "",
             pooled_at: NOON.toISOString(),
             return_count: 2,
+            rank: 0,
           },
         },
       ],
@@ -454,7 +457,7 @@ describe("editItem：编辑和换池", () => {
         {
           id: "item1",
           version: 2,
-          changes: { title: "整理旧照片", pool: "want" },
+          changes: { title: "整理旧照片", pool: "want", rank: 0 },
         },
       ],
       events: [
@@ -507,4 +510,55 @@ describe("editItem：编辑和换池", () => {
       ),
     ).toEqual({ ok: false, reason: "wrong_state" });
   });
+});
+
+describe("顺序值：进入池子时按入池时间插进那个池子的列表", () => {
+  const listed = (id: string, day: number, rank: number) =>
+    pooled({
+      id,
+      pooled_at: `2026-11-0${day} 09:00:00.000Z`,
+      rank,
+    });
+
+  test("新建进池子：入池时间是现在，排在最上面", () => {
+    const items = [listed("a", 5, 1), listed("b", 3, 2)];
+
+    const result = addToPool(
+      { id: "new1", pool: "unscheduled", title: "买绿植" },
+      ctx(items),
+    );
+
+    expect(result.ok && result.creates[0]?.rank).toBe(0);
+  });
+
+  test("放回：入池时间重新记，排在最上面", () => {
+    const items = [listed("a", 5, 1)];
+    const task = pooled({
+      id: "task1",
+      state: "scheduled",
+      planned_date: TODAY,
+    });
+
+    const result = returnToPool(task, { tag: "tag1" }, ctx(items));
+
+    expect(result.ok && result.updates[0]?.changes.rank).toBe(0);
+  });
+
+  test("换池：入池时间不变，插到新池子里第一条比它旧的前面", () => {
+    const items = [
+      { ...listed("newer", 8, 1), pool: "want" as const },
+      { ...listed("older", 2, 2), pool: "want" as const },
+    ];
+    const item = listed("item1", 4, 9);
+
+    const result = editItem(item, { pool: "want" }, ctx([...items, item]));
+
+    expect(result.ok && result.updates[0]?.changes.rank).toBe(1.5);
+  });
+});
+
+test("isPool：认得出池子的标识，别的都不算", () => {
+  expect(POOLS.every(isPool)).toBe(true);
+  expect(isPool("recurring")).toBe(false);
+  expect(isPool(null)).toBe(false);
 });
