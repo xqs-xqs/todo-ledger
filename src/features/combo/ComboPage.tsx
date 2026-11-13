@@ -7,6 +7,7 @@ import { addDays, type DateString } from "@/domain/dates";
 import type { Settings } from "@/domain/types";
 import { BoardDnd } from "@/features/drag/BoardDnd";
 import { PoolBoard } from "@/features/pools/PoolBoard";
+import { PoolOverview } from "@/features/pools/PoolOverview";
 import { DayColumn } from "@/features/today/DayColumn";
 import { ScheduleHeader } from "@/features/today/ScheduleHeader";
 
@@ -42,6 +43,7 @@ export function ComboPage({
         items={items}
         onStartReview={onStartReview}
       />
+      <PoolOverview settings={settings} />
       <BoardDnd settings={settings} today={today} scheduleItems={items}>
         <div className="flex min-h-0 flex-1 gap-3">
           <PoolBoard

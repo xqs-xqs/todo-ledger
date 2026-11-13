@@ -55,6 +55,13 @@ export const copy = {
     today: "今天",
     tomorrow: "明天",
     noTasks: "这天还没有任务",
+    /** 看板上面的缩略图：每个池子一根竖条，高度是名额用了多少 */
+    overview: {
+      label: "各池子用了多少名额，点一个跳到那一列",
+      bar: (pool: string, count: number, limit: number) =>
+        `${pool}：${count} 条，上限 ${limit}`,
+      full: "满",
+    },
     add: (pool: string) => `往${pool}里添加`,
     closeAdd: "收起添加",
   },

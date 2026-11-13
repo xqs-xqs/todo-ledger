@@ -7,6 +7,7 @@ import type { Item, Settings } from "@/domain/types";
 import { BoardDnd } from "@/features/drag/BoardDnd";
 
 import { PoolBoard } from "./PoolBoard";
+import { PoolOverview } from "./PoolOverview";
 
 interface Props {
   /** 顶部的视图切换 */
@@ -22,6 +23,7 @@ export function PoolBoardPage({ nav, settings, today, scheduleItems }: Props) {
   return (
     <Page layout="board">
       <PageHeader nav={nav} title={copy.pools.title} />
+      <PoolOverview settings={settings} />
       <BoardDnd settings={settings} today={today} scheduleItems={scheduleItems}>
         <PoolBoard
           className="flex-1"
