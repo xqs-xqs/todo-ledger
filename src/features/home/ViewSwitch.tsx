@@ -1,39 +1,24 @@
+import { Segmented } from "@/components/segmented";
 import { copy } from "@/copy";
-import { cn } from "@/lib/utils";
 
-const VIEWS = ["schedule", "pools"] as const;
-export type View = (typeof VIEWS)[number];
+import { NARROW_VIEWS, VIEWS, type View } from "./views";
 
 interface Props {
   view: View;
+  wide: boolean;
   onChange: (view: View) => void;
+  className?: string;
 }
 
-/** 页面顶部的视图切换：日程、事项池。M20 加上“组合”，并让每台设备记住上次用的。 */
-export function ViewSwitch({ view, onChange }: Props) {
+/** 页面顶部的视图切换：日程、事项池，宽屏上还有组合。上次用的哪种由主页按设备记住。 */
+export function ViewSwitch({ view, wide, onChange, className }: Props) {
   return (
-    <div
-      role="tablist"
-      className="bg-secondary grid grid-cols-2 gap-1 rounded-lg p-1"
-    >
-      {VIEWS.map((option) => (
-        <button
-          key={option}
-          type="button"
-          role="tab"
-          aria-selected={option === view}
-          onClick={() => onChange(option)}
-          className={cn(
-            "rounded-md py-1.5 text-sm font-medium transition-colors",
-            "focus-visible:ring-ring/50 outline-none focus-visible:ring-[3px]",
-            option === view
-              ? "bg-card text-card-foreground shadow-xs"
-              : "text-muted-foreground hover:text-foreground",
-          )}
-        >
-          {copy.views[option]}
-        </button>
-      ))}
-    </div>
+    <Segmented
+      options={wide ? VIEWS : NARROW_VIEWS}
+      value={view}
+      labels={copy.views}
+      onChange={onChange}
+      className={className}
+    />
   );
 }

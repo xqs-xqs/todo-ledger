@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 
-import { todayList, upcomingByDate } from "./today";
+import { dayList, todayList, upcomingByDate } from "./today";
 import type { Item } from "./types";
 
 const TODAY = "2026-11-10";
@@ -111,5 +111,23 @@ describe("upcomingByDate：以后的", () => {
       ["2026-11-11", ["d11a", "d11b"]],
       ["2026-11-13", ["d13"]],
     ]);
+  });
+});
+
+describe("dayList：某一天", () => {
+  test("计划在那天、还没处理的，按原定日期排；做完的、别的日子的不在", () => {
+    const day = "2026-11-12";
+    const list = dayList(
+      [
+        row("late", { planned_date: day, original_date: day }),
+        row("early", { planned_date: day, original_date: "2026-11-05" }),
+        row("done", { state: "done", planned_date: day, done_date: TODAY }),
+        row("other", { planned_date: "2026-11-13" }),
+        row("late2", { planned_date: day, original_date: day }),
+      ],
+      day,
+    );
+
+    expect(ids(list)).toEqual(["early", "late", "late2"]);
   });
 });

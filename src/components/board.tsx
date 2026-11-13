@@ -1,0 +1,88 @@
+// 看板：一排列，放不下时横着滚；每列的标题固定，下面的内容自己上下滚。
+// 事项池看板（每池一列）、周视图（每天一列）、组合视图共用。
+import type { ReactNode } from "react";
+
+import { cn } from "@/lib/utils";
+
+export function Board({
+  children,
+  className,
+}: {
+  children: ReactNode;
+  className?: string;
+}) {
+  return (
+    <div className={cn("flex min-h-0 gap-3 overflow-x-auto pb-2", className)}>
+      {children}
+    </div>
+  );
+}
+
+interface ColumnProps {
+  title: string;
+  /** 标题旁边的小字，比如“今天” */
+  badge?: string;
+  /** 名额，比如“18/20” */
+  count?: string;
+  /** 满了：名额标红 */
+  full?: boolean;
+  /** 标题右边的按钮 */
+  actions?: ReactNode;
+  /** 列宽由调用方定：池子是固定宽度，周视图的七天平分 */
+  className?: string;
+  children: ReactNode;
+}
+
+export function BoardColumn({
+  title,
+  badge,
+  count,
+  full = false,
+  actions,
+  className,
+  children,
+}: ColumnProps) {
+  return (
+    <section
+      aria-label={title}
+      className={cn(
+        "bg-secondary/60 flex h-full shrink-0 flex-col rounded-xl",
+        className,
+      )}
+    >
+      <header className="flex min-h-11 items-center gap-2 px-3 pt-1.5">
+        <h2 className="truncate text-sm font-semibold">{title}</h2>
+        {badge && (
+          <span className="bg-primary text-primary-foreground shrink-0 rounded-full px-1.5 text-xs leading-5">
+            {badge}
+          </span>
+        )}
+        {count && (
+          <span
+            className={cn(
+              "shrink-0 text-xs tabular-nums",
+              full ? "text-destructive font-medium" : "text-muted-foreground",
+            )}
+          >
+            {count}
+          </span>
+        )}
+        <div className="-mr-1.5 ml-auto flex shrink-0 items-center">
+          {actions}
+        </div>
+      </header>
+      <div className="min-h-0 flex-1 space-y-2 overflow-y-auto px-2 pt-1 pb-2">
+        {children}
+      </div>
+    </section>
+  );
+}
+
+/** 列里没有东西时的一行小字（整页的空状态太高，放在列里不合适）。 */
+export function ColumnEmpty({ text }: { text: string }) {
+  return (
+    <p className="text-muted-foreground px-1 py-6 text-center text-sm">
+      {text}
+    </p>
+  );
+}

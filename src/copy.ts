@@ -33,10 +33,21 @@ export const copy = {
     loadFailed: "加载失败",
     loadFailedNetwork: "连不上服务器",
   },
-  /** 顶部的视图切换（M20 换成日程、事项池、组合三种） */
+  /** 顶部的视图切换。组合视图只在宽屏上有 */
   views: {
     schedule: "日程",
     pools: POOLS_NAME,
+    combo: "组合",
+  },
+  /** 宽屏上的看板（事项池每池一列；组合视图右边的今天、明天各一列） */
+  board: {
+    /** 列头的名额 */
+    count: (count: number, limit: number) => `${count}/${limit}`,
+    today: "今天",
+    tomorrow: "明天",
+    noTasks: "这天还没有任务",
+    add: (pool: string) => `往${pool}里添加`,
+    closeAdd: "收起添加",
   },
   dates: {
     weekdays: ["周日", "周一", "周二", "周三", "周四", "周五", "周六"],

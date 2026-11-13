@@ -1,22 +1,22 @@
 import type { ReactNode } from "react";
 
-import { Page, PageHeader, StatusMessage } from "@/components/page";
-import { Button } from "@/components/ui/button";
+import { Page, StatusMessage } from "@/components/page";
 import { copy } from "@/copy";
 import type { useActiveItems } from "@/data/queries";
 import type { DateString } from "@/domain/dates";
-import { reviewQueue } from "@/domain/review";
-import { countOnDay } from "@/domain/schedule";
 import { todayList, upcomingByDate } from "@/domain/today";
 import type { Settings } from "@/domain/types";
 import { formatLongDate } from "@/lib/format";
 
 import { NewTaskForm } from "./NewTaskForm";
+import { ScheduleHeader } from "./ScheduleHeader";
 import { TaskCard } from "./TaskCard";
 
 interface Props {
   /** 顶部的视图切换 */
   nav: ReactNode;
+  /** 宽屏：切换和标题排成一行，列表还是居中的一列 */
+  wide: boolean;
   settings: Settings;
   today: DateString;
   /** 日程里没处理的任务和今天完成的，由主页取好传进来（补做关卡也要用） */
@@ -31,6 +31,7 @@ interface Props {
  */
 export function TodayPage({
   nav,
+  wide,
   settings,
   today,
   query,
@@ -40,25 +41,18 @@ export function TodayPage({
   const { pending, done } = todayList(items, today);
   const upcoming = upcomingByDate(items, today);
   const card = { today, settings, items };
+  const header = (
+    <ScheduleHeader
+      nav={wide ? nav : undefined}
+      settings={settings}
+      today={today}
+      items={query.data}
+      onStartReview={onStartReview}
+    />
+  );
 
-  return (
-    <Page>
-      {nav}
-      <PageHeader
-        title={formatLongDate(today)}
-        subtitle={copy.today.quota(
-          countOnDay(items, today),
-          settings.daily_limit,
-        )}
-        actions={
-          query.data && (
-            <Button variant="outline" size="sm" onClick={onStartReview}>
-              {copy.today.startReview(reviewQueue(items, today).length)}
-            </Button>
-          )
-        }
-      />
-
+  const body = (
+    <>
       <NewTaskForm {...card} />
 
       {query.isPending ? (
@@ -119,6 +113,22 @@ export function TodayPage({
           )}
         </>
       )}
+    </>
+  );
+
+  if (wide) {
+    return (
+      <Page layout="wide">
+        {header}
+        <div className="mx-auto max-w-md space-y-4">{body}</div>
+      </Page>
+    );
+  }
+  return (
+    <Page>
+      {nav}
+      {header}
+      {body}
     </Page>
   );
 }

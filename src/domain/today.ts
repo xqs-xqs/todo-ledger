@@ -33,6 +33,19 @@ export function isUpcoming(item: Listable, today: DateString): boolean {
 }
 
 /**
+ * 某一天要做的：计划在那天、还没处理的，按原定日期排（同一天的保持传进来的顺序）。
+ * 看板里的一天一列用它；今天那一列用 todayList，下面还要列出今天做完的。
+ */
+export function dayList<T extends Listable>(
+  items: readonly T[],
+  date: DateString,
+): T[] {
+  return items
+    .filter((item) => item.state === "scheduled" && item.planned_date === date)
+    .sort(byOriginalDate);
+}
+
+/**
  * 分出今天要做的和今天做完的，各自按原定日期排，早的在前。
  * 原定日期相同的保持传进来的顺序（调用方按创建时间取）。
  */
