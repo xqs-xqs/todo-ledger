@@ -27,6 +27,7 @@
 | 原子提交（atomic batch） | 条目改了，操作记录没写上，或者反过来 | `src/data/writes.ts` 的 `batchSteps`；测试“batch 里版本号旧了：整批失败，操作记录也不落库”；同一批里的先后也有讲究，见 `tests/pb/pool-hooks.test.ts` 的“一进一出：同一个 batch 里先关掉一条再进新的，成功；顺序反了整批失败” |
 | 幂等重试（idempotency） | 请求其实存上了但回复丢了，重试后存出两份 | `src/data/ids.ts` 的 `newRecordId`（设备先生成 id）；`src/data/errors.ts` 的 `already_saved`；`src/hooks/useSubmit.ts` |
 | 服务端复核（server-side validation，不信任客户端） | 绕过界面，或两台设备同时操作，突破每日上限和池子名额 | `pb_hooks/items_checks.js` 的 `day_full`、`pool_full` |
+| 按字段比对旧值再合并（three-way merge；防的那类问题叫丢失更新 lost update） | 两台设备各改了一个池子的上限，后保存的把整份上限写回去，先保存的那个改动悄悄没了 | `src/domain/settings.ts` 的 `saveSettings`（草稿记着每一格开始改时的值）；测试 `tests/pb/settings.test.ts` 的“别处改了别的格子：合并；别处改了同一格：拒绝，什么都不写”。设置表没有版本号，比对和写入不在一个事务里，和乐观锁比是弱一档的做法 |
 | 两处实现保持一致 | 界面数名额和服务器数名额的方法不一样，界面说能加、服务器拒绝 | 测试“钩子和 domain 数名额的方法一致”（`tests/pb/items-hooks.test.ts`、`tests/pb/pool-hooks.test.ts` 各一条） |
 | 可重试和不可重试的错误（error classification） | 所有失败都提示“重试”，而版本冲突重试只会再失败一次 | `src/data/errors.ts`：`network`、`stale`、`day_full`、`pool_full`、`already_saved`、`auth`、`unknown` |
 
@@ -49,6 +50,7 @@
 | 最小权限（least privilege） | 部署账号被盗后，整台服务器都被控制 | `deploy/todo-ledger.service` 的 `User=todo-ledger`；`deploy/todo-ledger.sudoers`（只能停、启、重启这一个服务） |
 | 密钥不进仓库（secrets management） | 密钥随代码一起泄露 | `.github/workflows/deploy.yml` 里的 `secrets.DEPLOY_SSH_KEY`、`secrets.DEPLOY_KNOWN_HOSTS` |
 | 固定版本和校验值（pinning、checksum） | 下载到被换过的程序 | `scripts/pocketbase.ts` 的 `PB_VERSION` 和 `sha256` |
+| 参数化查询（parameterized query；防的那类问题叫 SQL 注入） | 用户在搜索框里输入的引号、运算符拼进查询条件，改掉了查询的意思 | `src/data/search.ts` 的 `searchItems`（`pb.filter` 把词作为参数传）；LIKE 的通配符不归参数管，另外转义（`likePattern`，见 `hard-problems.md`“搜‘100%’”一条） |
 | 输入规范化和协议白名单（input normalization、URL scheme allowlist） | 用户粘贴的“链接”其实是 `javascript:` 之类的地址，点开就执行；同一个网址存出几种写法 | `src/domain/pools.ts` 的 `normalizeUrl`（只收 http 和 https）；测试 `src/domain/pools.test.ts` 的“normalizeUrl：链接” |
 
 ## 架构和测试

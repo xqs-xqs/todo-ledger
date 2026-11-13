@@ -96,7 +96,8 @@ export function useSubmit() {
   return { submit, reorder, run, busy };
 }
 
-function reportFailure(failure: Failure, retry?: () => void) {
+/** 按失败的分类提示；没连上和未知错误给一个“重试”。设置页的保存也用它。 */
+export function reportFailure(failure: Failure, retry?: () => void) {
   const action = retry && { label: copy.errors.retry, onClick: retry };
   switch (failure.kind) {
     case "network":

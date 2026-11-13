@@ -2,6 +2,7 @@
 import type PocketBase from "pocketbase";
 
 import { parseTimeOfDay } from "../domain/dates";
+import type { SettingChange } from "../domain/settings";
 import { POOLS, type Settings } from "../domain/types";
 
 export interface SettingRow {
@@ -9,11 +10,38 @@ export interface SettingRow {
   value: unknown;
 }
 
+/** 表里的一行，带记录 id（改值时要用）。 */
+export interface StoredSettingRow extends SettingRow {
+  id: string;
+}
+
 export async function fetchSettings(pb: PocketBase): Promise<Settings> {
-  const rows = await pb
+  return parseSettings(await fetchSettingRows(pb));
+}
+
+export function fetchSettingRows(pb: PocketBase): Promise<StoredSettingRow[]> {
+  return pb
     .collection("settings")
-    .getFullList<SettingRow>({ fields: "key,value" });
-  return parseSettings(rows);
+    .getFullList<StoredSettingRow>({ fields: "id,key,value" });
+}
+
+/**
+ * 设置页保存：改了的几项一次提交（batch），要么都改上，要么都没改。
+ * rows 是保存前刚取到的那份，用来找每一项的记录 id。
+ */
+export async function submitSettingChanges(
+  pb: PocketBase,
+  rows: readonly StoredSettingRow[],
+  changes: readonly SettingChange[],
+): Promise<void> {
+  if (changes.length === 0) return;
+  const batch = pb.createBatch();
+  for (const { key, value } of changes) {
+    const row = rows.find((candidate) => candidate.key === key);
+    if (!row) throw new Error(`设置项 ${key} 不在表里`);
+    batch.collection("settings").update(row.id, { value });
+  }
+  await batch.send();
 }
 
 /** 把 settings 表的行拼成一个对象，缺项或类型不对就抛错。 */
