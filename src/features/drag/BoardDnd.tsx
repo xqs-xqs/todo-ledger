@@ -2,9 +2,10 @@ import {
   DndContext,
   DragOverlay,
   PointerSensor,
-  pointerWithin,
   useSensor,
   useSensors,
+  type CollisionDetection,
+  type DroppableContainer,
 } from "@dnd-kit/core";
 import { useState, type ReactNode } from "react";
 
@@ -24,7 +25,7 @@ interface Props {
 }
 
 /**
- * 看板上的拖拽，周视图、组合视图各包一层。只在宽屏上有，手机上的长按拖动在 S2。
+ * 看板上的拖拽，周视图、组合视图、事项池看板各包一层。只在宽屏上有，手机上的长按拖动在 S2。
  * - 按下后挪动超过几个像素才算开始拖，卡片上的按钮、链接照常能点。
  * - 拖着的是一张浮起来的卡片，原来那张原地变淡；拖到哪一列上，那一列就亮起来（放不下的标红）。
  * - 松手后不播飞回去的动画：写入等服务器确认才算数（不做乐观更新），
@@ -48,7 +49,7 @@ export function BoardDnd({ settings, today, scheduleItems, children }: Props) {
     >
       <DndContext
         sensors={sensors}
-        collisionDetection={pointerWithin}
+        collisionDetection={underPointer}
         onDragStart={({ active }) => setDragged(active.data.current as Dragged)}
         onDragCancel={() => setDragged(null)}
         onDragEnd={({ active, over }) => {
@@ -71,3 +72,29 @@ export function BoardDnd({ settings, today, scheduleItems, children }: Props) {
     </DragStateContext.Provider>
   );
 }
+
+/**
+ * 指针正下方、看得见的那个接收区，用浏览器的命中测试找。
+ * 没用 dnd-kit 按方框算的 pointerWithin：组合视图里，事项池看板横着滚出去的列只是被裁掉看不见，
+ * 方框还在，和右边今天那一列重叠；按方框算两列都碰到，哪列算数要看两个方框的大小。
+ */
+const underPointer: CollisionDetection = ({
+  droppableContainers,
+  pointerCoordinates,
+}) => {
+  if (!pointerCoordinates) return [];
+  const byNode = new Map<Element, DroppableContainer>();
+  for (const container of droppableContainers) {
+    if (container.node.current) byNode.set(container.node.current, container);
+  }
+  const { x, y } = pointerCoordinates;
+  for (const element of document.elementsFromPoint(x, y)) {
+    const container = byNode.get(element);
+    if (container) {
+      return [
+        { id: container.id, data: { droppableContainer: container, value: 0 } },
+      ];
+    }
+  }
+  return [];
+};

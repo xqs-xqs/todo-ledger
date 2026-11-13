@@ -9,6 +9,8 @@ import { usePoolItems } from "@/data/queries";
 import type { DateString } from "@/domain/dates";
 import { countInPool, poolList } from "@/domain/pools";
 import { POOLS, type Item, type Pool, type Settings } from "@/domain/types";
+import { useDraggableCard, useDropColumn } from "@/features/drag/hooks";
+import type { ListRef } from "@/features/drag/lists";
 
 import { IdeaNotebook } from "./IdeaNotebook";
 import { NewPoolItemForm } from "./NewPoolItemForm";
@@ -24,7 +26,8 @@ interface Props {
 
 /**
  * 宽屏上的事项池：看板，每个池子一列，列头写名额（满了标红）。
- * 事项池视图和组合视图的左边都用它；手机上是按池子分页（PoolsPage）。
+ * 事项池视图和组合视图的左边都用它（只能在 BoardDnd 里面用）；手机上是按池子分页（PoolsPage）。
+ * 卡片能拖到别的池子（换池），组合视图里还能拖进今天、明天。
  */
 export function PoolBoard({
   today,
@@ -72,11 +75,13 @@ function PoolColumn({
   scheduleItems,
 }: Omit<Props, "className"> & { pool: Pool; items: readonly Item[] }) {
   const [adding, setAdding] = useState(false);
+  const list: ListRef = { kind: "pool", pool };
+  const drop = useDropColumn(list);
   const count = countInPool(items, pool);
   const limit = settings.pool_limits[pool];
   const name = copy.pools.names[pool];
   const card = { today, settings, items, scheduleItems };
-  const list = poolList(items, pool);
+  const listed = poolList(items, pool);
   const toggleLabel = adding ? copy.board.closeAdd : copy.board.add(name);
 
   return (
@@ -86,6 +91,8 @@ function PoolColumn({
       full={count >= limit}
       // 卡片右边有两个按钮，太窄的话标题一行只剩几个字
       className="w-80"
+      dropRef={drop.ref}
+      highlight={drop.verdict && "accept"}
       actions={
         pool !== "idea" && (
           <Button
@@ -103,18 +110,23 @@ function PoolColumn({
       }
     >
       {pool === "idea" ? (
-        <IdeaNotebook {...card} />
+        <IdeaNotebook {...card} draggable />
       ) : (
         <>
           {adding && (
             <NewPoolItemForm pool={pool} settings={settings} items={items} />
           )}
-          {list.length === 0 ? (
+          {listed.length === 0 ? (
             <ColumnEmpty text={copy.pools.empty} />
           ) : (
             <ul className="space-y-2">
-              {list.map((item) => (
-                <PoolItemCard key={item.id} item={item} {...card} />
+              {listed.map((item) => (
+                <DraggablePoolItem
+                  key={item.id}
+                  item={item}
+                  from={list}
+                  {...card}
+                />
               ))}
             </ul>
           )}
@@ -122,4 +134,12 @@ function PoolColumn({
       )}
     </BoardColumn>
   );
+}
+
+function DraggablePoolItem({
+  from,
+  ...card
+}: Omit<Parameters<typeof PoolItemCard>[0], "drag"> & { from: ListRef }) {
+  const drag = useDraggableCard(card.item, from);
+  return <PoolItemCard {...card} drag={drag} />;
 }

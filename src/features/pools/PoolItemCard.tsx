@@ -2,6 +2,8 @@ import { CheckButton } from "@/components/check-button";
 import { copy } from "@/copy";
 import type { DateString } from "@/domain/dates";
 import type { Item, Settings } from "@/domain/types";
+import type { DragHandle } from "@/features/drag/hooks";
+import { cn } from "@/lib/utils";
 
 import { ItemButtons } from "./ItemButtons";
 import { useCompleteItem } from "./useCompleteItem";
@@ -14,6 +16,8 @@ interface Props {
   items: readonly Item[];
   /** 日程里的任务，“安排到”数每天的名额；还没取到时按钮不能点 */
   scheduleItems: readonly Item[] | undefined;
+  /** 在宽屏的看板里能拖（拖进日程、拖到别的池子） */
+  drag?: DragHandle;
 }
 
 /**
@@ -26,11 +30,20 @@ export function PoolItemCard({
   settings,
   items,
   scheduleItems,
+  drag,
 }: Props) {
   const { complete, busy } = useCompleteItem(settings);
 
   return (
-    <li className="bg-card text-card-foreground flex items-start gap-3 rounded-xl border p-3">
+    <li
+      ref={drag?.ref}
+      {...drag?.listeners}
+      className={cn(
+        "bg-card text-card-foreground flex items-start gap-3 rounded-xl border p-3",
+        drag && "cursor-grab",
+        drag?.dimmed && "opacity-40",
+      )}
+    >
       <CheckButton
         checked={false}
         label={copy.pools.complete}
