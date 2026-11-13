@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { Page, StatusMessage } from "@/components/page";
+import { Segmented } from "@/components/segmented";
 import { copy } from "@/copy";
 import { classifyError } from "@/data/errors";
 import { useActiveItems, useAuthRefresh, useSettings } from "@/data/queries";
@@ -13,12 +14,13 @@ import { PoolBoardPage } from "@/features/pools/PoolBoardPage";
 import { PoolsPage } from "@/features/pools/PoolsPage";
 import { ReviewPage } from "@/features/review/ReviewPage";
 import { TodayPage } from "@/features/today/TodayPage";
+import { WeekPage } from "@/features/today/WeekPage";
 import { useDevicePref } from "@/hooks/useDevicePref";
 import { useLogicalToday } from "@/hooks/useLogicalToday";
 import { useReviewReminder } from "@/hooks/useReviewReminder";
 import { useWideScreen } from "@/hooks/useWideScreen";
 
-import { VIEWS } from "./views";
+import { SCHEDULE_MODES, VIEWS } from "./views";
 import { ViewSwitch } from "./ViewSwitch";
 
 /** 登录后的主页。先读设置，日界线和上限都从设置来。 */
@@ -51,6 +53,7 @@ export function HomePage() {
  * 晚上的收尾从今天页顶部进去，记的是哪天开始的，跨过日界线自然就退出了。
  * 补做和收尾时不显示视图切换。
  * 视图按设备记住上次用的。组合视图只在宽屏上有，窗口变窄时先显示日程，记着的不改。
+ * 宽屏的日程里再分今天列表和周视图，也按设备记住。
  */
 function Home({ settings }: { settings: Settings }) {
   const today = useLogicalToday(settings.day_boundary);
@@ -60,6 +63,11 @@ function Home({ settings }: { settings: Settings }) {
   const [reviewDay, setReviewDay] = useState<DateString | null>(null);
   const [savedView, setView] = useDevicePref("view", VIEWS, "schedule");
   const view = !wide && savedView === "combo" ? "schedule" : savedView;
+  const [scheduleMode, setScheduleMode] = useDevicePref(
+    "schedule-mode",
+    SCHEDULE_MODES,
+    "today",
+  );
   // 切到日程再切回来，还停在原来那个池子（手机上按池子分页时）
   const [pool, setPool] = useState<Pool>("unscheduled");
   const items = query.data;
@@ -87,13 +95,28 @@ function Home({ settings }: { settings: Settings }) {
       />
     );
   }
-  const nav = (
+  const viewSwitch = (
     <ViewSwitch
       view={view}
       wide={wide}
       onChange={setView}
       className={wide ? "w-64 shrink-0" : undefined}
     />
+  );
+  const weekly = wide && view === "schedule";
+  const nav = weekly ? (
+    <div className="flex shrink-0 gap-2">
+      {viewSwitch}
+      <Segmented
+        options={SCHEDULE_MODES}
+        value={scheduleMode}
+        labels={copy.scheduleModes}
+        onChange={setScheduleMode}
+        className="w-36"
+      />
+    </div>
+  ) : (
+    viewSwitch
   );
   const startReview = () => setReviewDay(today);
   if (view === "combo") {
@@ -123,6 +146,17 @@ function Home({ settings }: { settings: Settings }) {
         scheduleItems={items}
         pool={pool}
         onPoolChange={setPool}
+      />
+    );
+  }
+  if (weekly && scheduleMode === "week") {
+    return (
+      <WeekPage
+        nav={nav}
+        settings={settings}
+        today={today}
+        query={query}
+        onStartReview={startReview}
       />
     );
   }

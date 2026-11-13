@@ -10,16 +10,26 @@ import { createTask } from "@/domain/schedule";
 import type { Item, Settings } from "@/domain/types";
 import { useSubmit } from "@/hooks/useSubmit";
 import { formatShortDate } from "@/lib/format";
+import { cn } from "@/lib/utils";
 
 interface Props {
   today: DateString;
   settings: Settings;
   /** 用来数目标日期的名额 */
   items: readonly Item[];
+  /** 排成一行（宽屏的周视图上面），平时标题和日期分两行 */
+  inline?: boolean;
+  className?: string;
 }
 
 /** 直接新建一条任务：默认今天，可以选今天及以后的日期。 */
-export function NewTaskForm({ today, settings, items }: Props) {
+export function NewTaskForm({
+  today,
+  settings,
+  items,
+  inline = false,
+  className,
+}: Props) {
   const [title, setTitle] = useState("");
   // 空字符串表示“今天”，跨过日界线后默认日期自己跟着变
   const [pickedDate, setPickedDate] = useState("");
@@ -47,7 +57,11 @@ export function NewTaskForm({ today, settings, items }: Props) {
 
   return (
     <form
-      className="bg-card space-y-2 rounded-xl border p-3"
+      className={cn(
+        "bg-card rounded-xl border",
+        inline ? "flex items-center gap-2 p-2" : "space-y-2 p-3",
+        className,
+      )}
       onSubmit={(event) => void handleSubmit(event)}
     >
       <Input

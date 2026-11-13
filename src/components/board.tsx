@@ -30,6 +30,10 @@ interface ColumnProps {
   actions?: ReactNode;
   /** 列宽由调用方定：池子是固定宽度，周视图的七天平分 */
   className?: string;
+  /** 拖拽时接住卡片的区域就是整列 */
+  dropRef?: (node: HTMLElement | null) => void;
+  /** 有卡片拖到这一列上方：能放就亮起来，放不下（比如那天满了）标红 */
+  highlight?: "accept" | "reject" | null;
   children: ReactNode;
 }
 
@@ -40,13 +44,18 @@ export function BoardColumn({
   full = false,
   actions,
   className,
+  dropRef,
+  highlight,
   children,
 }: ColumnProps) {
   return (
     <section
+      ref={dropRef}
       aria-label={title}
       className={cn(
-        "bg-secondary/60 flex h-full shrink-0 flex-col rounded-xl",
+        "bg-secondary/60 flex h-full shrink-0 flex-col rounded-xl transition-shadow",
+        highlight === "accept" && "ring-primary ring-2",
+        highlight === "reject" && "ring-destructive ring-2",
         className,
       )}
     >

@@ -4,6 +4,8 @@ import { addDays, type DateString } from "@/domain/dates";
 import { countOnDay } from "@/domain/schedule";
 import { dayList, todayList } from "@/domain/today";
 import type { Item, Settings } from "@/domain/types";
+import { useDraggableCard, useDropColumn } from "@/features/drag/hooks";
+import type { ListRef } from "@/features/drag/lists";
 import { formatLongDate } from "@/lib/format";
 
 import { TaskCard } from "./TaskCard";
@@ -20,8 +22,11 @@ interface Props {
 /**
  * 看板里的一天：列头写日期和已排几条（满了标红），下面是那天要做的。
  * 今天这一列和今天列表一样，下面还有今天做完的，误勾了可以取消。
+ * 要做的能拖到别的日子（只能在 BoardDnd 里面用）；做完的不能拖。
  */
 export function DayColumn({ date, today, settings, items, className }: Props) {
+  const list: ListRef = { kind: "day", date };
+  const drop = useDropColumn(list);
   const { pending, done } =
     date === today
       ? todayList(items, today)
@@ -37,13 +42,15 @@ export function DayColumn({ date, today, settings, items, className }: Props) {
       count={copy.board.count(count, limit)}
       full={count >= limit}
       className={className}
+      dropRef={drop.ref}
+      highlight={drop.verdict && (drop.verdict === "ok" ? "accept" : "reject")}
     >
       {pending.length === 0 && done.length === 0 && (
         <ColumnEmpty text={copy.board.noTasks} />
       )}
       <ul className="space-y-2">
         {pending.map((item) => (
-          <TaskCard key={item.id} item={item} {...card} />
+          <DraggableTask key={item.id} item={item} from={list} {...card} />
         ))}
       </ul>
       {done.length > 0 && (
@@ -60,6 +67,14 @@ export function DayColumn({ date, today, settings, items, className }: Props) {
       )}
     </BoardColumn>
   );
+}
+
+function DraggableTask({
+  from,
+  ...card
+}: Omit<Parameters<typeof TaskCard>[0], "drag"> & { from: ListRef }) {
+  const drag = useDraggableCard(card.item, from);
+  return <TaskCard {...card} drag={drag} />;
 }
 
 function dayBadge(date: DateString, today: DateString): string | undefined {

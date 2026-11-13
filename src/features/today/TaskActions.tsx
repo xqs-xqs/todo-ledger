@@ -57,6 +57,8 @@ interface Props {
   start?: Step;
   /** 拆分时子任务默认排在哪天；不给就是原来那天（过期的是今天） */
   splitDate?: DateString;
+  /** 挪到哪天；不给就是往后挪一天。拖到某一天、要选改期标签时由拖拽给出 */
+  moveTo?: DateString;
   onClose: () => void;
 }
 
@@ -76,6 +78,7 @@ export function TaskActions({
   items,
   start = MENU,
   splitDate,
+  moveTo,
   onClose,
 }: Props) {
   const [step, setStep] = useState<Step>(start);
@@ -85,8 +88,10 @@ export function TaskActions({
     return [newSplitPart(date), newSplitPart(date)];
   });
   // 默认往后挪一天：以后的任务从它的计划日期往后，今天和过期的挪到明天
-  const [date, setDate] = useState(() =>
-    addDays(item.planned_date > today ? item.planned_date : today, 1),
+  const [date, setDate] = useState(
+    () =>
+      moveTo ??
+      addDays(item.planned_date > today ? item.planned_date : today, 1),
   );
   const { run, busy } = useSubmit();
   const pooled = usePoolItems();

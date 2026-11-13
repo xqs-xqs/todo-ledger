@@ -39,7 +39,12 @@ export const copy = {
     pools: POOLS_NAME,
     combo: "组合",
   },
-  /** 宽屏上的看板（事项池每池一列；组合视图右边的今天、明天各一列） */
+  /** 宽屏的日程里再分今天列表和周视图 */
+  scheduleModes: {
+    today: "今天",
+    week: "本周",
+  },
+  /** 宽屏上的看板（事项池每池一列；周视图每天一列；组合视图右边的今天、明天各一列） */
   board: {
     /** 列头的名额 */
     count: (count: number, limit: number) => `${count}/${limit}`,

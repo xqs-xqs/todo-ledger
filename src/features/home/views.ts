@@ -3,3 +3,7 @@ export const VIEWS = ["schedule", "pools", "combo"] as const;
 export type View = (typeof VIEWS)[number];
 
 export const NARROW_VIEWS: readonly View[] = ["schedule", "pools"];
+
+/** 宽屏的日程里再分今天列表和周视图（手机上的本周列表在 S2）。 */
+export const SCHEDULE_MODES = ["today", "week"] as const;
+export type ScheduleMode = (typeof SCHEDULE_MODES)[number];
