@@ -7,6 +7,8 @@ import path from "node:path";
 export const LOCAL_PORT = 8091;
 /** 外壳加载的网址：打本机用的安装包时，仓库变量 APP_URL 设成它 */
 export const LOCAL_URL = `http://127.0.0.1:${LOCAL_PORT}`;
+/** 备份文件夹（网盘的同步文件夹）经这个环境变量交给 PocketBase 的钩子（pb_hooks/backups.js） */
+export const BACKUP_DIR_ENV = "TODO_LEDGER_BACKUP_DIR";
 
 /**
  * 放在 %LOCALAPPDATA% 下。不放在安装目录（%LOCALAPPDATA%\todo-ledger）和外壳自己的数据目录里，
@@ -42,6 +44,8 @@ export function localLayout(root = path.join(localAppData(), DIR_NAME)) {
     config: path.join(root, "config"),
     /** 外壳读的启动方式 */
     launch: path.join(root, "config", "launch.json"),
+    /** 记住的安装选项（备份文件夹） */
+    options: path.join(root, "config", "options.json"),
     /** PocketBase 的输出，外壳在后台拉起它时没有命令行窗口 */
     log: path.join(root, "pocketbase.log"),
   };

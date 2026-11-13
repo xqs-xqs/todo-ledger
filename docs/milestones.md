@@ -20,7 +20,7 @@
 - **动作函数的形状**（`src/domain/schedule.ts`、`types.ts`）：上下文是 `{ now, settings, items }`，“今天”由 `now` 和日界线算出，`items` 用来数每日名额（带 `id`，拆分时要去掉原任务自己）；顺延的上下文 `DeferContext` 另外带阈值和阈值依据；成功时返回 `{ creates, updates, events }` 三组写入，拒绝时返回 `{ reason }`，原因是英文标识，文案由界面从 `src/copy.ts` 取。字段名和表里一致，没填的日期是空字符串。
 - **新条目的 id** 由调用方先生成再传进 domain（PocketBase 的 15 位 id），这样同一次 batch 里的操作记录能指向它。
 - **版本号**：每次更新条目都带上读到的 `version`（动作结果里 `updates[].version`）；和库里一致才放行，由服务器 +1。
-- **`pb_hooks` 只做四件事**：版本号乐观锁、每日上限和名额复核、抓 B站 / 公众号信息、网页的缓存头。钩子不能直接用 TypeScript 的 domain，所以计数逻辑在钩子里另写一份很小的，靠集成测试保证两边一致。
+- **`pb_hooks` 只做五件事**：版本号乐观锁、每日上限和名额复核、抓 B站 / 公众号信息、网页的缓存头、定时备份一天只做一次并拷到备份文件夹（L2）。钩子不能直接用 TypeScript 的 domain，所以计数逻辑在钩子里另写一份很小的，靠集成测试保证两边一致。
 - **网页的缓存头**（`pb_hooks/static.pb.js`，M12 加）：PocketBase 托管网页时不写 `Cache-Control`，浏览器会按修改时间自己估缓存时长，发布后可能拿着旧的 `index.html` 去找已删掉的脚本，白屏。所以接口、后台和 `/assets/` 以外的路径都加 `no-cache`（每次问服务器，没变就 304）；`/assets/` 的文件名带内容哈希，照常缓存。
 - **条目的钩子**（`pb_hooks/items.pb.js`，检查逻辑在 `items_checks.js`）：只管经接口来的请求，应用和后台都算，batch 里的每一步也会触发。检查和写入放在同一个事务里，两个同时到的请求会排队。更新 `items` 必须带读到的 `version`，和库里一致才放行并 +1。每日上限只在“新排进某天”时检查（新建，或计划日期变了，且状态是已排期），所以取消完成不拦。名额上限（M15）只在“新进入某个池子”时检查（状态是池中，并且是新建、换了池子，或者原来的状态不是池中也不是已完成），所以改文字、池子里的取消完成不拦。
 - **钩子拒绝时的响应**：`data.<字段>.code` 是给应用认的标识——`data.version.code` 为 `version_conflict`（409）或 `version_required`（400），`data.planned_date.code` 为 `day_full`（400），`data.pool.code` 为 `pool_full`（400，M15 加）。在 batch 里整批返回 400，同样的内容在 `data.requests.<第几个>.response` 里。
@@ -73,6 +73,7 @@
   - 更新前备份：PocketBase 停着时用 fflate 把 `pb_data` 打成 `pre_update_<UTC 时间>.zip`，放进 `pb_data\backups\`，排除的目录和 PocketBase 自己的备份一样，留最近 10 份。第一次装（还没有 `data.db`）不打。
   - `launch.json`：网址、程序、参数（`serve --http=127.0.0.1:8091` 加上 `pocketBaseArgs`）、环境变量、日志文件。外壳只在它的网址和自己编译进去的一样时才管：指向服务器的外壳、加载 `npm run dev` 的调试版本都不会去拉起本机的 PocketBase。`npm run local -- serve` 也按它启动，参数和外壳拉起的完全一样。
   - 外壳拉起 PocketBase：端口没人监听、自己拉起的也不在运行时才拉，最多等 15 秒开始监听再加载页面；进程退出了就不等，原因在 `pocketbase.log`。Windows 上带 `CREATE_NO_WINDOW`，不弹命令行窗口。退出时结束自己拉起的那个：Windows 上没有给命令行程序发“请退出”的简单办法，SQLite 提交了的事务不会因此丢。端口原来就有人在听（比如 `npm run local -- serve`）时不拉，退出时也不关。
+  - 备份文件夹（`--backup-dir`）和恢复（`npm run local -- restore`）见“备份”（L2）。
   - 外壳的 `local_data_dir()` 和脚本的 `localAppData()` 指同一个地方。在 Linux 上是 `~/.local/share`，只为了在没有 Windows 的地方试。
   - 在 Linux 的虚拟显示器里试过：路径带中文和空格；外壳拉起 PocketBase、退出时关掉；`--quit`；外壳开着时 `npm run local` 停掉它、打备份、换版本、再打开；开机自启（`--autostart`）只进托盘；窗口的位置、大小、最大化记得住，记下的位置不在屏幕上时居中、比屏幕大时缩小；`window.open` 交给系统浏览器。WebKitGTK 里点 `target="_blank"` 的链接不发新窗口请求，链接这一项只能在 Windows 上确认。
 - **Windows 外壳**（M13，`src-tauri/`）：
@@ -98,7 +99,11 @@
   - 外壳在运行时给服务器网址加一条权限（`CapabilityBuilder`），网页只能发通知、收发事件，别的外壳能力一概不开放。通知直接调插件命令 `plugin:notification|notify`（`src/lib/desktop.ts`）：插件自带的 `sendNotification` 不返回结果，失败了网页不知道。前端只加了 `@tauri-apps/api`。
   - 点通知打开窗口（通知插件的 `on_action`）。Windows 上只认还在屏幕上的通知，进了通知中心再点没反应，那时用托盘打开。
   - 本机验证过（Linux 的虚拟显示器里）：窗口藏起来后按时发出了通知（看到了系统通知的 D-Bus 调用），任务处理完后不发；服务器没开时启动，服务器开了以后一分钟内自己加载出来，之后不再重新打开；程序开着时在别处加任务、改提醒时间，把窗口叫到前台后列表马上更新、按新时间提醒；不碰窗口只改提醒时间，几分钟后也按新时间提醒。WebView2 上的表现要装到 Windows 上确认。
-- **备份**：定时备份由迁移 `1794312004` 开启，每天北京时间 4:00（PocketBase 的定时任务按 UTC 算，写成 `0 20 * * *`），留最近 7 份。发布前备份是停服务后把 `pb_data` 打成 `pre_deploy_<UTC 时间>.zip` 放进 `pb_data/backups/`，排除的目录和 PocketBase 自己的备份相同，后台能直接恢复（本机模拟过一次发布 + 恢复）。PocketBase 只清理自己的定时备份，发布前备份由发布脚本清理。
+- **备份**：
+  - 定时备份由迁移 `1794312004` 开启，留最近 7 份；`1794312006`（L2）把它改成每 10 分钟触发一次（`*/10 * * * *`），钩子（`pb_hooks/backups.pb.js`，逻辑在 `backups.js`）让它一天只真做一次：这次是定时备份、而且备份目录里已经有一份做于今天的定时备份，就不调 `e.next()`，跳过。“今天”按 PocketBase 所在机器的时区，从文件名里的 UTC 时间换算（`@auto_pb_backup_<应用名>_<UTC 时间>.zip`），不看文件的修改时间。服务器上一样适用。
+  - 每次备份完（定时的、后台手动点的都算），设了备份文件夹（环境变量 `TODO_LEDGER_BACKUP_DIR`，本机运行时由 `npm run local -- --backup-dir` 设）就拷一份过去，先写 `.partial` 再改名。那边的定时备份按 `cronMaxKeep` 只留最近几份，别的文件不动。拷不过去只记日志（后台 Logs），备份本身照样成功。没设就不拷。
+  - 发布前备份是停服务后把 `pb_data` 打成 `pre_deploy_<UTC 时间>.zip` 放进 `pb_data/backups/`，排除的目录和 PocketBase 自己的备份相同，后台能直接恢复（本机模拟过一次发布 + 恢复）。本机运行的更新前、恢复前备份（`pre_update_`、`pre_restore_`）格式一样，各留 10 份，设了备份文件夹也拷过去。PocketBase 只清理自己的定时备份，别的由各自的脚本清理。
+  - 恢复：服务器上在后台点恢复。本机运行（Windows）用 `npm run local -- restore <备份.zip>`：PocketBase 后台的恢复要重启自己，Windows 上做不到（它的文档写着恢复只在 UNIX 系统上能用，源码里重启在 Windows 上直接返回错误），见 `hard-problems.md`。脚本先停外壳和 PocketBase，打一份恢复前备份，把备份解到 `pb_data.restore`，把现在的 `backups` 挪过去，再换成 `pb_data`。只认带 `data.db` 的 zip，路径跑出目录的拒绝。
 - **shadcn/ui** 组件用到哪个加哪个，不一次性全部引入。已初始化：`components.json`，组件在 `src/components/ui/`，`cn` 在 `src/lib/utils.ts`，进出场动画用 `tw-animate-css`。用 CLI 加组件后检查它有没有往 `index.css` 写 `.dark` 变量块或 `@custom-variant dark`，有就删掉：夜间值已经写在 `light-dark()` 里了。`Toaster`（sonner）去掉了 next-themes，直接跟随系统。
 - **主题**：颜色变量在 `src/styles/theme.css`，变量名沿用 shadcn/ui 的约定；每个变量用 `light-dark(日间, 夜间)` 一行写两个值，跟随系统靠 `color-scheme: light dark`。拖延三级色是 `--delay-1`（黄）、`--delay-2`（橙）、`--delay-3`（红）。字号和间距用 Tailwind 的主题变量，要改在 `src/styles/index.css` 的 `@theme` 里覆盖。组件里只用 `bg-background`、`text-delay-2` 这类语义类名，不写具体颜色。
 - **应用名**：`todo-ledger`，只写在 `src/copy.ts`；`index.html` 的标题在构建时从它取。
@@ -296,7 +301,7 @@ PocketBase 跑在自己的电脑上，外壳加载本机的网页。做完就开
 | # | 内容 | 验证 | 状态 |
 | --- | --- | --- | --- |
 | L1 | 本机运行：一条命令把 PocketBase、迁移、钩子和打包好的网页装到仓库之外并更新；外壳指向本机网址，自己拉起 PocketBase；打安装包时能指定网址；`deploy.md` 加“本机运行”一节 | 装好后能登录使用；关窗后还在托盘；重启电脑自动启动，只在托盘里，没有多出命令行窗口；从托盘退出再打开、重启电脑后从托盘打开，窗口的大小位置、停在的页面、滚到哪、写了一半的字都和关之前一样；提醒按 M14 的方法试一遍；点池子卡片上的链接，用系统浏览器打开；`npm run pb` 和 `npm run dev` 照常能开，和真数据互不影响（`deploy.md` 的“本机运行的检查清单”） | 完成 |
-| L2 | 备份：每天电脑开着时自动备份一次，备份完拷一份到网盘文件夹 | 电脑醒来后十分钟内，后台 Backups 和网盘文件夹里各出现一份当天的备份；再更新一次，两边都多出一份更新前备份；用网盘里的备份在后台恢复一次 | — |
+| L2 | 备份：每天电脑开着时自动备份一次，备份完拷一份到网盘文件夹 | 电脑醒来后十分钟内，后台 Backups 和网盘文件夹里各出现一份当天的备份；再更新一次，两边都多出一份更新前备份；用网盘里的备份恢复一次（`npm run local -- restore`，后台的恢复在 Windows 上不能用） | 完成 |
 
 前提：开发和日常用的是同一台 Windows 电脑，仓库和 Node 都在上面；这台电脑经常睡眠或关机；备份要自动拷到网盘的同步文件夹。
 
@@ -327,6 +332,13 @@ L2 的做法：
 - `concepts.md` 里“定时备份”那一行跟着改。“定时任务不补跑错过的那一次”符合 `hard-problems.md` 的收录条件，在 L2 的 commit 里记。
 - “`pb_hooks` 只做四件事”那条约定要加上备份。
 
+L2 做完的样子写在技术约定的“备份”里。和上面计划不一样的地方：
+
+- 开工先验证的两件事都做得到：钩子不调 `e.next()` 就跳过了这次备份，读写文件用 `$os`（30 MB 的备份拷一次几十毫秒）。所以照原计划做，拷贝不经过外壳。
+- 计划里的验证是“用网盘里的备份在后台恢复一次”。PocketBase 的后台恢复在 Windows 上不能用，改成 `npm run local -- restore`。
+- 备份文件夹用 `npm run local -- --backup-dir` 设，记在 `config\options.json`，经 `launch.json` 的环境变量交给 PocketBase。
+- 更新前备份之外，恢复前也打一份；两种都拷到备份文件夹。
+- 集成测试用 PocketBase 的 crons 接口（`POST /api/crons/__pbAutoBackup__`）手动触发定时备份；“今天”按时区算的那一条让测试里的 PocketBase 跑在东八区（`tests/pb/backups.test.ts`）。
 这个阶段的检查清单走完，M13、M14 也就在真 Windows 上验证过了，PRD 的“Tauri 打包”可以勾上。
 
 ### 阶段 10 · 服务器和手机（S1–S2、M29）

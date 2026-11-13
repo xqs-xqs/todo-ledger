@@ -18,8 +18,10 @@ PocketBase 跑在这台电脑上，网址是 `http://127.0.0.1:8091`，只有这
 ├── app\                 正在用的版本：pocketbase.exe、迁移、钩子、网页（dist\）、version.txt（装的是哪一版）
 ├── app.prev\            上一版，回退用
 ├── pb_data\             数据，更新不会动它
-│   └── backups\         定时备份和更新前备份（pre_update_*.zip）
-├── config\launch.json   外壳怎么启动 PocketBase，由 npm run local 生成
+│   └── backups\         定时备份、更新前备份（pre_update_*.zip）、恢复前备份（pre_restore_*.zip）
+├── config\
+│   ├── launch.json      外壳怎么启动 PocketBase，由 npm run local 生成
+│   └── options.json     记住的备份文件夹
 └── pocketbase.log       PocketBase 的输出，它起不来时看这里
 ```
 
@@ -32,13 +34,13 @@ PocketBase 跑在这台电脑上，网址是 `http://127.0.0.1:8091`，只有这
 
 1. GitHub 仓库 → Settings → Secrets and variables → Actions → **Variables** → New repository variable：`APP_URL`，值是 `http://127.0.0.1:8091`。
 2. 按下面“电脑上的安装包”的第 1–3 步打安装包、装上。
-3. **Windows**，仓库目录下，在 main 上：
+3. **Windows**，仓库目录下，在 main 上。备份文件夹换成网盘同步文件夹里的一个文件夹（见下面的“备份和恢复”）：
 
    ```powershell
    git switch main
    git pull
    npm ci
-   npm run local
+   npm run local -- --backup-dir "D:\OneDrive\todo-ledger 备份"
    ```
 
 4. 建账号（**Windows**）：
@@ -64,9 +66,27 @@ npm ci
 npm run local
 ```
 
-`npm run local` 先打包网页，再让外壳正常退出（它会关掉 PocketBase），打一份更新前备份，换上新版本，最后把外壳重新打开。不在 main 上、或者有没提交的改动时，它会先问一句：真数据会跑这一版的迁移。
+`npm run local` 先打包网页，再让外壳正常退出（它会关掉 PocketBase），打一份更新前备份，换上新版本，最后把外壳重新打开。不在 main 上、或者有没提交的改动时，它会先问一句：真数据会跑这一版的迁移。备份文件夹第一次设了以后会记住，不用每次给。
 
 只改了网页、迁移、钩子时不用重装外壳；`src-tauri/` 改了才要重新打安装包。
+
+### 备份和恢复
+
+- **定时备份**：电脑开着时 PocketBase 每 10 分钟看一次，今天还没有定时备份就做一份，所以电脑醒来十分钟内会有当天的那份。留最近 7 份，在后台 Settings → Backups 里能看到、下载。
+- **备份文件夹**：每份备份做完（定时的、更新前的、恢复前的、后台手动点的）都拷一份到备份文件夹，网盘的同步软件再把它传上去。那边的定时备份也只留最近 7 份，更新前、恢复前的各留 10 份，后台手动做的不删。设定或者换一个：
+
+  ```powershell
+  npm run local -- --backup-dir "D:\OneDrive\todo-ledger 备份"
+  ```
+
+  给 `""` 就不再拷。备份文件夹不能放在 `%LOCALAPPDATA%\todo-ledger-data\` 里面，反过来也不行。拷不过去（比如网盘的盘没挂上）时备份照样做，原因在后台 Logs 里。
+- **恢复**：不要用后台 Backups 里的“恢复”，它在 Windows 上不能用（PocketBase 要重启自己，Windows 上做不到）。用（**Windows**）：
+
+  ```powershell
+  npm run local -- restore "D:\OneDrive\todo-ledger 备份\pre_update_20261113_020000.zip"
+  ```
+
+  它会停掉外壳和 PocketBase，先打一份恢复前备份，再换上那份数据，最后把外壳打开。后台 Backups 里的备份在 `%LOCALAPPDATA%\todo-ledger-data\pb_data\backups\`，也可以直接给那里的文件。恢复之后的改动都会丢掉。
 
 ### 外壳拉不起 PocketBase 时
 
@@ -74,7 +94,7 @@ npm run local
 
 ### 回退到上一版
 
-从托盘退出，把 `app` 改名（比如 `app.bad`），`app.prev` 改名成 `app`，再打开 todo-ledger。新版本带了新的迁移时，表结构已经改了，还要用这次的更新前备份恢复数据。
+从托盘退出，把 `app` 改名（比如 `app.bad`），`app.prev` 改名成 `app`，再打开 todo-ledger。新版本带了新的迁移时，表结构已经改了，还要用这次的更新前备份恢复数据（`npm run local -- restore`，见“备份和恢复”）。
 
 ### 调试外壳
 
@@ -94,6 +114,9 @@ $env:APP_URL = "http://127.0.0.1:8091"; npm run desktop
 - 收尾提醒：按“检查清单”里收尾提醒那一条试一遍，后台在 `http://127.0.0.1:8091/_/`。
 - 池子卡片上有链接的标题，点了用系统浏览器打开，外壳里不弹新窗口。
 - `npm run pb` 和 `npm run dev` 照常能开：`http://localhost:5173` 里看不到真数据，真数据里也没有开发时建的东西。
+- 备份：让电脑睡眠一夜，第二天醒来后十分钟内，后台 Backups 和备份文件夹里各出现一份当天的 `@auto_pb_backup_*.zip`。
+- 再更新一次（`npm run local`）：两边都多出一份 `pre_update_*.zip`。
+- 用备份文件夹里的一份备份 `npm run local -- restore` 一次：恢复之后的改动没了，外壳自己重新打开，两边多出一份 `pre_restore_*.zip`。
 
 ## 服务器上是什么样子
 
@@ -108,7 +131,7 @@ $env:APP_URL = "http://127.0.0.1:8091"; npm run desktop
 
 - 发布包由 `scripts/release.ts` 生成。`pb.sh` 的启动参数和本机 `npm run pb` 用的是同一个函数（`scripts/pocketbase.ts` 的 `pocketBaseArgs`），PocketBase 的版本也跟着那个文件走。
 - 服务的配置在 `deploy/todo-ledger.service`。部署用户只能用 sudo 启停这一个服务（`deploy/todo-ledger.sudoers`）。
-- 定时备份由迁移开启：每天北京时间 4:00，留最近 7 份。每次发布前，发布脚本先停服务，再打一份 `pre_deploy_*.zip`（留最近 10 份）。两种备份都能在后台恢复。
+- 定时备份由迁移开启：每 10 分钟看一次，今天还没有就做一份，留最近 7 份。每次发布前，发布脚本先停服务，再打一份 `pre_deploy_*.zip`（留最近 10 份）。两种备份都能在后台恢复。
 
 ## 1. 准备服务器和域名
 

@@ -159,10 +159,10 @@ test("枚举和日期格式由表结构把关", async () => {
   ]);
 });
 
-test("定时备份已开启：每天北京时间 4:00，留 7 份", async () => {
+test("定时备份已开启：每 10 分钟检查一次（一天只做一次，见 backups.test.ts），留 7 份", async () => {
   const { body } = await pb.superuser<{
     backups: { cron: string; cronMaxKeep: number };
   }>("GET", "/api/settings");
 
-  expect(body.backups).toMatchObject({ cron: "0 20 * * *", cronMaxKeep: 7 });
+  expect(body.backups).toMatchObject({ cron: "*/10 * * * *", cronMaxKeep: 7 });
 });
