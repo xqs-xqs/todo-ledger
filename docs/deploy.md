@@ -1,8 +1,99 @@
 # 部署
 
-把 todo-ledger 部署到一台 Ubuntu 服务器上：PocketBase 托管数据和网页，带域名启动时自动申请 HTTPS 证书。第一次按 1–9 步做一遍，之后每次更新只要第 10 步。
+两种跑法，同一套程序、迁移、钩子和网页：
+
+- **本机运行**（现在用的）：PocketBase 跑在自己的 Windows 电脑上，外壳加载本机的网页。见下一节。
+- **服务器**（阶段 10）：部署到一台 Ubuntu 服务器上，PocketBase 托管数据和网页，带域名启动时自动申请 HTTPS 证书。第一次按 1–9 步做一遍，之后每次更新只要第 10 步。本机的数据用备份恢复过去。
 
 命令里的 `你的域名`、`服务器IP` 换成自己的。标着 **Windows** 的在自己电脑的 PowerShell 里运行，在仓库目录下；标着 **服务器** 的在 SSH 登录服务器后运行。
+
+## 本机运行
+
+PocketBase 跑在这台电脑上，网址是 `http://127.0.0.1:8091`，只有这台电脑能访问。外壳打开时自己在后台拉起它，从托盘退出时关掉它。
+
+### 电脑上是什么样子
+
+```text
+%LOCALAPPDATA%\todo-ledger-data\
+├── app\                 正在用的版本：pocketbase.exe、迁移、钩子、网页（dist\）、version.txt（装的是哪一版）
+├── app.prev\            上一版，回退用
+├── pb_data\             数据，更新不会动它
+│   └── backups\         定时备份和更新前备份（pre_update_*.zip）
+├── config\launch.json   外壳怎么启动 PocketBase，由 npm run local 生成
+└── pocketbase.log       PocketBase 的输出，它起不来时看这里
+```
+
+- 端口是 8091。开发用的 `npm run pb` 是 8090、数据在仓库的 `pb_data\`，两边互不影响，验证 PR 时碰不到真数据。
+- 运行的是复制过去的那一份，不是仓库里的文件：仓库切到别的分支时，真数据不会跟着跑那个分支的迁移和钩子。
+- 外壳装在 `%LOCALAPPDATA%\todo-ledger\`，卸载外壳不会删掉数据。
+- 外壳打开时，8091 没人监听就在后台拉起 PocketBase（不弹命令行窗口），等它起来再加载页面。PocketBase 中途停了，外壳一分钟内重新拉起。
+
+### 第一次
+
+1. GitHub 仓库 → Settings → Secrets and variables → Actions → **Variables** → New repository variable：`APP_URL`，值是 `http://127.0.0.1:8091`。
+2. 按下面“电脑上的安装包”的第 1–3 步打安装包、装上。
+3. **Windows**，仓库目录下，在 main 上：
+
+   ```powershell
+   git switch main
+   git pull
+   npm ci
+   npm run local
+   ```
+
+4. 建账号（**Windows**）：
+
+   ```powershell
+   npm run local -- serve
+   ```
+
+   浏览器打开它打印的那个链接（`http://127.0.0.1:8091/_/#/pbinstall/...`），建后台的超级管理员；然后在后台的 `users` 表里建应用的登录账号。回到 PowerShell 按 Ctrl+C 停掉。
+
+   如果它说“已经在运行了”，是外壳已经拉起了 PocketBase：链接在 `%LOCALAPPDATA%\todo-ledger-data\pocketbase.log` 里。
+
+5. 从开始菜单打开 todo-ledger，登录。
+
+### 以后更新
+
+改动合并到 main 之后（**Windows**）：
+
+```powershell
+git switch main
+git pull
+npm ci
+npm run local
+```
+
+`npm run local` 先打包网页，再让外壳正常退出（它会关掉 PocketBase），打一份更新前备份，换上新版本，最后把外壳重新打开。不在 main 上、或者有没提交的改动时，它会先问一句：真数据会跑这一版的迁移。
+
+只改了网页、迁移、钩子时不用重装外壳；`src-tauri/` 改了才要重新打安装包。
+
+### 外壳拉不起 PocketBase 时
+
+窗口里是连不上的出错页：先看 `pocketbase.log`。急着用的话，运行 `npm run local -- serve` 并开着这个 PowerShell 窗口，外壳一分钟内会自己加载出来。
+
+### 回退到上一版
+
+从托盘退出，把 `app` 改名（比如 `app.bad`），`app.prev` 改名成 `app`，再打开 todo-ledger。新版本带了新的迁移时，表结构已经改了，还要用这次的更新前备份恢复数据。
+
+### 调试外壳
+
+`npm run desktop` 和装好的外壳共用一把单实例锁：先从托盘退出装好的那个。调试版默认加载 `npm run dev` 的页面，不会去拉起本机的 PocketBase；要调试拉起这一块：
+
+```powershell
+$env:APP_URL = "http://127.0.0.1:8091"; npm run desktop
+```
+
+### 本机运行的检查清单
+
+- 装好后能登录使用。
+- 关掉窗口后托盘里还有图标，左键单击能打开。
+- 重启电脑后自动启动：只在托盘里，没有多出命令行窗口；任务管理器的“详细信息”里有 `pocketbase.exe`。
+- 把窗口拖到别处、拉大，打开“事项池”，在某一列里往下滚，在“新任务”或灵感的输入框里写几个字（不提交）。从托盘退出再打开、重启电脑后从托盘打开，窗口的大小和位置、停在的页面、滚到哪、写了一半的字都和关之前一样。最大化后再试一次。
+- 有外接显示器的话：窗口放在外接屏上，从托盘退出，拔掉外接屏再打开：窗口在主屏中间。
+- 收尾提醒：按“检查清单”里收尾提醒那一条试一遍，后台在 `http://127.0.0.1:8091/_/`。
+- 池子卡片上有链接的标题，点了用系统浏览器打开，外壳里不弹新窗口。
+- `npm run pb` 和 `npm run dev` 照常能开：`http://localhost:5173` 里看不到真数据，真数据里也没有开发时建的东西。
 
 ## 服务器上是什么样子
 
@@ -157,7 +248,7 @@ sudo journalctl -u todo-ledger -n 100
 
 ## 电脑上的安装包
 
-网页能用之后再打安装包：它打开的就是 `https://你的域名`。
+外壳加载的网址在打安装包时定下：设了仓库变量 `APP_URL`（本机运行）就是它，没设就是 `https://你的域名`（`APP_DOMAIN`）。用服务器时要先让网页能用，再打安装包。
 
 1. GitHub 仓库 → Actions → 左边选“桌面安装包” → Run workflow。第一次要编译十几分钟，以后有缓存会快一些。
 2. 跑完后在这次运行的页面底部 Artifacts 里下载 `todo-ledger-windows`，解压出 `.exe` 安装包，双击安装。
