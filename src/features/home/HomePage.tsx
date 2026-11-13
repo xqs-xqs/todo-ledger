@@ -74,8 +74,8 @@ function Home({ settings }: { settings: Settings }) {
     SCHEDULE_MODES,
     "today",
   );
-  // 切到日程再切回来，还停在原来那个池子（手机上按池子分页时）
-  const [pool, setPool] = useRestoredState<Pool>("pool", "unscheduled", isPool);
+  // 切到日程再切回来，还停在原来那个池子（手机上按池子分页时）；第一次打开是灵感，打开就能写
+  const [pool, setPool] = useRestoredState<Pool>("pool", "idea", isPool);
   const items = query.data;
   const makeup = items !== undefined && needsMakeup(items, today);
   useMakeupDoneToast(makeup);

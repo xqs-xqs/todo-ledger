@@ -4,8 +4,12 @@
 import type { DateString } from "./dates";
 import type { DelayLevels } from "./delay";
 
-/** 池子的英文标识（周期事项单独一张表，不在这里）。 */
+/**
+ * 池子的英文标识（周期事项单独一张表，不在这里）。界面上按这个顺序排：
+ * 灵感排第一，想到什么打开就能写。
+ */
 export const POOLS = [
+  "idea", // 灵感
   "unscheduled", // 待安排
   "question", // 疑问
   "ponder", // 待思考
@@ -15,7 +19,6 @@ export const POOLS = [
   "article", // 待看文章
   "want", // 想做
   "buy", // 待买
-  "idea", // 灵感
 ] as const;
 
 export type Pool = (typeof POOLS)[number];

@@ -20,6 +20,7 @@ import { isBoolean } from "@/lib/devicePrefs";
 
 import { IdeaNotebook } from "./IdeaNotebook";
 import { NewPoolItemForm } from "./NewPoolItemForm";
+import { poolColumnId } from "./poolColumnId";
 import { PoolItemCard } from "./PoolItemCard";
 
 interface Props {
@@ -32,8 +33,13 @@ interface Props {
   className?: string;
 }
 
+/** 灵感以外的九个池子，在右边排成两行：上面五个，下面四个 */
+const GRID_POOLS = POOLS.filter((pool) => pool !== "idea");
+
 /**
- * 宽屏上的事项池：看板，每个池子一列，列头写名额（满了标红）。
+ * 宽屏上的事项池看板，列头写名额（满了标红）。
+ * 灵感在最左边占满一整列，想到什么打开就能写；其余九个在右边排成两行，每格半屏高。
+ * 每格最窄 208px（卡片上的按钮悬停才出现，窄一点也放得下标题），窗口放不下时整块横着滚（组合视图左边就是这样）。
  * 事项池视图和组合视图的左边都用它（只能在 BoardDnd 里面用）；手机上是按池子分页（PoolsPage）。
  * 卡片能拖到别的池子（换池），组合视图里还能拖进今天、明天。
  */
@@ -55,20 +61,24 @@ export function PoolBoard({
       <StatusMessage text={copy.common.loading} />
     );
   }
-  const items = query.data;
+  const column = (pool: Pool, className: string) => (
+    <PoolColumn
+      key={pool}
+      pool={pool}
+      today={today}
+      settings={settings}
+      items={query.data}
+      scheduleItems={scheduleItems}
+      scrollKey={`${scrollKey}:${pool}`}
+      className={className}
+    />
+  );
   return (
     <Board className={className} scrollKey={scrollKey}>
-      {POOLS.map((pool) => (
-        <PoolColumn
-          key={pool}
-          pool={pool}
-          today={today}
-          settings={settings}
-          items={items}
-          scheduleItems={scheduleItems}
-          scrollKey={`${scrollKey}:${pool}`}
-        />
-      ))}
+      {column("idea", "w-72")}
+      <div className="grid flex-1 grid-cols-[repeat(5,minmax(13rem,1fr))] grid-rows-2 gap-3">
+        {GRID_POOLS.map((pool) => column(pool, "min-h-0"))}
+      </div>
     </Board>
   );
 }
@@ -84,7 +94,8 @@ function PoolColumn({
   items,
   scheduleItems,
   scrollKey,
-}: Omit<Props, "className"> & { pool: Pool; items: readonly Item[] }) {
+  className,
+}: Props & { pool: Pool; items: readonly Item[] }) {
   // 展开着的添加表单关掉再打开还展开着
   const [adding, setAdding] = useRestoredState(
     `adding:${pool}`,
@@ -105,8 +116,8 @@ function PoolColumn({
       title={name}
       count={copy.board.count(count, limit)}
       full={count >= limit}
-      // 卡片右边有两个按钮，太窄的话标题一行只剩几个字
-      className="w-80"
+      className={className}
+      id={poolColumnId(pool)}
       dropRef={drop.ref}
       highlight={drop.verdict && "accept"}
       scrollKey={scrollKey}
@@ -168,5 +179,6 @@ function DraggablePoolItem({
   ...card
 }: Omit<Parameters<typeof PoolItemCard>[0], "drag"> & { from: ListRef }) {
   const drag = useDraggableCard(card.item, from);
-  return <PoolItemCard {...card} drag={drag} />;
+  // 看板的格子窄，两个按钮平时收起来，鼠标移上去或键盘聚焦时才出现
+  return <PoolItemCard {...card} drag={drag} compact />;
 }

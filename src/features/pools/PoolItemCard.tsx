@@ -18,6 +18,11 @@ interface Props {
   scheduleItems: readonly Item[] | undefined;
   /** 在宽屏的看板里能拖（拖进日程、拖到别的池子） */
   drag?: DragHandle;
+  /**
+   * 看板的格子窄：右边两个按钮平时不显示，鼠标移到卡片上、或者键盘聚焦到卡片里时才出现在右上角，
+   * 标题能用满整行。手机上一直显示（没有悬停）。
+   */
+  compact?: boolean;
 }
 
 /**
@@ -31,8 +36,18 @@ export function PoolItemCard({
   items,
   scheduleItems,
   drag,
+  compact = false,
 }: Props) {
   const { complete, busy } = useCompleteItem(settings);
+  const buttons = (
+    <ItemButtons
+      item={item}
+      today={today}
+      settings={settings}
+      items={items}
+      scheduleItems={scheduleItems}
+    />
+  );
 
   return (
     <li
@@ -41,6 +56,7 @@ export function PoolItemCard({
       style={drag?.style}
       className={cn(
         "bg-card text-card-foreground flex items-start gap-3 rounded-xl border p-3",
+        compact && "group relative",
         drag && "cursor-grab",
         drag?.dimmed && "opacity-40",
       )}
@@ -75,13 +91,18 @@ export function PoolItemCard({
           </p>
         )}
       </div>
-      <ItemButtons
-        item={item}
-        today={today}
-        settings={settings}
-        items={items}
-        scheduleItems={scheduleItems}
-      />
+      {compact ? (
+        <div
+          className={cn(
+            "bg-card absolute top-1.5 right-1.5 flex rounded-lg shadow-xs transition-opacity [&>button]:m-0",
+            "pointer-events-none opacity-0 group-focus-within:pointer-events-auto group-focus-within:opacity-100 group-hover:pointer-events-auto group-hover:opacity-100",
+          )}
+        >
+          {buttons}
+        </div>
+      ) : (
+        buttons
+      )}
     </li>
   );
 }

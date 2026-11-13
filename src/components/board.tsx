@@ -45,6 +45,8 @@ interface ColumnProps {
   highlight?: "accept" | "reject" | null;
   /** 这一列上下滚到哪，记在这个键下 */
   scrollKey?: string | null;
+  /** 页面上的 id，缩略图点了用它滚到这一列 */
+  id?: string;
   children: ReactNode;
 }
 
@@ -58,12 +60,14 @@ export function BoardColumn({
   dropRef,
   highlight,
   scrollKey = null,
+  id,
   children,
 }: ColumnProps) {
   const scrollRef = useRestoredScroll(scrollKey);
   return (
     <section
       ref={dropRef}
+      id={id}
       aria-label={title}
       className={cn(
         "bg-secondary/60 flex h-full shrink-0 flex-col rounded-xl transition-shadow",
