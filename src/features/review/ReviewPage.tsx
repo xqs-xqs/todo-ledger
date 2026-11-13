@@ -5,6 +5,7 @@ import type { DateString } from "@/domain/dates";
 import { reviewQueue } from "@/domain/review";
 import type { Item, Settings } from "@/domain/types";
 import { NewTaskForm } from "@/features/today/NewTaskForm";
+import { useRestoredWindowScroll } from "@/hooks/useRestoredScroll";
 
 import { PlanTomorrow } from "./PlanTomorrow";
 import { ReviewCard } from "./ReviewCard";
@@ -27,6 +28,7 @@ interface Props {
  */
 export function ReviewPage({ mode, settings, today, items, onExit }: Props) {
   const queue = reviewQueue(items, today);
+  useRestoredWindowScroll(`review:${mode}`, true);
   const makeup = mode === "makeup";
   const exit = onExit && (
     <Button variant="ghost" size="sm" onClick={onExit}>

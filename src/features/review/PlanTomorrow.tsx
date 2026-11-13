@@ -1,5 +1,3 @@
-import { useState } from "react";
-
 import { StatusMessage } from "@/components/page";
 import { Button } from "@/components/ui/button";
 import { copy } from "@/copy";
@@ -8,8 +6,9 @@ import { addDays, type DateString } from "@/domain/dates";
 import { poolList } from "@/domain/pools";
 import { countOnDay, isDayFull, scheduleItem } from "@/domain/schedule";
 import { upcomingByDate } from "@/domain/today";
-import type { Item, Pool, Settings } from "@/domain/types";
+import { isPool, type Item, type Pool, type Settings } from "@/domain/types";
 import { PoolTabs } from "@/features/pools/PoolTabs";
+import { useRestoredState } from "@/hooks/useRestoredState";
 import { useSubmit } from "@/hooks/useSubmit";
 
 interface Props {
@@ -26,7 +25,11 @@ interface Props {
  */
 export function PlanTomorrow({ settings, today, items, onFinish }: Props) {
   const pooled = usePoolItems();
-  const [pool, setPool] = useState<Pool>("unscheduled");
+  const [pool, setPool] = useRestoredState<Pool>(
+    "plan-pool",
+    "unscheduled",
+    isPool,
+  );
   const { run, busy } = useSubmit();
   const tomorrow = addDays(today, 1);
   const limit = settings.daily_limit;

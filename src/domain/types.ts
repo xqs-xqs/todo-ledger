@@ -20,6 +20,11 @@ export const POOLS = [
 
 export type Pool = (typeof POOLS)[number];
 
+/** 是不是一个池子的标识（读本机存的界面状态时用，存的可能是旧的或坏的）。 */
+export function isPool(value: unknown): value is Pool {
+  return POOLS.some((pool) => pool === value);
+}
+
 export type ItemState =
   | "pooled" // 池中
   | "scheduled" // 已排期

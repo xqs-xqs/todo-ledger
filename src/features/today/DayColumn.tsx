@@ -18,6 +18,8 @@ interface Props {
   settings: Settings;
   /** 日程里的任务（主页取好的），也用来数名额 */
   items: readonly Item[];
+  /** 这一列上下滚到哪记在这个键下 */
+  scrollKey?: string;
   className?: string;
 }
 
@@ -27,7 +29,14 @@ interface Props {
  * 要做的能拖到别的日子、能在这一天里排顺序（只能在 BoardDnd 里面用）；做完的不能拖。
  * 手动排过的，列头有“按规则重排”。
  */
-export function DayColumn({ date, today, settings, items, className }: Props) {
+export function DayColumn({
+  date,
+  today,
+  settings,
+  items,
+  scrollKey,
+  className,
+}: Props) {
   const list: ListRef = { kind: "day", date };
   const drop = useDropColumn(list);
   const { pending, done } =
@@ -48,6 +57,7 @@ export function DayColumn({ date, today, settings, items, className }: Props) {
       dropRef={drop.ref}
       highlight={drop.verdict && (drop.verdict === "ok" ? "accept" : "reject")}
       actions={<RuleSortButton list={list} items={items} />}
+      scrollKey={scrollKey}
     >
       {pending.length === 0 && done.length === 0 && (
         <ColumnEmpty text={copy.board.noTasks} />

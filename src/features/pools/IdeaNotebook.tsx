@@ -15,7 +15,9 @@ import {
 } from "@/features/drag/hooks";
 import type { ListRef } from "@/features/drag/lists";
 import { SortableList } from "@/features/drag/SortableList";
+import { useRestoredState } from "@/hooks/useRestoredState";
 import { useSubmit } from "@/hooks/useSubmit";
+import { hasStrings } from "@/lib/devicePrefs";
 import { cn } from "@/lib/utils";
 
 import { ItemButtons } from "./ItemButtons";
@@ -33,6 +35,9 @@ interface Props {
 }
 
 const IDEAS: ListRef = { kind: "pool", pool: "idea" };
+
+const newDraft = () => ({ id: newRecordId(), text: "" });
+const isDraft = (value: unknown) => hasStrings(value, ["id", "text"]);
 
 /** Ctrl / ⌘ + Enter：多行输入里换行用 Enter，提交用这个 */
 const isSubmitKey = (event: KeyboardEvent) =>
@@ -59,15 +64,19 @@ export function IdeaNotebook({
   scheduleItems,
   draggable = false,
 }: Props) {
-  const [text, setText] = useState("");
-  const [id, setId] = useState(() => newRecordId());
+  // 写了一半的，关掉程序再打开还在；提交前定好的 id 也存着，重试时沿用
+  const [draft, setDraft] = useRestoredState("draft:idea", newDraft, isDraft);
+  const { id, text } = draft;
   const input = useRef<HTMLTextAreaElement>(null);
   const { add, busy, dialog } = usePoolAdd({
     settings,
     items,
     onAdded: (saved) => {
-      setText((current) => remainingText(current, saved.title));
-      setId(newRecordId());
+      const next = newRecordId();
+      setDraft((current) => ({
+        id: next,
+        text: remainingText(current.text, saved.title),
+      }));
       // 连着记下一条，不用再点输入框
       input.current?.focus();
     },
@@ -93,7 +102,9 @@ export function IdeaNotebook({
           placeholder={copy.pools.ideas.placeholder}
           rows={3}
           value={text}
-          onChange={(event) => setText(event.target.value)}
+          onChange={(event) =>
+            setDraft((current) => ({ ...current, text: event.target.value }))
+          }
           onKeyDown={(event) => {
             if (isSubmitKey(event)) {
               event.preventDefault();

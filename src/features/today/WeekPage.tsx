@@ -60,7 +60,7 @@ export function WeekPage({
       />
       {items ? (
         <BoardDnd settings={settings} today={today} scheduleItems={items}>
-          <Board className="flex-1">
+          <Board className="flex-1" scrollKey="week">
             {days.map((date) => (
               <DayColumn
                 key={date}
@@ -68,6 +68,7 @@ export function WeekPage({
                 today={today}
                 settings={settings}
                 items={items}
+                scrollKey={`week:${date}`}
                 // 宽屏上七天平分，窗口窄了就横着滚，卡片不至于太挤
                 className="min-w-64 flex-1"
               />

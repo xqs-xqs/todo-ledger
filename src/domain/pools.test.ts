@@ -13,7 +13,7 @@ import {
   type Eviction,
 } from "./pools";
 import { scheduleItem } from "./schedule";
-import { POOLS, type Item, type Pool, type PoolContext } from "./types";
+import { isPool, POOLS, type Item, type Pool, type PoolContext } from "./types";
 
 // 下面的“今天”都是 2026-11-10（本机时间中午 12 点，日界线 04:00）
 const NOON = new Date(2026, 10, 10, 12, 0);
@@ -555,4 +555,10 @@ describe("顺序值：进入池子时按入池时间插进那个池子的列表"
 
     expect(result.ok && result.updates[0]?.changes.rank).toBe(1.5);
   });
+});
+
+test("isPool：认得出池子的标识，别的都不算", () => {
+  expect(POOLS.every(isPool)).toBe(true);
+  expect(isPool("recurring")).toBe(false);
+  expect(isPool(null)).toBe(false);
 });

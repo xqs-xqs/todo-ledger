@@ -1,18 +1,27 @@
 // 看板：一排列，放不下时横着滚；每列的标题固定，下面的内容自己上下滚。
 // 事项池看板（每池一列）、周视图（每天一列）、组合视图共用。
+// 给了 scrollKey 的，滚到哪记在本机，关掉程序再打开滚回去。
 import type { ReactNode } from "react";
 
+import { useRestoredScroll } from "@/hooks/useRestoredScroll";
 import { cn } from "@/lib/utils";
 
 export function Board({
   children,
   className,
+  scrollKey = null,
 }: {
   children: ReactNode;
   className?: string;
+  /** 横着滚到哪，记在这个键下 */
+  scrollKey?: string | null;
 }) {
+  const scrollRef = useRestoredScroll(scrollKey);
   return (
-    <div className={cn("flex min-h-0 gap-3 overflow-x-auto pb-2", className)}>
+    <div
+      ref={scrollRef}
+      className={cn("flex min-h-0 gap-3 overflow-x-auto pb-2", className)}
+    >
       {children}
     </div>
   );
@@ -34,6 +43,8 @@ interface ColumnProps {
   dropRef?: (node: HTMLElement | null) => void;
   /** 有卡片拖到这一列上方：能放就亮起来，放不下（比如那天满了）标红 */
   highlight?: "accept" | "reject" | null;
+  /** 这一列上下滚到哪，记在这个键下 */
+  scrollKey?: string | null;
   children: ReactNode;
 }
 
@@ -46,8 +57,10 @@ export function BoardColumn({
   className,
   dropRef,
   highlight,
+  scrollKey = null,
   children,
 }: ColumnProps) {
+  const scrollRef = useRestoredScroll(scrollKey);
   return (
     <section
       ref={dropRef}
@@ -80,7 +93,10 @@ export function BoardColumn({
           {actions}
         </div>
       </header>
-      <div className="min-h-0 flex-1 space-y-2 overflow-y-auto px-2 pt-1 pb-2">
+      <div
+        ref={scrollRef}
+        className="min-h-0 flex-1 space-y-2 overflow-y-auto px-2 pt-1 pb-2"
+      >
         {children}
       </div>
     </section>

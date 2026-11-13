@@ -49,6 +49,7 @@ export function ComboPage({
             today={today}
             settings={settings}
             scheduleItems={items}
+            scrollKey="combo"
           />
           {/* 底下留出和看板一样的空：看板要给横向滚动条留位置 */}
           <div className="flex shrink-0 gap-3 border-l pb-2 pl-3">
@@ -60,6 +61,7 @@ export function ComboPage({
                   today={today}
                   settings={settings}
                   items={items}
+                  scrollKey={`combo:${date}`}
                   className="w-72"
                 />
               ))

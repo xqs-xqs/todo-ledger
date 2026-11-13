@@ -28,6 +28,7 @@ export function PoolBoardPage({ nav, settings, today, scheduleItems }: Props) {
           today={today}
           settings={settings}
           scheduleItems={scheduleItems}
+          scrollKey="pools"
         />
       </BoardDnd>
     </Page>

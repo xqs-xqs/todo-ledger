@@ -7,6 +7,7 @@ import type { DateString } from "@/domain/dates";
 import { countInPool, poolList } from "@/domain/pools";
 import type { Item, Pool, Settings } from "@/domain/types";
 import { RuleSortButton } from "@/features/drag/RuleSortButton";
+import { useRestoredWindowScroll } from "@/hooks/useRestoredScroll";
 
 import { IdeaNotebook } from "./IdeaNotebook";
 import { NewPoolItemForm } from "./NewPoolItemForm";
@@ -37,6 +38,8 @@ export function PoolsPage({
   onPoolChange,
 }: Props) {
   const query = usePoolItems();
+  // 每个池子各记各的滚动位置，关掉再打开也接着
+  useRestoredWindowScroll(`pools:${pool}`, query.data !== undefined);
   const items = query.data ?? [];
   const name = copy.pools.names[pool];
 
@@ -78,7 +81,13 @@ export function PoolsPage({
         />
       ) : (
         <>
-          <NewPoolItemForm pool={pool} settings={settings} items={items} />
+          <NewPoolItemForm
+            // 切换池子时写到一半的留着，所以各池共用一份
+            draftKey="draft:pool-item"
+            pool={pool}
+            settings={settings}
+            items={items}
+          />
           <PoolItems
             pool={pool}
             card={{ today, settings, items, scheduleItems }}

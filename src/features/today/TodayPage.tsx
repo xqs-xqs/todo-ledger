@@ -10,6 +10,9 @@ import type { Item, Settings } from "@/domain/types";
 import { BoardDnd } from "@/features/drag/BoardDnd";
 import { useDropColumn } from "@/features/drag/hooks";
 import { RuleSortButton } from "@/features/drag/RuleSortButton";
+import { useRestoredState } from "@/hooks/useRestoredState";
+import { useRestoredWindowScroll } from "@/hooks/useRestoredScroll";
+import { isBoolean } from "@/lib/devicePrefs";
 import { formatLongDate } from "@/lib/format";
 
 import { NewTaskForm } from "./NewTaskForm";
@@ -44,6 +47,13 @@ export function TodayPage({
   onStartReview,
 }: Props) {
   const items = query.data ?? [];
+  // 关掉再打开：滚到哪、“以后”展开没有，都和关之前一样
+  useRestoredWindowScroll("today", query.data !== undefined);
+  const [upcomingOpen, setUpcomingOpen] = useRestoredState(
+    "upcoming-open",
+    false,
+    isBoolean,
+  );
   const { pending, done } = todayList(items, today);
   const upcoming = upcomingByDate(items, today);
   const card = { today, settings, items };
@@ -106,7 +116,11 @@ export function TodayPage({
             </section>
           )}
           {upcoming.length > 0 && (
-            <details className="space-y-2">
+            <details
+              className="space-y-2"
+              open={upcomingOpen}
+              onToggle={(event) => setUpcomingOpen(event.currentTarget.open)}
+            >
               <summary className="text-muted-foreground cursor-pointer px-1 text-sm">
                 {copy.today.upcoming(
                   upcoming.reduce((sum, group) => sum + group.items.length, 0),

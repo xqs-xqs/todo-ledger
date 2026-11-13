@@ -1,6 +1,12 @@
 import { afterEach, expect, test, vi } from "vitest";
 
-import { readPref, writePref } from "./devicePrefs";
+import {
+  hasStrings,
+  readPref,
+  readState,
+  writePref,
+  writeState,
+} from "./devicePrefs";
 
 const VIEWS = ["schedule", "pools", "combo"] as const;
 
@@ -47,4 +53,23 @@ test("浏览器不让读写时不报错：读用默认值，写什么都不做",
 
   expect(readPref("view", VIEWS, "pools")).toBe("pools");
   expect(() => writePref("view", "combo")).not.toThrow();
+});
+
+test("界面状态存成 JSON，读回来时格式不对就当没存过", () => {
+  const storage = memoryStorage();
+  vi.stubGlobal("localStorage", storage);
+  const isDraft = (value: unknown) => hasStrings(value, ["id", "title"]);
+
+  writeState("draft:task", { id: "abc", title: "买牛奶" });
+  expect(readState("draft:task", isDraft)).toEqual({
+    id: "abc",
+    title: "买牛奶",
+  });
+
+  storage.setItem("todo-ledger:draft:task", JSON.stringify({ id: "abc" }));
+  expect(readState("draft:task", isDraft)).toBeUndefined();
+
+  storage.setItem("todo-ledger:draft:task", "{坏了");
+  expect(readState("draft:task", isDraft)).toBeUndefined();
+  expect(readState("missing", isDraft)).toBeUndefined();
 });

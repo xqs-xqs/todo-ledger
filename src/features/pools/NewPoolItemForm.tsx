@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import type { FormEvent } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -7,6 +7,8 @@ import { copy } from "@/copy";
 import { newRecordId } from "@/data/ids";
 import { POOL_FIELDS } from "@/domain/pools";
 import type { Item, Pool, Settings } from "@/domain/types";
+import { useRestoredState } from "@/hooks/useRestoredState";
+import { hasStrings } from "@/lib/devicePrefs";
 
 import { usePoolAdd } from "./usePoolAdd";
 
@@ -15,28 +17,29 @@ interface Props {
   settings: Settings;
   /** 池子里的条目，用来数名额 */
   items: readonly Item[];
+  /** 写了一半的内容存在本机的哪个键下：手机上各池共用一份，看板里每列一份 */
+  draftKey: string;
 }
+
+/** 写了一半的内容，关掉程序再打开还在。提交前就定好的 id 也存着，重试时沿用，服务器不会存出两条 */
+const newDraft = () => ({ id: newRecordId(), title: "", note: "", url: "" });
+const isDraft = (value: unknown) =>
+  hasStrings(value, ["id", "title", "note", "url"]);
 
 /**
  * 往池子里加一条：标题（各池叫法不同）、备注或链接看池子。
  * 切换池子时写到一半的内容留着，只提交新池子有的字段。
  */
-export function NewPoolItemForm({ pool, settings, items }: Props) {
-  const [title, setTitle] = useState("");
-  const [note, setNote] = useState("");
-  const [url, setUrl] = useState("");
-  // 提交前就定好 id，重试时沿用，服务器不会存出两条
-  const [id, setId] = useState(() => newRecordId());
+export function NewPoolItemForm({ pool, settings, items, draftKey }: Props) {
+  const [draft, setDraft] = useRestoredState(draftKey, newDraft, isDraft);
+  const { id, title, note, url } = draft;
+  const set = (change: Partial<typeof draft>) =>
+    setDraft((current) => ({ ...current, ...change }));
   const fields = POOL_FIELDS[pool];
   const { add, busy, dialog } = usePoolAdd({
     settings,
     items,
-    onAdded: () => {
-      setTitle("");
-      setNote("");
-      setUrl("");
-      setId(newRecordId());
-    },
+    onAdded: () => setDraft(newDraft()),
   });
 
   function handleSubmit(event: FormEvent) {
@@ -61,7 +64,7 @@ export function NewPoolItemForm({ pool, settings, items }: Props) {
           aria-label={copy.pools.titleLabels[pool]}
           placeholder={copy.pools.titleLabels[pool]}
           value={title}
-          onChange={(event) => setTitle(event.target.value)}
+          onChange={(event) => set({ title: event.target.value })}
         />
         {fields.note && (
           <Textarea
@@ -70,7 +73,7 @@ export function NewPoolItemForm({ pool, settings, items }: Props) {
             className="min-h-9"
             rows={1}
             value={note}
-            onChange={(event) => setNote(event.target.value)}
+            onChange={(event) => set({ note: event.target.value })}
           />
         )}
         {fields.url && (
@@ -82,7 +85,7 @@ export function NewPoolItemForm({ pool, settings, items }: Props) {
             aria-label={copy.pools.url}
             placeholder={copy.pools.url}
             value={url}
-            onChange={(event) => setUrl(event.target.value)}
+            onChange={(event) => set({ url: event.target.value })}
           />
         )}
         <div className="flex justify-end">

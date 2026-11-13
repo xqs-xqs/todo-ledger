@@ -1,6 +1,4 @@
 import { Plus, X } from "lucide-react";
-import { useState } from "react";
-
 import { Board, BoardColumn, ColumnEmpty } from "@/components/board";
 import { StatusMessage } from "@/components/page";
 import { Button } from "@/components/ui/button";
@@ -17,6 +15,8 @@ import {
 import type { ListRef } from "@/features/drag/lists";
 import { RuleSortButton } from "@/features/drag/RuleSortButton";
 import { SortableList } from "@/features/drag/SortableList";
+import { useRestoredState } from "@/hooks/useRestoredState";
+import { isBoolean } from "@/lib/devicePrefs";
 
 import { IdeaNotebook } from "./IdeaNotebook";
 import { NewPoolItemForm } from "./NewPoolItemForm";
@@ -27,6 +27,8 @@ interface Props {
   settings: Settings;
   /** 日程里的任务，“安排到”数每天的名额 */
   scheduleItems: readonly Item[] | undefined;
+  /** 看板滚到哪记在这个键下（事项池视图和组合视图各记各的），每列再加上池子 */
+  scrollKey: string;
   className?: string;
 }
 
@@ -39,6 +41,7 @@ export function PoolBoard({
   today,
   settings,
   scheduleItems,
+  scrollKey,
   className,
 }: Props) {
   const query = usePoolItems();
@@ -54,7 +57,7 @@ export function PoolBoard({
   }
   const items = query.data;
   return (
-    <Board className={className}>
+    <Board className={className} scrollKey={scrollKey}>
       {POOLS.map((pool) => (
         <PoolColumn
           key={pool}
@@ -63,6 +66,7 @@ export function PoolBoard({
           settings={settings}
           items={items}
           scheduleItems={scheduleItems}
+          scrollKey={`${scrollKey}:${pool}`}
         />
       ))}
     </Board>
@@ -79,8 +83,14 @@ function PoolColumn({
   settings,
   items,
   scheduleItems,
+  scrollKey,
 }: Omit<Props, "className"> & { pool: Pool; items: readonly Item[] }) {
-  const [adding, setAdding] = useState(false);
+  // 展开着的添加表单关掉再打开还展开着
+  const [adding, setAdding] = useRestoredState(
+    `adding:${pool}`,
+    false,
+    isBoolean,
+  );
   const list: ListRef = { kind: "pool", pool };
   const drop = useDropColumn(list);
   const count = countInPool(items, pool);
@@ -99,6 +109,7 @@ function PoolColumn({
       className="w-80"
       dropRef={drop.ref}
       highlight={drop.verdict && "accept"}
+      scrollKey={scrollKey}
       actions={
         <>
           <RuleSortButton list={list} items={items} />
@@ -123,7 +134,12 @@ function PoolColumn({
       ) : (
         <>
           {adding && (
-            <NewPoolItemForm pool={pool} settings={settings} items={items} />
+            <NewPoolItemForm
+              draftKey={`draft:pool-item:${pool}`}
+              pool={pool}
+              settings={settings}
+              items={items}
+            />
           )}
           {listed.length === 0 ? (
             <ColumnEmpty text={copy.pools.empty} />
