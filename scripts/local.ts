@@ -3,8 +3,12 @@
 //
 //   npm run local                          安装或更新：打包网页，停掉外壳和这份 PocketBase，打一份更新前备份，
 //                                          复制过去；外壳原来开着就重新打开
-//   npm run local -- --backup-dir <文件夹>   同上，顺带设定备份文件夹（网盘的同步文件夹），记住以后不用再给；
-//                                          给 "" 就不再拷
+//   npm run local -- --dir <文件夹>          同上，装到别的文件夹（比如 D 盘），记住以后不用再给；
+//                                          --default-dir 回到默认位置。原来的位置有数据、新位置没有时，
+//                                          把数据复制过去，原来的留着
+//   npm run local -- --backup-dir <文件夹>   同上，顺带设定备份文件夹（OneDrive 里的一个文件夹），记住以后不用再给；
+//                                          --no-backup-dir 不再拷
+//   （不用 "" 表示“不要”：Windows PowerShell 5.1 调用程序时会把空字符串参数丢掉）
 //   npm run local -- serve                 只启动这份 PocketBase（前台运行，Ctrl+C 停）：外壳拉不起来时顶着用，
 //                                          第一次装好后也用它建后台账号
 //   npm run local -- restore <备份.zip>     用一份备份换掉现在的数据（先打一份恢复前备份）。
@@ -35,6 +39,8 @@ import { unzipSync, zipSync, type Zippable } from "fflate";
 
 import {
   BACKUP_DIR_ENV,
+  configFiles,
+  defaultRoot,
   LOCAL_PORT,
   LOCAL_URL,
   localLayout,
@@ -71,50 +77,126 @@ interface LaunchConfig {
   log: string;
 }
 
-/** 记住的安装选项 */
+/** 记住的安装选项。空字符串是没设：装在默认位置、不拷备份 */
 interface Options {
+  /** 装在哪（程序和数据），默认是 defaultRoot() */
+  dir: string;
+  /** 备份文件夹 */
   backupDir: string;
 }
 
+const USAGE =
+  "用法：npm run local [-- --dir <文件夹> | --default-dir] [--backup-dir <文件夹> | --no-backup-dir] " +
+  "| npm run local -- serve | npm run local -- restore <备份.zip>";
 const { values, positionals } = parseArgs({
   allowPositionals: true,
-  options: { "backup-dir": { type: "string" } },
+  options: {
+    dir: { type: "string" },
+    "default-dir": { type: "boolean" },
+    "backup-dir": { type: "string" },
+    "no-backup-dir": { type: "boolean" },
+  },
 });
-const layout = localLayout();
+if (values.dir !== undefined && values["default-dir"]) throw new Error(USAGE);
+if (values["backup-dir"] !== undefined && values["no-backup-dir"]) {
+  throw new Error(USAGE);
+}
+/** 这次给的选项：undefined 是没给（沿用记住的），"" 是不要（默认位置、不拷） */
+const dirArg = values["default-dir"] ? "" : values.dir;
+const backupDirArg = values["no-backup-dir"] ? "" : values["backup-dir"];
+const config = configFiles();
+const saved = await readOptions();
+const hasOptionArgs = dirArg !== undefined || backupDirArg !== undefined;
 
-if (positionals[0] === "serve" && positionals.length === 1) {
-  await serve(layout);
-} else if (positionals[0] === "restore" && positionals.length === 2) {
-  await restore(layout, positionals[1]!);
+if (positionals[0] === "serve" && positionals.length === 1 && !hasOptionArgs) {
+  await serve();
+} else if (
+  positionals[0] === "restore" &&
+  positionals.length === 2 &&
+  !hasOptionArgs
+) {
+  await restore(localLayout(rootOf(saved)), saved, positionals[1]!);
 } else if (positionals.length === 0) {
-  await install(layout, values["backup-dir"]);
+  await install(saved, dirArg, backupDirArg);
 } else {
-  throw new Error(
-    "用法：npm run local [-- --backup-dir <文件夹>] | npm run local -- serve | npm run local -- restore <备份.zip>",
-  );
+  throw new Error(USAGE);
 }
 
-async function install(layout: LocalLayout, backupDirArg: string | undefined) {
+async function install(
+  saved: Options,
+  dirArg: string | undefined,
+  backupDirArg: string | undefined,
+) {
+  const resolve = (arg: string | undefined, current: string) =>
+    arg === undefined ? current : arg === "" ? "" : path.resolve(arg);
+  const options = checkOptions({
+    dir: resolve(dirArg, saved.dir),
+    backupDir: resolve(backupDirArg, saved.backupDir),
+  });
+  const previous = localLayout(rootOf(saved));
+  const layout = localLayout(rootOf(options));
+  const moved = !samePath(previous.root, layout.root);
+  // 换了位置，原来的位置有数据、新位置没有：把数据复制过去，原来的留着。
+  // 两边都有（比如搬走以后又换回来，那边是旧的）：不知道要哪边的，停下来问人
+  if (moved && hasData(previous) && hasData(layout)) {
+    throw new Error(
+      `${previous.root} 和 ${layout.root} 里都有数据，不知道要用哪一份。` +
+        `把不要的那边的 pb_data 文件夹改名或删掉，再运行这条命令。`,
+    );
+  }
+  const copyData = moved && hasData(previous);
   const version = await confirmCheckout();
-  const options = await updateOptions(layout, backupDirArg);
+  // 盘符不存在、没有权限之类的错，在停掉任何东西之前就报出来
+  for (const dir of [layout.root, options.backupDir]) {
+    if (!dir) continue;
+    try {
+      await mkdir(dir, { recursive: true });
+    } catch (error) {
+      throw new Error(`建不了文件夹 ${dir}：盘符不存在，或者没有权限`, {
+        cause: error,
+      });
+    }
+  }
+
   // 先打包：打包失败时，正在用的那一版不受影响
   run(process.execPath, [
     path.join(ROOT, "node_modules/vite/bin/vite.js"),
     "build",
   ]);
   const pocketBase = await ensurePocketBase();
-  const firstInstall = !existsSync(path.join(layout.data, "data.db"));
 
-  const shells = await stopRunning(layout);
+  const shells = await stopRunning([previous.app, layout.app]);
+  if (copyData) {
+    await cp(previous.data, layout.data, {
+      recursive: true,
+      errorOnExist: true,
+      force: false,
+    });
+  }
+  const firstInstall = !hasData(layout);
   if (!firstInstall) await backupData(layout, PRE_UPDATE, options.backupDir);
   await installApp(layout, pocketBase, version);
-  await writeJson(layout.launch, launchConfig(layout, pocketBase, options));
+  await writeJson(config.launch, launchConfig(layout, pocketBase, options));
+  await writeJson(config.options, options);
   console.log(`\n已安装 ${version}\n位置：${layout.root}`);
-  console.log(
-    options.backupDir
-      ? `备份文件夹：${options.backupDir}`
-      : "没设备份文件夹，备份只在本机。设定：npm run local -- --backup-dir <文件夹>",
-  );
+  if (copyData) {
+    console.log(
+      `数据已从 ${previous.root} 复制过来。那边的文件夹没动，用一阵确认没问题后可以整个删掉。`,
+    );
+  }
+  if (!options.backupDir) {
+    console.log(
+      "没设备份文件夹，备份只在本机。设定：npm run local -- --backup-dir <文件夹>",
+    );
+  } else {
+    console.log(`备份文件夹：${options.backupDir}`);
+    if (
+      oneDriveFolders().length > 0 &&
+      !oneDriveFolders().some((folder) => within(options.backupDir, folder))
+    ) {
+      console.log("提示：备份文件夹不在 OneDrive 里，备份不会传到云上。");
+    }
+  }
 
   if (reopen(shells)) {
     console.log("外壳已重新打开。");
@@ -133,7 +215,7 @@ async function install(layout: LocalLayout, backupDirArg: string | undefined) {
  * Windows 上做不到（它的文档写着恢复只在 UNIX 系统上能用）。
  * 先打一份恢复前备份；备份目录（pb_data/backups）留着不动，和后台的恢复一样。
  */
-async function restore(layout: LocalLayout, file: string) {
+async function restore(layout: LocalLayout, options: Options, file: string) {
   const zip = unzipSync(new Uint8Array(await readFile(path.resolve(file))));
   const names = Object.keys(zip);
   if (!names.includes("data.db")) {
@@ -145,9 +227,8 @@ async function restore(layout: LocalLayout, file: string) {
   );
   if (unsafe) throw new Error(`${file} 里有不安全的路径：${unsafe}`);
 
-  const options = await updateOptions(layout, undefined);
-  const shells = await stopRunning(layout);
-  if (existsSync(path.join(layout.data, "data.db"))) {
+  const shells = await stopRunning([layout.app]);
+  if (hasData(layout)) {
     await backupData(layout, PRE_RESTORE, options.backupDir);
   }
 
@@ -174,15 +255,15 @@ async function restore(layout: LocalLayout, file: string) {
 }
 
 /** 只启动这份 PocketBase，参数和外壳拉起时完全一样（都读 launch.json）。 */
-async function serve(layout: LocalLayout) {
-  if (!existsSync(layout.launch))
+async function serve() {
+  if (!existsSync(config.launch))
     throw new Error("还没装，先运行 npm run local");
   if (await isListening(LOCAL_PORT)) {
     console.log(`已经在运行了（可能是外壳拉起的）。后台：${LOCAL_URL}/_/`);
     return;
   }
   const launch = JSON.parse(
-    await readFile(layout.launch, "utf8"),
+    await readFile(config.launch, "utf8"),
   ) as LaunchConfig;
   const server = spawn(launch.program, launch.args, {
     stdio: "inherit",
@@ -216,31 +297,51 @@ async function confirmCheckout(): Promise<string> {
   return version;
 }
 
-/** 读记住的选项；给了 --backup-dir 就换上新的再存。 */
-async function updateOptions(
-  layout: LocalLayout,
-  backupDirArg: string | undefined,
-): Promise<Options> {
-  const saved: Options = existsSync(layout.options)
-    ? (JSON.parse(await readFile(layout.options, "utf8")) as Options)
-    : { backupDir: "" };
-  if (backupDirArg === undefined) return saved;
+async function readOptions(): Promise<Options> {
+  const saved = existsSync(config.options)
+    ? (JSON.parse(await readFile(config.options, "utf8")) as Partial<Options>)
+    : {};
+  return { dir: saved.dir ?? "", backupDir: saved.backupDir ?? "" };
+}
 
-  const backupDir = backupDirArg === "" ? "" : path.resolve(backupDirArg);
-  if (backupDir !== "") {
-    // 数据目录在网盘里，同步软件会在数据库写到一半时去读它；备份文件夹在数据目录里，备份会套进备份
-    if (
-      backupDir === layout.root ||
-      isInside(backupDir, layout.root) ||
-      isInside(layout.root, backupDir)
-    ) {
-      throw new Error(`备份文件夹不能和 ${layout.root} 互相包含`);
-    }
-    await mkdir(backupDir, { recursive: true });
+function rootOf(options: Options): string {
+  return options.dir || defaultRoot();
+}
+
+/** 数据目录放进同步文件夹，同步软件会在数据库写到一半时去读它；备份文件夹在数据目录里，备份会套进备份。 */
+function checkOptions(options: Options): Options {
+  const root = rootOf(options);
+  if (within(root, ROOT)) {
+    throw new Error(`不能装在仓库里（${ROOT}）：换分支、清理时会碰到真数据`);
   }
-  const options = { ...saved, backupDir };
-  await writeJson(layout.options, options);
+  for (const folder of oneDriveFolders()) {
+    if (within(root, folder)) {
+      throw new Error(
+        `不能装在 OneDrive 里（${folder}）：它会在数据库写到一半时去同步。只有备份文件夹放在 OneDrive 里`,
+      );
+    }
+  }
+  const { backupDir } = options;
+  if (backupDir && (within(backupDir, root) || within(root, backupDir))) {
+    throw new Error(`备份文件夹不能和 ${root} 互相包含`);
+  }
   return options;
+}
+
+/**
+ * OneDrive 的同步文件夹。装了 OneDrive 的 Windows 上有这几个环境变量（个人版、工作或学校版）。
+ * “桌面”“文档”开了 OneDrive 备份时也在这下面。
+ */
+function oneDriveFolders(): string[] {
+  return [
+    process.env.OneDrive,
+    process.env.OneDriveConsumer,
+    process.env.OneDriveCommercial,
+  ].filter((folder): folder is string => !!folder);
+}
+
+function hasData(layout: LocalLayout): boolean {
+  return existsSync(path.join(layout.data, "data.db"));
 }
 
 function launchConfig(
@@ -275,7 +376,7 @@ function reopen(shells: string[]): boolean {
  * （比如 `npm run local -- serve` 开着的）。返回停掉的外壳，装完再打开。
  * 开发用的 PocketBase（`npm run pb`，程序在仓库的 .pocketbase/ 里）不碰。
  */
-async function stopRunning(layout: LocalLayout): Promise<string[]> {
+async function stopRunning(appDirs: string[]): Promise<string[]> {
   const shells = await findProcesses(SHELL_NAME);
   const shellPaths = [...new Set(shells.map((shell) => shell.path))];
   for (const shell of shellPaths) {
@@ -284,7 +385,7 @@ async function stopRunning(layout: LocalLayout): Promise<string[]> {
   await waitForExit(shells, "外壳");
 
   const servers = (await findProcesses(POCKETBASE_NAME)).filter((server) =>
-    isInside(server.path, layout.app),
+    appDirs.some((dir) => isInside(server.path, dir)),
   );
   for (const server of servers) process.kill(server.pid);
   await waitForExit(servers, "PocketBase");
@@ -455,6 +556,15 @@ async function writeAtomic(file: string, data: Uint8Array) {
 async function writeJson(file: string, value: unknown) {
   await mkdir(path.dirname(file), { recursive: true });
   await writeFile(file, `${JSON.stringify(value, null, 2)}\n`);
+}
+
+function samePath(a: string, b: string): boolean {
+  return path.relative(a, b) === "";
+}
+
+/** file 就是 dir，或者在 dir 里面 */
+function within(file: string, dir: string): boolean {
+  return samePath(file, dir) || isInside(file, dir);
 }
 
 function isInside(file: string, dir: string): boolean {

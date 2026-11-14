@@ -11,12 +11,15 @@ export const LOCAL_URL = `http://127.0.0.1:${LOCAL_PORT}`;
 export const BACKUP_DIR_ENV = "TODO_LEDGER_BACKUP_DIR";
 
 /**
- * 放在 %LOCALAPPDATA% 下。不放在安装目录（%LOCALAPPDATA%\todo-ledger）和外壳自己的数据目录里，
- * 免得卸载时被一起删掉；也不能放进网盘的同步文件夹，同步软件会在数据库写到一半时去读它。
+ * 默认装在 %LOCALAPPDATA% 下的这个文件夹。不放在外壳的安装目录（%LOCALAPPDATA%\todo-ledger）
+ * 和它自己的数据目录里，免得卸载时被一起删掉。`npm run local -- --dir` 可以换到别处（比如 D 盘）。
  */
 const DIR_NAME = "todo-ledger-data";
 
-/** launch.json 相对于 %LOCALAPPDATA% 的位置，外壳按它找 */
+/**
+ * launch.json 相对于 %LOCALAPPDATA% 的位置，外壳按它找。
+ * 程序和数据换了位置，配置也一直在这里：外壳只认这一个地方，launch.json 里写的都是绝对路径。
+ */
 export const LAUNCH_FILE = path.join(DIR_NAME, "config", "launch.json");
 
 /**
@@ -32,7 +35,25 @@ export function localAppData(): string {
   return process.env.XDG_DATA_HOME ?? path.join(homedir(), ".local", "share");
 }
 
-export function localLayout(root = path.join(localAppData(), DIR_NAME)) {
+/** 没给 --dir 时装在哪 */
+export function defaultRoot(): string {
+  return path.join(localAppData(), DIR_NAME);
+}
+
+/** 配置文件：不随 --dir 换位置 */
+export function configFiles() {
+  const dir = path.join(localAppData(), DIR_NAME, "config");
+  return {
+    dir,
+    /** 外壳读的启动方式 */
+    launch: path.join(dir, "launch.json"),
+    /** 记住的安装选项（装在哪、备份文件夹） */
+    options: path.join(dir, "options.json"),
+  };
+}
+
+/** 程序和数据：在 root 下面，root 默认是 defaultRoot()，可以用 --dir 换 */
+export function localLayout(root: string) {
   return {
     root,
     /** 正在用的版本：PocketBase、迁移、钩子、打包好的网页 */
@@ -41,11 +62,6 @@ export function localLayout(root = path.join(localAppData(), DIR_NAME)) {
     previousApp: path.join(root, "app.prev"),
     /** 数据（PocketBase 的 --dir），备份在它下面的 backups/ */
     data: path.join(root, "pb_data"),
-    config: path.join(root, "config"),
-    /** 外壳读的启动方式 */
-    launch: path.join(root, "config", "launch.json"),
-    /** 记住的安装选项（备份文件夹） */
-    options: path.join(root, "config", "options.json"),
     /** PocketBase 的输出，外壳在后台拉起它时没有命令行窗口 */
     log: path.join(root, "pocketbase.log"),
   };

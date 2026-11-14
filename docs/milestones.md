@@ -68,7 +68,8 @@
   - 不在发布前跑测试：合并进 main 之前 CI 已经跑过。
   - 留最近 3 个版本（回退用）、10 份发布前备份。
 - **本机运行**（L1，`scripts/local.ts`、`scripts/local-layout.ts`、`src-tauri/src/local_server.rs`；步骤见 `deploy.md` 的“本机运行”）：
-  - 装在 `%LOCALAPPDATA%\todo-ledger-data\`：`app\`（正在用的版本）、`app.prev\`（上一版）、`pb_data\`（数据）、`config\launch.json`、`pocketbase.log`。网址是 `http://127.0.0.1:8091`（`LOCAL_URL`）。
+  - 安装位置默认是 `%LOCALAPPDATA%\todo-ledger-data\`，`npm run local -- --dir` 可以换（自己用的是 `D:\todo-ledger-data\`）：`app\`（正在用的版本）、`app.prev\`（上一版）、`pb_data\`（数据）、`pocketbase.log`。配置（`launch.json`、`options.json`）一直在 `%LOCALAPPDATA%\todo-ledger-data\config\`，不随 `--dir` 换：外壳只认这一个地方（编译进去的 `LAUNCH_FILE`），`launch.json` 里写的都是绝对路径。网址是 `http://127.0.0.1:8091`（`LOCAL_URL`）。
+  - 换安装位置：原来的位置有数据、新的没有，停掉外壳和 PocketBase 后把 `pb_data` 复制过去，原来的不动，确认没问题后自己删；两边都有数据就拒绝，让人把不要的那份改名或删掉，免得换回去时悄悄用上旧的。安装位置不能在仓库里，也不能在 OneDrive 里（看 `OneDrive`、`OneDriveConsumer`、`OneDriveCommercial` 三个环境变量，开了 OneDrive 备份的“桌面”“文档”也在它下面）。盘符不存在之类的错在停掉任何东西之前就报出来。回到默认位置、不再拷备份用 `--default-dir`、`--no-backup-dir`，不用空字符串：Windows PowerShell 5.1 调用程序时会把 `""` 参数丢掉。
   - `npm run local`：先打包网页，再停外壳（`--quit`）和 `app\` 里的 PocketBase，打更新前备份，把 PocketBase、迁移、钩子、`dist` 复制进 `app.new\` 再换成 `app\`，写 `launch.json`，原来开着的外壳重新打开。PocketBase 按程序路径找（PowerShell 的 `Get-Process`，路径转成 Base64 再传回来，免得中文用户名被输出编码弄乱），开发用的那个在仓库的 `.pocketbase\` 里，不会被停。
   - 更新前备份：PocketBase 停着时用 fflate 把 `pb_data` 打成 `pre_update_<UTC 时间>.zip`，放进 `pb_data\backups\`，排除的目录和 PocketBase 自己的备份一样，留最近 10 份。第一次装（还没有 `data.db`）不打。
   - `launch.json`：网址、程序、参数（`serve --http=127.0.0.1:8091` 加上 `pocketBaseArgs`）、环境变量、日志文件。外壳只在它的网址和自己编译进去的一样时才管：指向服务器的外壳、加载 `npm run dev` 的调试版本都不会去拉起本机的 PocketBase。`npm run local -- serve` 也按它启动，参数和外壳拉起的完全一样。
@@ -323,6 +324,7 @@ L1 做完的样子写在技术约定的“本机运行”和“Windows 外壳”
 - `npm run local` 停外壳用 `todo-ledger.exe --quit`，让它正常退出（关掉自己拉起的 PocketBase、存好窗口位置），不直接结束进程。
 - 不在 main 上、或者有没提交的改动时，`npm run local` 先问一句再装。
 - 链接的风险提前处理了：读 wry 的源码发现外壳不接新窗口请求时，WebView2 会把它直接吞掉，所以没等实测，直接由外壳交给系统浏览器。
+- 安装位置可以用 `--dir` 换到别的盘（对话中定下：程序和数据放 D 盘）。计划里写死在 `%LOCALAPPDATA%`；配置还留在那里，所以外壳不用改。
 
 L2 的做法：
 
@@ -339,6 +341,8 @@ L2 做完的样子写在技术约定的“备份”里。和上面计划不一�
 - 备份文件夹用 `npm run local -- --backup-dir` 设，记在 `config\options.json`，经 `launch.json` 的环境变量交给 PocketBase。
 - 更新前备份之外，恢复前也打一份；两种都拷到备份文件夹。
 - 集成测试用 PocketBase 的 crons 接口（`POST /api/crons/__pbAutoBackup__`）手动触发定时备份；“今天”按时区算的那一条让测试里的 PocketBase 跑在东八区（`tests/pb/backups.test.ts`）。
+- 网盘用 OneDrive（对话中定下）。`deploy.md` 里的命令用 `$env:OneDrive` 写备份文件夹，不用自己查路径；备份文件夹不在 OneDrive 里时 `npm run local` 提示一句（备份不会传到云上）。
+
 这个阶段的检查清单走完，M13、M14 也就在真 Windows 上验证过了，PRD 的“Tauri 打包”可以勾上。
 
 ### 阶段 10 · 服务器和手机（S1–S2、M29）

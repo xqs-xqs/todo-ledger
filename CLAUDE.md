@@ -13,7 +13,7 @@
 - `npm ci`：按 `package-lock.json` 装全依赖。切分支、拉代码后锁文件变了要先跑，不然 `npm run dev`、`npm run build` 会报依赖找不到
 - `npm run dev`：本机开发服务器，接口转给 `npm run pb` 起的 PocketBase，两个要同时开；登录账号先在后台的 `users` 表里手动建
 - `npm run pb`：本机启动 PocketBase（第一次会自动下载），后台在 `http://127.0.0.1:8090/_/`，数据在 `pb_data/`
-- `npm run local`：把当前仓库装成日常用的那一份（`%LOCALAPPDATA%\todo-ledger-data\`，端口 8091，外壳负责启动），和开发用的 8090 互不影响；`npm run local -- serve` 只启动它，`npm run local -- restore <备份.zip>` 用备份换掉它的数据。见 `docs/deploy.md` 的“本机运行”
+- `npm run local`：把当前仓库装成日常用的那一份（默认在 `%LOCALAPPDATA%\todo-ledger-data\`，`--dir` 可以换到别的盘；端口 8091，外壳负责启动），和开发用的 8090 互不影响；`npm run local -- serve` 只启动它，`npm run local -- restore <备份.zip>` 用备份换掉它的数据。见 `docs/deploy.md` 的“本机运行”
 - `npm test`：单元测试（`npm run test:watch` 边改边跑）
 - `npm run test:pb`：集成测试，起一个真实的 PocketBase 跑迁移和钩子
 - `npm run build`：打包到 `dist/`
