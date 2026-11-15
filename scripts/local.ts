@@ -400,10 +400,12 @@ interface RunningProcess {
 /** 按程序名找正在运行的进程和它的程序路径。 */
 async function findProcesses(name: string): Promise<RunningProcess[]> {
   if (process.platform === "win32") {
-    // 路径里可能有中文（用户名），PowerShell 的输出编码随系统，所以转成 Base64 再传回来
+    // 路径里可能有中文（用户名），PowerShell 的输出编码随系统，所以转成 Base64 再传回来。
+    // 最后的 exit 0：一个都没找到时 Get-Process 算出错（错误信息被 SilentlyContinue 吞了），
+    // powershell -Command 会以 1 退出，execFile 就当成失败
     const script =
       `Get-Process -Name '${name}' -ErrorAction SilentlyContinue | Where-Object { $_.Path } | ` +
-      `ForEach-Object { "$($_.Id) $([Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($_.Path)))" }`;
+      `ForEach-Object { "$($_.Id) $([Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($_.Path)))" }; exit 0`;
     const { stdout } = await promisify(execFile)("powershell.exe", [
       "-NoProfile",
       "-NonInteractive",
