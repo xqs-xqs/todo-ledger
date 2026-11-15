@@ -56,7 +56,7 @@ D:\todo-ledger-data\           安装位置（--dir 给的；没给就是 %LOCAL
 
    打印出 OneDrive 文件夹的路径就行。
 
-4. **Windows**，仓库目录下，在 main 上：
+4. **Windows**，仓库目录下，在 main 上（还在验证 PR 时，把头两行换成切到 PR 的分支、`git pull`；它会问“继续安装吗”，输入 `y`）：
 
    ```powershell
    git switch main
