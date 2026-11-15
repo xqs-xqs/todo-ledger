@@ -1,8 +1,159 @@
 # 部署
 
-把 todo-ledger 部署到一台 Ubuntu 服务器上：PocketBase 托管数据和网页，带域名启动时自动申请 HTTPS 证书。第一次按 1–9 步做一遍，之后每次更新只要第 10 步。
+两种跑法，同一套程序、迁移、钩子和网页：
+
+- **本机运行**（现在用的）：PocketBase 跑在自己的 Windows 电脑上，外壳加载本机的网页。见下一节。
+- **服务器**（阶段 10）：部署到一台 Ubuntu 服务器上，PocketBase 托管数据和网页，带域名启动时自动申请 HTTPS 证书。第一次按 1–9 步做一遍，之后每次更新只要第 10 步。本机的数据用备份恢复过去。
 
 命令里的 `你的域名`、`服务器IP` 换成自己的。标着 **Windows** 的在自己电脑的 PowerShell 里运行，在仓库目录下；标着 **服务器** 的在 SSH 登录服务器后运行。
+
+## 本机运行
+
+PocketBase 跑在这台电脑上，网址是 `http://127.0.0.1:8091`，只有这台电脑能访问。外壳（桌面程序）打开时自己在后台拉起它，从托盘退出时关掉它。数据只在这台电脑上，备份由 OneDrive 传到云上一份。
+
+### 先弄清几个词
+
+- **`%LOCALAPPDATA%`**：Windows 给每个用户放程序数据的文件夹，就是 `C:\Users\你的用户名\AppData\Local`，在 C 盘，默认隐藏。在资源管理器的地址栏里输入 `%LOCALAPPDATA%` 回车就能打开。
+- **安装位置**：`npm run local` 把 PocketBase 程序、网页和**你的数据**放在一个文件夹里。默认是 `%LOCALAPPDATA%\todo-ledger-data\`（C 盘），用 `--dir` 可以换到 D 盘，比如 `D:\todo-ledger-data\`。下面写的“安装位置”就是这个文件夹。
+- **`APP_URL`**：外壳打开的网址。外壳只是一个带托盘图标的窗口，里面的界面是网页；打开哪个网址在打安装包时就写死在程序里。本机运行时是 `http://127.0.0.1:8091`：`127.0.0.1` 指这台电脑自己，`8091` 是这份 PocketBase 的端口。安装包在 GitHub 上打，所以这个网址设在 GitHub 仓库的变量里；以后上了服务器（阶段 10）换成域名，重新打一次安装包。
+- **备份文件夹**：硬盘上 OneDrive 文件夹里的一个普通文件夹。`npm run local` 和 PocketBase 只是把备份文件复制进去，传到云上是 OneDrive 做的，这里不连 OneDrive、也不用登录它。
+- **`$env:OneDrive`**：在 PowerShell 里写它，会换成 OneDrive 文件夹的完整路径（一般是 `C:\Users\你的用户名\OneDrive`）。运行 `echo $env:OneDrive` 能看到；什么都没打印的话，是这台电脑上还没登录 OneDrive。
+
+### 东西都放在哪
+
+```text
+D:\todo-ledger-data\           安装位置（--dir 给的；没给就是 %LOCALAPPDATA%\todo-ledger-data\）
+├── app\                       正在用的版本：pocketbase.exe、迁移、钩子、网页（dist\）、version.txt（装的是哪一版）
+├── app.prev\                  上一版，回退用
+├── pb_data\                   数据，更新不会动它
+│   └── backups\               定时备份、更新前备份（pre_update_*.zip）、恢复前备份（pre_restore_*.zip）
+└── pocketbase.log             PocketBase 的输出，它起不来时看这里
+
+%LOCALAPPDATA%\todo-ledger-data\config\   配置，一直在 C 盘，不随 --dir 换：外壳只认这里
+├── launch.json                外壳怎么启动 PocketBase，由 npm run local 生成
+└── options.json               记住的安装位置和备份文件夹
+
+%LOCALAPPDATA%\todo-ledger\    外壳（桌面程序），安装包装在这里
+%OneDrive%\todo-ledger-backup\   备份文件夹，OneDrive 把它传到云上
+```
+
+- 占多大：程序三十多 MB，留两份（正在用的和上一版）；数据刚开始不到 1 MB，每份备份和数据差不多大。备份文件夹里最多二十几份 zip（每天的 7 份，更新前、恢复前的各 10 份），OneDrive 免费的 5 GB 足够。
+- 端口是 8091。开发用的 `npm run pb` 是 8090、数据在仓库的 `pb_data\`，两边互不影响，验证 PR 时碰不到真数据。
+- 运行的是复制过去的那一份，不是仓库里的文件：仓库切到别的分支时，真数据不会跟着跑那个分支的迁移和钩子。
+- 卸载外壳不会删掉数据：两个在不同的文件夹。
+- 安装位置不能放在 OneDrive 文件夹里（`npm run local` 会拒绝）：OneDrive 会在数据库写到一半时去同步它。也别放在“桌面”“文档”里，开了 OneDrive 备份的话，它们也在 OneDrive 下面。只有备份文件夹放在 OneDrive 里。
+- 外壳打开时，8091 没人监听就在后台拉起 PocketBase（不弹命令行窗口），等它起来再加载页面。PocketBase 中途停了，外壳一分钟内重新拉起。
+
+### 第一次
+
+1. GitHub 仓库 → Settings → Secrets and variables → Actions → **Variables** 这一栏 → New repository variable：名字 `APP_URL`，值 `http://127.0.0.1:8091`。它不是密码，不用放进 Secrets。
+2. 按下面“电脑上的安装包”的第 1–3 步打安装包、装上。
+3. 确认 OneDrive 已经登录（**Windows**）：
+
+   ```powershell
+   echo $env:OneDrive
+   ```
+
+   打印出 OneDrive 文件夹的路径就行。
+
+4. **Windows**，仓库目录下，在 main 上（还在验证 PR 时，把头两行换成切到 PR 的分支、`git pull`；它会问“继续安装吗”，输入 `y`）：
+
+   ```powershell
+   git switch main
+   git pull
+   npm ci
+   npm run local -- --dir "D:\todo-ledger-data" --backup-dir "$env:OneDrive\todo-ledger-backup"
+   ```
+
+   两个路径都要用双引号：路径里可能有空格，`$env:OneDrive` 也只在双引号里才会被换成真实路径。两个文件夹不存在会自动建。
+
+5. 建账号（**Windows**）：
+
+   ```powershell
+   npm run local -- serve
+   ```
+
+   浏览器打开它打印的那个链接（`http://127.0.0.1:8091/_/#/pbinstall/...`），建后台的超级管理员；然后在后台的 `users` 表里建应用的登录账号。回到 PowerShell 按 Ctrl+C 停掉。
+
+   如果它说“已经在运行了”，是外壳已经拉起了 PocketBase：链接在安装位置的 `pocketbase.log` 里（`D:\todo-ledger-data\pocketbase.log`）。
+
+6. 从开始菜单打开 todo-ledger，登录。
+
+### 以后更新
+
+改动合并到 main 之后（**Windows**）：
+
+```powershell
+git switch main
+git pull
+npm ci
+npm run local
+```
+
+`npm run local` 先打包网页，再让外壳正常退出（它会关掉 PocketBase），打一份更新前备份，换上新版本，最后把外壳重新打开。不在 main 上、或者有没提交的改动时，它会先问一句：真数据会跑这一版的迁移。安装位置和备份文件夹第一次给了以后会记住，不用每次给。
+
+只改了网页、迁移、钩子时不用重装外壳；`src-tauri/` 改了才要重新打安装包。
+
+### 备份和恢复
+
+平时不用手动备份，都是自动的：
+
+- **每天的备份**：todo-ledger 在运行时（托盘里有它的图标；开机会自己启动），PocketBase 每 10 分钟看一次今天有没有备份过，没有就做一份。电脑睡一夜，第二天醒来十分钟内就有当天的那份。从托盘退出了就不会备份，下次打开后十分钟内补上。留最近 7 份，更早的自动删掉。在后台（`http://127.0.0.1:8091/_/`）Settings → Backups 里能看到、下载。
+- **更新前、恢复前的备份**：每次 `npm run local` 更新、`npm run local -- restore` 恢复之前，先打一份。各留最近 10 份。
+- **拷到 OneDrive**：上面每一份做完都复制一份到备份文件夹（后台手动点的备份也算），OneDrive 再把它传上去。备份文件夹里同样只留最近 7 份每天的、各 10 份更新前和恢复前的；后台手动做的不删。
+  - 传没传上去：在资源管理器里打开 `%OneDrive%\todo-ledger-backup`，看文件的“状态”一栏：绿色的勾（实心的、空心的都算）是传好了，蓝色的转圈箭头是还在传。也可以在 OneDrive 网页版里看。
+  - OneDrive 没在运行、或者没联网时，文件先留在硬盘上，等它运行了再传。
+  - 复制失败（比如 OneDrive 文件夹被挪走了）时，备份本身照样做在本机，原因在后台 Logs 里。
+- **换备份文件夹**：`npm run local -- --backup-dir "<新的文件夹>"`；`npm run local -- --no-backup-dir` 不再拷，备份只留在本机。备份文件夹不能放在安装位置里面，反过来也不行。
+
+**恢复**：不要用后台 Backups 里的“恢复”，它在 Windows 上不能用（PocketBase 要重启自己，Windows 上做不到）。用（**Windows**）：
+
+```powershell
+npm run local -- restore "$env:OneDrive\todo-ledger-backup\pre_update_20261113_020000.zip"
+```
+
+文件名换成要恢复的那一份。它会停掉外壳和 PocketBase，先打一份恢复前备份，再换上那份数据，最后把外壳打开。安装位置的 `pb_data\backups\` 里的备份也可以直接给。恢复之后的改动都会丢掉。
+
+### 换安装位置
+
+```powershell
+npm run local -- --dir "E:\新的位置"
+```
+
+- 原来的位置有数据、新位置没有：把数据复制过去，原来的文件夹不动，用一阵确认没问题后自己删掉。
+- 两边都有数据（比如搬走以后又换回来，那边是旧的）：它会停下来，说两边都有，不知道用哪一份。把不要的那边的 `pb_data` 文件夹改名或删掉，再运行一次。
+- 回到默认位置（C 盘）：`npm run local -- --default-dir`，规则和上面一样。
+
+### 外壳拉不起 PocketBase 时
+
+窗口里是连不上的出错页：先看安装位置的 `pocketbase.log`。急着用的话，运行 `npm run local -- serve` 并开着这个 PowerShell 窗口，外壳一分钟内会自己加载出来。
+
+### 回退到上一版
+
+从托盘退出，在安装位置里把 `app` 改名（比如 `app.bad`），`app.prev` 改名成 `app`，再打开 todo-ledger。新版本带了新的迁移时，表结构已经改了，还要用这次的更新前备份恢复数据（`npm run local -- restore`，见“备份和恢复”）。
+
+### 调试外壳
+
+`npm run desktop` 和装好的外壳共用一把单实例锁：先从托盘退出装好的那个。调试版默认加载 `npm run dev` 的页面，不会去拉起本机的 PocketBase；要调试拉起这一块：
+
+```powershell
+$env:APP_URL = "http://127.0.0.1:8091"; npm run desktop
+```
+
+### 本机运行的检查清单
+
+- 装好后能登录使用。
+- 关掉窗口后托盘里还有图标，左键单击能打开。
+- 重启电脑后自动启动：只在托盘里，没有多出命令行窗口；任务管理器的“详细信息”里有 `pocketbase.exe`。
+- 把窗口拖到别处、拉大，打开“事项池”，在某一列里往下滚，在“新任务”或灵感的输入框里写几个字（不提交）。从托盘退出再打开、重启电脑后从托盘打开，窗口的大小和位置、停在的页面、滚到哪、写了一半的字都和关之前一样。最大化后再试一次。
+- 有外接显示器的话：窗口放在外接屏上，从托盘退出，拔掉外接屏再打开：窗口在主屏中间。
+- 收尾提醒：按“检查清单”里收尾提醒那一条试一遍，后台在 `http://127.0.0.1:8091/_/`。
+- 池子卡片上有链接的标题，点了用系统浏览器打开，外壳里不弹新窗口。把它“安排到”今天，日程卡片上的标题照样能点开；带备注的条目排进日程后，备注写在标题下面。
+- `npm run pb` 和 `npm run dev` 照常能开：`http://localhost:5173` 里看不到真数据，真数据里也没有开发时建的东西。
+- 程序和数据在 `D:\todo-ledger-data\` 里，`%LOCALAPPDATA%\todo-ledger-data\` 里只有 `config\`。
+- 备份：让电脑睡眠一夜，第二天醒来后十分钟内，后台 Backups 和备份文件夹里各出现一份当天的 `@auto_pb_backup_*.zip`；过一会儿在 OneDrive 网页版里也能看到它。
+- 再更新一次（`npm run local`）：两边都多出一份 `pre_update_*.zip`。
+- 用备份文件夹里的一份备份 `npm run local -- restore` 一次：恢复之后的改动没了，外壳自己重新打开，两边多出一份 `pre_restore_*.zip`。
 
 ## 服务器上是什么样子
 
@@ -17,7 +168,7 @@
 
 - 发布包由 `scripts/release.ts` 生成。`pb.sh` 的启动参数和本机 `npm run pb` 用的是同一个函数（`scripts/pocketbase.ts` 的 `pocketBaseArgs`），PocketBase 的版本也跟着那个文件走。
 - 服务的配置在 `deploy/todo-ledger.service`。部署用户只能用 sudo 启停这一个服务（`deploy/todo-ledger.sudoers`）。
-- 定时备份由迁移开启：每天北京时间 4:00，留最近 7 份。每次发布前，发布脚本先停服务，再打一份 `pre_deploy_*.zip`（留最近 10 份）。两种备份都能在后台恢复。
+- 定时备份由迁移开启：每 10 分钟看一次，今天还没有就做一份，留最近 7 份。每次发布前，发布脚本先停服务，再打一份 `pre_deploy_*.zip`（留最近 10 份）。两种备份都能在后台恢复。
 
 ## 1. 准备服务器和域名
 
@@ -157,7 +308,7 @@ sudo journalctl -u todo-ledger -n 100
 
 ## 电脑上的安装包
 
-网页能用之后再打安装包：它打开的就是 `https://你的域名`。
+外壳加载的网址在打安装包时定下：设了仓库变量 `APP_URL`（本机运行）就是它，没设就是 `https://你的域名`（`APP_DOMAIN`）。用服务器时要先让网页能用，再打安装包。
 
 1. GitHub 仓库 → Actions → 左边选“桌面安装包” → Run workflow。第一次要编译十几分钟，以后有缓存会快一些。
 2. 跑完后在这次运行的页面底部 Artifacts 里下载 `todo-ledger-windows`，解压出 `.exe` 安装包，双击安装。

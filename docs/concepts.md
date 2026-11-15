@@ -38,7 +38,7 @@
 | 只增不改的迁移（schema migration） | 已经有数据的库，表结构和新代码对不上 | `pb_migrations/` 下按编号排的文件；`1794312003_items_done_date.js` 和 `1794312005_events_pools.js` 是给已有的表加字段的例子 |
 | 只增的操作记录（append-only log、audit log） | 统计功能后加时没有历史数据；记录能被改就不可信 | `pb_migrations/1794312000_create_collections.js` 里 `events` 表的 `updateRule: null`、`deleteRule: null`；`1794312005_events_pools.js` 在写入时就记下原池和新池，统计时直接数，不用回放历史 |
 | 用计算代替定时任务（derived state） | 定时任务漏跑，或者两台设备各跑一次 | `src/domain/today.ts` 的 `isPendingToday`、`todayList`：顺延不改数据，今天列表是按日期算出来的 |
-| 定时备份（scheduled backup） | 服务器坏了，数据全丢 | `pb_migrations/1794312004_scheduled_backups.js` |
+| 定时备份、异地副本（scheduled backup、off-site copy） | 硬盘坏了，数据全丢；数据和备份在同一块硬盘上，一起丢 | `pb_migrations/1794312004_scheduled_backups.js`、`1794312006_backup_check_every_10min.js`；`pb_hooks/backups.js` 的 `alreadyBackedUpToday`（一天一份）、`copyToBackupDir`（拷到网盘文件夹）；测试 `tests/pb/backups.test.ts` |
 | 顺序值取中间值（fractional indexing） | 拖动一条就要把整个列表的序号重写一遍：写得多，还会和另一台设备同时改的条目撞版本号 | `src/domain/order.ts` 的 `entryRank`、`moveWithin`（间隔用尽才整列重新编号）；测试 `src/domain/order.test.ts` 的“一直往同一个地方插也不会乱” |
 
 ## 权限和安全
@@ -75,5 +75,7 @@
 
 | 概念（通用叫法） | 防的是什么问题 | 在项目里的位置 |
 | --- | --- | --- |
-| 发布前备份、切换版本、失败时恢复 | 发布到一半出错，服务起不来或数据丢了 | `deploy/remote-deploy.sh` 的第 3、4 步 |
+| 发布前备份、切换版本、失败时恢复 | 发布到一半出错，服务起不来或数据丢了 | `deploy/remote-deploy.sh` 的第 3、4 步；本机运行的更新是 `scripts/local.ts` 的 `preUpdateBackup`、`installApp`（上一版留在 `app.prev`） |
+| 环境隔离（dev / prod separation） | 验证 PR、调试时改到真数据；仓库切到没合并的分支，真数据跟着跑了那个分支的迁移 | `scripts/local-layout.ts` 的 `LOCAL_PORT`（真数据 8091，开发 8090）和数据目录（仓库之外）；`scripts/local.ts` 复制一份再运行，不在 main 上先问（`confirmCheckout`） |
+| 进程守护（process supervision） | 数据库服务崩了以后没人把它拉起来，界面一直提示没连上 | 服务器：`deploy/todo-ledger.service` 的 `Restart=always`；本机：外壳每分钟检查一次（`src-tauri/src/local_server.rs` 的 `ensure_running`，`main.rs` 的 `start_minute_ticks`） |
 | 健康检查（health check） | 发布显示成功，服务其实没起来 | `.github/workflows/deploy.yml` 的“确认服务正常”一步，请求 `/api/health` |

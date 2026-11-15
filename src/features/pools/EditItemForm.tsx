@@ -19,14 +19,22 @@ interface Props {
   onChange: (values: EditValues) => void;
   onSave: () => void;
   busy: boolean;
+  /** 不能换池（日程里的任务）：不显示“所属池子” */
+  poolLocked?: boolean;
 }
 
 /**
- * 编辑池子里的一条：标题、备注或链接（看池子），所属池子。
+ * 编辑池子里的一条：标题、备注或链接（看池子），所属池子。日程里的任务用同一个表单，没有所属池子。
  * 新池子没有的字段，里面有内容就照样显示，不让内容藏起来。
  * 灵感和本来就有换行的标题用多行输入，单行输入框会把换行吞掉。
  */
-export function EditItemForm({ values, onChange, onSave, busy }: Props) {
+export function EditItemForm({
+  values,
+  onChange,
+  onSave,
+  busy,
+  poolLocked = false,
+}: Props) {
   const fields = POOL_FIELDS[values.pool];
   const showNote = fields.note || values.note !== "";
   const showUrl = fields.url || values.url !== "";
@@ -78,31 +86,47 @@ export function EditItemForm({ values, onChange, onSave, busy }: Props) {
         />
       )}
       <div className="flex items-center gap-2">
-        <label
-          className="text-muted-foreground shrink-0 text-sm"
-          htmlFor="edit-pool"
-        >
-          {copy.pools.pool}
-        </label>
-        <select
-          id="edit-pool"
-          value={values.pool}
-          onChange={(event) => set({ pool: event.target.value as Pool })}
-          className={cn(
-            "border-input h-9 min-w-0 flex-1 rounded-md border bg-transparent px-2 text-base shadow-xs outline-none md:text-sm",
-            "focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px] dark:bg-input/30",
-          )}
-        >
-          {POOLS.map((pool) => (
-            <option key={pool} value={pool}>
-              {copy.pools.names[pool]}
-            </option>
-          ))}
-        </select>
-        <Button type="submit" disabled={busy}>
+        {!poolLocked && (
+          <PoolSelect value={values.pool} onChange={(pool) => set({ pool })} />
+        )}
+        <Button type="submit" className="ml-auto" disabled={busy}>
           {copy.pools.save}
         </Button>
       </div>
     </form>
+  );
+}
+
+function PoolSelect({
+  value,
+  onChange,
+}: {
+  value: Pool;
+  onChange: (pool: Pool) => void;
+}) {
+  return (
+    <>
+      <label
+        className="text-muted-foreground shrink-0 text-sm"
+        htmlFor="edit-pool"
+      >
+        {copy.pools.pool}
+      </label>
+      <select
+        id="edit-pool"
+        value={value}
+        onChange={(event) => onChange(event.target.value as Pool)}
+        className={cn(
+          "border-input h-9 min-w-0 flex-1 rounded-md border bg-transparent px-2 text-base shadow-xs outline-none md:text-sm",
+          "focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px] dark:bg-input/30",
+        )}
+      >
+        {POOLS.map((pool) => (
+          <option key={pool} value={pool}>
+            {copy.pools.names[pool]}
+          </option>
+        ))}
+      </select>
+    </>
   );
 }

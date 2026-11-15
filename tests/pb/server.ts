@@ -28,6 +28,8 @@ export type Api = <T = unknown>(
 export interface TestServer {
   /** 服务器地址，比如给 PocketBase SDK 用 */
   url: string;
+  /** 临时的数据目录（pb_data），测备份时往里面放文件 */
+  dataDir: string;
   /** 未登录 */
   anonymous: Api;
   /** 以普通用户登录，应用里就是这个身份 */
@@ -41,6 +43,8 @@ export async function startPocketBase(
   options: {
     /** 换一个网页目录（默认是仓库的 dist/），测静态文件时用 */
     publicDir?: string;
+    /** 给 PocketBase 进程额外的环境变量，比如备份文件夹、时区 */
+    env?: Record<string, string>;
   } = {},
 ): Promise<TestServer> {
   const exePath = await ensurePocketBase();
@@ -62,7 +66,7 @@ export async function startPocketBase(
   const server = spawn(
     exePath,
     ["serve", `--http=${new URL(baseUrl).host}`, ...args],
-    { stdio: "ignore" },
+    { stdio: "ignore", env: { ...process.env, ...options.env } },
   );
   const stop = async () => {
     if (server.exitCode === null) {
@@ -86,7 +90,7 @@ export async function startPocketBase(
     });
     const user = createApi(baseUrl, await login(anonymous, "users", USER));
 
-    return { url: baseUrl, anonymous, user, superuser, stop };
+    return { url: baseUrl, dataDir, anonymous, user, superuser, stop };
   } catch (error) {
     await stop();
     throw error;

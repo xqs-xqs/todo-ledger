@@ -14,6 +14,7 @@
     "test:watch": "vitest",
     "test:pb": "vitest run --config vitest.pb.config.ts",
     "pb": "node scripts/pb.ts",
+    "local": "node scripts/local.ts",
     "icons": "node scripts/icons.ts",
     "desktop": "node scripts/desktop.ts dev",
     "desktop:build": "node scripts/desktop.ts build",

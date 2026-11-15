@@ -501,14 +501,56 @@ describe("editItem：编辑和换池", () => {
     ).toBe(true);
   });
 
-  test("只能编辑池子里的条目", () => {
+  test("日程里的任务：能改标题、备注、链接，不记操作记录，日期和池子不动", () => {
+    const task = pooled({
+      state: "scheduled",
+      planned_date: TODAY,
+      original_date: TODAY,
+      pool: "article",
+      url: "https://example.com/a",
+    });
+
+    expect(
+      editItem(
+        task,
+        { title: "改个名", note: "备注", url: "example.com/b" },
+        ctx(),
+      ),
+    ).toEqual({
+      ok: true,
+      creates: [],
+      updates: [
+        {
+          id: "item1",
+          version: 2,
+          changes: {
+            title: "改个名",
+            note: "备注",
+            url: "https://example.com/b",
+          },
+        },
+      ],
+      events: [],
+    });
+  });
+
+  test("日程里的任务不能换池：它的池子记的是从哪儿来的", () => {
     expect(
       editItem(
         pooled({ state: "scheduled", planned_date: TODAY }),
-        { title: "改个名" },
+        { pool: "want" },
         ctx(),
       ),
     ).toEqual({ ok: false, reason: "wrong_state" });
+  });
+
+  test("已经处理了的（完成、放弃、拆分）不能编辑", () => {
+    for (const state of ["done", "abandoned", "split"] as const) {
+      expect(editItem(pooled({ state }), { title: "改个名" }, ctx())).toEqual({
+        ok: false,
+        reason: "wrong_state",
+      });
+    }
   });
 });
 
