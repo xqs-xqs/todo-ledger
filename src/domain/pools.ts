@@ -225,8 +225,10 @@ export interface ItemEdit {
 }
 
 /**
- * 编辑池子里的条目。只改文字不记操作记录（不是处理动作）；改了所属池子记一条“移池”，
- * 不要标签，入池时间不变（换池不重新计时）。目标池满了拒绝为 pool_full，给了 evict 就一进一出。
+ * 编辑池子里的条目，或日程里还没处理的任务。只改文字不记操作记录（不是处理动作）；
+ * 改了所属池子记一条“移池”，不要标签，入池时间不变（换池不重新计时）。
+ * 目标池满了拒绝为 pool_full，给了 evict 就一进一出。
+ * 日程里的任务只能改文字、不能换池：它的池子记的是从哪儿来的，放回时回那里。
  * 什么都没改时返回空的写入。
  */
 export function editItem(
@@ -235,7 +237,9 @@ export function editItem(
   ctx: PoolContext,
   evict?: Eviction,
 ): ActionResult {
-  if (item.state !== "pooled") return reject("wrong_state");
+  if (item.state !== "pooled" && item.state !== "scheduled") {
+    return reject("wrong_state");
+  }
   const changes: ItemUpdate["changes"] = {};
   if (input.title !== undefined) {
     const title = input.title.trim();
@@ -253,6 +257,9 @@ export function editItem(
   }
 
   const target = input.pool ?? item.pool;
+  if (target !== item.pool && item.state !== "pooled") {
+    return reject("wrong_state");
+  }
   if (target === item.pool) {
     const edits = Object.keys(changes).length > 0;
     return {

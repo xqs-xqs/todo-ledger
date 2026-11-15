@@ -75,7 +75,7 @@ fn main() {
                 .build(),
         )
         .plugin(tauri_plugin_notification::init())
-        // 只给外壳自己用（把链接交给系统浏览器），网页没有它的权限
+        // 把链接交给系统浏览器。网页只能用它打开 http(s) 网址（见下面的权限）
         .plugin(tauri_plugin_opener::init())
         .setup(|app| {
             // 没有在运行的，要它退出的这一个也不用启动了
@@ -83,7 +83,7 @@ fn main() {
                 std::process::exit(0);
             }
             let app_url: Url = APP_URL.parse()?;
-            // 网页只能发通知、收发事件，外壳的其他能力一概不开放
+            // 网页只能发通知、收发事件、用系统浏览器打开 http(s) 网址，外壳的其他能力一概不开放
             app.add_capability(
                 CapabilityBuilder::new("server-page")
                     .remote(APP_URL.to_string())
@@ -91,7 +91,16 @@ fn main() {
                     .permission("notification:allow-notify")
                     .permission("core:event:allow-listen")
                     .permission("core:event:allow-unlisten")
-                    .permission("core:event:allow-emit"),
+                    .permission("core:event:allow-emit")
+                    // 网页里的链接由网页自己交过来（src/lib/desktop.ts 的 openLinksInBrowser）
+                    .permission_scoped(
+                        "opener:allow-open-url",
+                        vec![
+                            serde_json::json!({ "url": "http://*" }),
+                            serde_json::json!({ "url": "https://*" }),
+                        ],
+                        Vec::new(),
+                    ),
             )?;
             // 本机运行时先把 PocketBase 拉起来、等它开始监听，再加载网页；拉不起来照常加载，每分钟重试
             let server = Arc::new(LocalServer::load(
@@ -134,7 +143,9 @@ fn main() {
                         flag.store(false, Ordering::Relaxed);
                     }
                 })
-                // 网页里 target="_blank" 的链接（池子卡片、搜索结果的标题）用系统浏览器打开，不在外壳里开新窗口
+                // 网页想开新窗口（window.open 之类）时用系统浏览器打开，不在外壳里开新窗口。
+                // 网页里的链接不靠这里：在 WebView2 里点 target="_blank" 的链接，实测没走到这里，
+                // 由网页自己拦下点击交过来（src/lib/desktop.ts 的 openLinksInBrowser）
                 .on_new_window(move |url, _| {
                     open_in_browser(&handle, &url);
                     NewWindowResponse::Deny

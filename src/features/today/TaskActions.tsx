@@ -15,6 +15,7 @@ import { usePoolItems } from "@/data/queries";
 import { addDays, type DateString } from "@/domain/dates";
 import {
   countInPool,
+  editItem,
   evictItem,
   poolShortfall,
   returnToPool,
@@ -30,6 +31,7 @@ import {
   type SplitPart,
 } from "@/domain/schedule";
 import type { Item, NewTag, Settings, Tag } from "@/domain/types";
+import { EditItemForm, type EditValues } from "@/features/pools/EditItemForm";
 import { EvictPicker } from "@/features/pools/EvictPicker";
 import { useSubmit } from "@/hooks/useSubmit";
 import { formatShortDate } from "@/lib/format";
@@ -42,6 +44,8 @@ type TagAction = "reschedule" | "defer" | "split" | "return" | "abandon";
 
 export type Step =
   | { kind: "menu" }
+  /** 改标题、备注、链接（不能换池） */
+  | { kind: "edit" }
   | { kind: "move" }
   | { kind: "split" }
   | { kind: "tag"; action: TagAction }
@@ -65,8 +69,8 @@ interface Props {
 const MENU: Step = { kind: "menu" };
 
 /**
- * 任务的操作：挪日期、顺延、拆分、放回事项池、放弃。卡片上先出菜单（挪日期、拆分、放回、放弃），
- * 收尾里直接从某一步开始。
+ * 任务的操作：编辑、挪日期、顺延、拆分、放回事项池、放弃。卡片上先出菜单（编辑、挪日期、拆分、放回、放弃），
+ * 收尾里直接从某一步开始。编辑只改文字，不要标签，失败时对话框不关、改到一半的内容留着。
  * 挪日期先选日子：到期前算调整计划，直接提交；到期后算改期，再选标签。
  * 拆分先写子任务再选标签。顺延、放回、放弃直接选标签；放回时池子满了，再在池子里完成或放弃一条，一起提交。
  * 选中标签就提交。失败时对话框不关，选好的日期、写好的子任务都留着。
@@ -93,6 +97,12 @@ export function TaskActions({
       moveTo ??
       addDays(item.planned_date > today ? item.planned_date : today, 1),
   );
+  const [values, setValues] = useState<EditValues>(() => ({
+    title: item.title,
+    note: item.note,
+    url: item.url,
+    pool: item.pool,
+  }));
   const { run, busy } = useSubmit();
   const pooled = usePoolItems();
   const ctx = () => ({ now: new Date(), settings, items });
@@ -106,6 +116,15 @@ export function TaskActions({
   function finish(message?: string) {
     if (message) toast.success(message);
     onClose();
+  }
+
+  async function saveEdit() {
+    const result = editItem(item, values, ctx());
+    if (result.ok && result.updates.length === 0) {
+      onClose();
+      return;
+    }
+    if (await run(result, { retry: () => void saveEdit() })) onClose();
   }
 
   async function confirmMove() {
@@ -222,6 +241,8 @@ export function TaskActions({
         return beforeDue ? copy.split.adjustHint : copy.split.carryHint;
       case "tag":
         return item.title;
+      case "edit":
+        return "";
       case "evict": {
         const limit = settings.pool_limits[item.pool];
         const needed = poolShortfall(pooled.data ?? [], item.pool, limit);
@@ -236,6 +257,8 @@ export function TaskActions({
     switch (step.kind) {
       case "tag":
         return copy.tags.prompts[step.action];
+      case "edit":
+        return copy.pools.edit;
       case "move":
         return copy.move.title;
       case "split":
@@ -270,6 +293,12 @@ export function TaskActions({
           <div className="grid gap-2">
             <Button
               variant="secondary"
+              onClick={() => setStep({ kind: "edit" })}
+            >
+              {copy.pools.edit}
+            </Button>
+            <Button
+              variant="secondary"
               onClick={() => setStep({ kind: "move" })}
             >
               {copy.task.move}
@@ -294,6 +323,16 @@ export function TaskActions({
               {copy.task.abandon}
             </Button>
           </div>
+        )}
+
+        {step.kind === "edit" && (
+          <EditItemForm
+            values={values}
+            onChange={setValues}
+            onSave={() => void saveEdit()}
+            busy={busy}
+            poolLocked
+          />
         )}
 
         {step.kind === "move" && (

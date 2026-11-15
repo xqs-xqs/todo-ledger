@@ -13,6 +13,7 @@ export const copy = {
   desktop: {
     show: "打开",
     quit: "退出",
+    linkFailed: "没能用浏览器打开这个链接",
   },
   common: {
     close: "关闭",

@@ -25,6 +25,7 @@ interface Props {
 
 /**
  * 一条任务：勾选完成 / 取消完成，标题，“原定 · 已拖 · 改期”一行按拖延天数变色。
+ * 从池子里排进来的，链接和备注照样带着：有链接的标题点了在新窗口打开，备注写在标题下面（和池子卡片一样）。
  * 没完成的右边有“更多操作”：挪日期、拆分、放弃。
  */
 export function TaskCard({ item, today, settings, items, drag }: Props) {
@@ -56,14 +57,33 @@ export function TaskCard({ item, today, settings, items, drag }: Props) {
         onClick={() => void toggle()}
       />
       <div className="min-w-0 flex-1 space-y-0.5">
-        <p
-          className={cn(
-            "break-words",
-            done && "text-muted-foreground line-through",
-          )}
-        >
-          {item.title}
-        </p>
+        {item.url ? (
+          <a
+            href={item.url}
+            target="_blank"
+            rel="noreferrer"
+            className={cn(
+              "text-primary break-words hover:underline",
+              done && "line-through opacity-60",
+            )}
+          >
+            {item.title}
+          </a>
+        ) : (
+          <p
+            className={cn(
+              "break-words",
+              done && "text-muted-foreground line-through",
+            )}
+          >
+            {item.title}
+          </p>
+        )}
+        {item.note && (
+          <p className="text-muted-foreground line-clamp-3 text-sm break-words whitespace-pre-wrap">
+            {item.note}
+          </p>
+        )}
         <TaskMeta item={item} today={today} settings={settings} />
       </div>
       {!done && (
