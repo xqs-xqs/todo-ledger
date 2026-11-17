@@ -124,6 +124,22 @@ npm run local -- --dir "E:\新的位置"
 - 两边都有数据（比如搬走以后又换回来，那边是旧的）：它会停下来，说两边都有，不知道用哪一份。把不要的那边的 `pb_data` 文件夹改名或删掉，再运行一次。
 - 回到默认位置（C 盘）：`npm run local -- --default-dir`，规则和上面一样。
 
+### 忘了密码
+
+账号只是登录的门，数据在安装位置的 `pb_data\` 里，不属于哪个账号，忘了密码数据也不会丢。
+
+- **忘了应用的登录密码**：用超级管理员登录后台 `http://127.0.0.1:8091/_/`，在 `users` 表里点那个账号，直接改密码。
+- **忘了超级管理员的密码**（**Windows**，应用开着也可以运行）：
+
+  ```powershell
+  D:\todo-ledger-data\app\pocketbase.exe superuser upsert 你的邮箱 一个临时密码 --dir=D:\todo-ledger-data\pb_data
+  ```
+
+  看到 `Successfully saved superuser` 就是改好了：旧密码作废，用临时密码登录后台，再在后台右上角把密码改成真正要用的。PowerShell 会把命令记进历史，所以命令里只放临时密码。路径里的 `D:\todo-ledger-data` 换成自己的安装位置。
+- **邮箱也忘了**：上面那条命令换一个新邮箱，会再建一个超级管理员，原来的数据都还在。
+
+上了服务器之后是同一条命令，在服务器上运行，见“9. 建账号”。
+
 ### 外壳拉不起 PocketBase 时
 
 窗口里是连不上的出错页：先看安装位置的 `pocketbase.log`。急着用的话，运行 `npm run local -- serve` 并开着这个 PowerShell 窗口，外壳一分钟内会自己加载出来。

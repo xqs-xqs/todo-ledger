@@ -259,7 +259,7 @@ M10 的选标签直接用 `src/features/today/TagPicker.tsx`（选中即提交�
 
 PocketBase 0.40.6 的更新说明提到它可能是最后一个发布在 GitHub 上的版本，以后升级时 `scripts/pocketbase.ts` 里的下载地址要跟着换。
 
-PRD“版本计划”里这个阶段对应的两项（Tauri 打包、部署到服务器）先不勾：代码做完了，但要在真服务器和真 Windows 上按 `deploy.md` 的检查清单验证过才算。Tauri 打包在阶段 9 装到电脑上时验证，部署在阶段 10（S1）验证。
+这个阶段对应 PRD“版本计划”的两项：Tauri 打包在阶段 9 装到电脑上、每天用起来后勾上了；部署到服务器在阶段 10（S1）验证后再勾。
 
 阶段 10 之前要准备好：服务器、域名、域名解析。安装包没有代码签名，Windows 首次运行会有安全提示。
 
@@ -346,7 +346,7 @@ L2 做完的样子写在技术约定的“备份”里。和上面计划不一�
 - 集成测试用 PocketBase 的 crons 接口（`POST /api/crons/__pbAutoBackup__`）手动触发定时备份；“今天”按时区算的那一条让测试里的 PocketBase 跑在东八区（`tests/pb/backups.test.ts`）。
 - 网盘用 OneDrive（对话中定下）。`deploy.md` 里的命令用 `$env:OneDrive` 写备份文件夹，不用自己查路径；备份文件夹不在 OneDrive 里时 `npm run local` 提示一句（备份不会传到云上）。
 
-这个阶段的检查清单走完，M13、M14 也就在真 Windows 上验证过了，PRD 的“Tauri 打包”可以勾上。
+阶段 9 合并后，PRD“v0.1 第一步”的各项一起勾上了（M2 之后各阶段都漏了勾）。`deploy.md` 的“本机运行的检查清单”没有逐条走完，就开始每天用了，没走到的几项用的时候碰到再修。
 
 ### 阶段 10 · 服务器和手机（S1–S2、M29）
 
