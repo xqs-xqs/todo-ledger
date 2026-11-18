@@ -1,7 +1,0 @@
-
-> todo-ledger@0.1.0 pb
-> node scripts/pb.ts
-
-2026/11/10 14:31:04 Server started at http://127.0.0.1:8090
-├─ REST API:  http://127.0.0.1:8090/api/
-└─ Dashboard: http://127.0.0.1:8090/_/
