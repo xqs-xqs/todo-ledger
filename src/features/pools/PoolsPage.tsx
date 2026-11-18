@@ -6,7 +6,15 @@ import { usePoolItems } from "@/data/queries";
 import type { DateString } from "@/domain/dates";
 import { countInPool, poolList } from "@/domain/pools";
 import type { Item, Pool, Settings } from "@/domain/types";
+import { BoardDnd } from "@/features/drag/BoardDnd";
+import {
+  useArranged,
+  useDraggableCard,
+  useDropColumn,
+} from "@/features/drag/hooks";
+import type { ListRef } from "@/features/drag/lists";
 import { RuleSortButton } from "@/features/drag/RuleSortButton";
+import { SortableList } from "@/features/drag/SortableList";
 import { useRestoredWindowScroll } from "@/hooks/useRestoredScroll";
 
 import { IdeaNotebook } from "./IdeaNotebook";
@@ -28,6 +36,7 @@ interface Props {
 /**
  * 窄屏（手机）上的事项池：按池子分页，顶部写这个池子的名额，
  * 下面是添加表单和池子里的条目，新的在上。灵感是记事本的样子。
+ * 条目能长按拖着排顺序，只能在这个池子里排；排进日程用“安排到”，换池用“编辑”。
  */
 export function PoolsPage({
   nav,
@@ -58,7 +67,6 @@ export function PoolsPage({
         }
       />
       <PoolTabs pool={pool} onChange={onPoolChange} items={items} />
-      {/* 手机上还不能拖（S2），电脑上排过的这里能排回去 */}
       <RuleSortButton
         variant="text"
         list={{ kind: "pool", pool }}
@@ -72,46 +80,70 @@ export function PoolsPage({
           text={copy.pools.loadFailed}
           onRetry={() => void query.refetch()}
         />
-      ) : pool === "idea" ? (
-        <IdeaNotebook
-          today={today}
-          settings={settings}
-          items={items}
-          scheduleItems={scheduleItems}
-        />
       ) : (
-        <>
-          <NewPoolItemForm
-            // 切换池子时写到一半的留着，所以各池共用一份
-            draftKey="draft:pool-item"
-            pool={pool}
-            settings={settings}
-            items={items}
-          />
-          <PoolItems
-            pool={pool}
-            card={{ today, settings, items, scheduleItems }}
-          />
-        </>
+        <BoardDnd
+          settings={settings}
+          today={today}
+          scheduleItems={scheduleItems}
+          withinList
+        >
+          {pool === "idea" ? (
+            <IdeaNotebook
+              today={today}
+              settings={settings}
+              items={items}
+              scheduleItems={scheduleItems}
+              draggable
+            />
+          ) : (
+            <>
+              <NewPoolItemForm
+                // 切换池子时写到一半的留着，所以各池共用一份
+                draftKey="draft:pool-item"
+                pool={pool}
+                settings={settings}
+                items={items}
+              />
+              <PoolItems
+                pool={pool}
+                card={{ today, settings, items, scheduleItems }}
+              />
+            </>
+          )}
+        </BoardDnd>
       )}
     </Page>
   );
 }
 
+/** 池子里的条目，能长按拖着排顺序（只能在 BoardDnd 里面用）；刚排完、还在提交时按拖到的顺序显示。 */
 function PoolItems({
   pool,
   card,
 }: {
   pool: Pool;
-  card: Omit<ComponentProps<typeof PoolItemCard>, "item">;
+  card: Omit<ComponentProps<typeof PoolItemCard>, "item" | "drag">;
 }) {
-  const list = poolList(card.items, pool);
-  if (list.length === 0) return <StatusMessage text={copy.pools.empty} />;
+  const list: ListRef = { kind: "pool", pool };
+  // 整个列表都算这个池子：指针落在两张卡片中间的空隙里，还算在这里排
+  const { ref } = useDropColumn(list);
+  const listed = useArranged(list, poolList(card.items, pool));
+  if (listed.length === 0) return <StatusMessage text={copy.pools.empty} />;
   return (
-    <ul className="space-y-2">
-      {list.map((item) => (
-        <PoolItemCard key={item.id} item={item} {...card} />
-      ))}
-    </ul>
+    <SortableList list={list} items={listed}>
+      <ul ref={ref} className="space-y-2">
+        {listed.map((item) => (
+          <DraggablePoolItem key={item.id} item={item} from={list} {...card} />
+        ))}
+      </ul>
+    </SortableList>
   );
+}
+
+function DraggablePoolItem({
+  from,
+  ...card
+}: Omit<ComponentProps<typeof PoolItemCard>, "drag"> & { from: ListRef }) {
+  const drag = useDraggableCard(card.item, from);
+  return <PoolItemCard {...card} drag={drag} />;
 }

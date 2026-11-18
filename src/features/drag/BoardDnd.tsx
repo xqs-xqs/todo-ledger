@@ -2,7 +2,8 @@ import {
   closestCenter,
   DndContext,
   DragOverlay,
-  PointerSensor,
+  MouseSensor,
+  TouchSensor,
   useSensor,
   useSensors,
   type CollisionDetection,
@@ -22,21 +23,43 @@ interface Props {
   today: DateString;
   /** 日程里的任务（主页取好的），数每天的名额 */
   scheduleItems: readonly Item[] | undefined;
+  /**
+   * 只能在自己那一列里排顺序，拖到别的列不算（手机上）：手机上挪日期、安排到、换池都用按钮，
+   * 列表竖着排、一屏看不全，长按拖到别处很容易放错。
+   */
+  withinList?: boolean;
   children: ReactNode;
 }
 
+/** 鼠标：按下后挪过几个像素才开始拖，卡片上的按钮、链接照常能点 */
+const MOUSE = { activationConstraint: { distance: 6 } };
 /**
- * 看板上的拖拽，周视图、组合视图、事项池看板各包一层。只在宽屏上有，手机上的长按拖动在 S2。
- * - 按下后挪动超过几个像素才算开始拖，卡片上的按钮、链接照常能点。
+ * 触屏：长按开始拖。按住期间手指挪过几个像素就算是在滑动页面，这次不拖了；
+ * 这个距离要比系统开始滚动的距离小，不然页面已经滚起来了，卡片又被拖起来。
+ */
+const TOUCH = { activationConstraint: { delay: 300, tolerance: 5 } };
+
+/**
+ * 拖拽，周视图、组合视图、事项池看板、今天列表各包一层；手机上的今天、本周、池子也是，但只能在列表里排顺序。
+ * - 鼠标按下后挪动超过几个像素才算开始拖，卡片上的按钮、链接照常能点；手指要长按，短按照常是点。
  * - 拖着的是一张浮起来的卡片，原来那张原地变淡；拖到哪一列上，那一列就亮起来（放不下的标红）。
  * - 在自己这一列里拖是排顺序：别的卡片让出位置，松手的地方就是新的位置。
  * - 松手后不播飞回去的动画。拖到别的列：写入等服务器确认才算数（不做乐观更新），
  *   这期间原来那张卡片保持变淡，确认后才出现在新的列里。排顺序例外，提交期间先按拖到的顺序显示，
  *   不然卡片会先弹回原位再跳过去；失败了回到原来的顺序并提示。
  */
-export function BoardDnd({ settings, today, scheduleItems, children }: Props) {
+export function BoardDnd({
+  settings,
+  today,
+  scheduleItems,
+  withinList = false,
+  children,
+}: Props) {
+  // 没用 PointerSensor：触屏上它要卡片设 touch-action: none 才拖得起来（不然浏览器把滑动当成滚动，拖到一半被取消），
+  // 设了以后手指按在卡片上就滚不动页面，而手机上卡片占满了整屏
   const sensors = useSensors(
-    useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
+    useSensor(MouseSensor, MOUSE),
+    useSensor(TouchSensor, TOUCH),
   );
   const [dragged, setDragged] = useState<Dragged | null>(null);
   const actions = useDropActions({ settings, today, scheduleItems });
@@ -53,7 +76,7 @@ export function BoardDnd({ settings, today, scheduleItems, children }: Props) {
     >
       <DndContext
         sensors={sensors}
-        collisionDetection={columnOrCard}
+        collisionDetection={withinList ? sameListOnly : columnOrCard}
         onDragStart={({ active }) => setDragged(active.data.current as Dragged)}
         onDragCancel={() => setDragged(null)}
         onDragEnd={({ active, over }) => {
@@ -121,6 +144,17 @@ const columnOrCard: CollisionDetection = (args) => {
       return data?.from !== undefined && listKey(data.from) === listKey(from);
     }),
   });
+};
+
+/** 只在自己这一列里排顺序：指针移到别的列上时哪儿都不放，松手什么都不做 */
+const sameListOnly: CollisionDetection = (args) => {
+  const hits = columnOrCard(args);
+  const from = (args.active.data.current as Dragged | undefined)?.from;
+  const [hit] = hits;
+  const container = hit?.data?.droppableContainer as
+    DroppableContainer | undefined;
+  const target = listOf(container?.data.current);
+  return from && target && listKey(target) === listKey(from) ? hits : [];
 };
 
 /**

@@ -4,16 +4,14 @@ import { Board } from "@/components/board";
 import { Page, StatusMessage } from "@/components/page";
 import { copy } from "@/copy";
 import type { useActiveItems } from "@/data/queries";
-import { addDays, type DateString } from "@/domain/dates";
+import type { DateString } from "@/domain/dates";
 import type { Settings } from "@/domain/types";
 import { BoardDnd } from "@/features/drag/BoardDnd";
 
 import { DayColumn } from "./DayColumn";
 import { NewTaskForm } from "./NewTaskForm";
 import { ScheduleHeader } from "./ScheduleHeader";
-
-/** 周视图从今天起连续几天，不显示过去的日子 */
-const WEEK_DAYS = 7;
+import { weekDays } from "./week";
 
 interface Props {
   /** 顶部的视图切换 */
@@ -38,9 +36,7 @@ export function WeekPage({
   onStartReview,
 }: Props) {
   const items = query.data;
-  const days = Array.from({ length: WEEK_DAYS }, (_, index) =>
-    addDays(today, index),
-  );
+  const days = weekDays(today);
 
   return (
     <Page layout="board">

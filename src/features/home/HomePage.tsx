@@ -18,6 +18,7 @@ import { ReviewPage } from "@/features/review/ReviewPage";
 import { SearchButton } from "@/features/search/SearchButton";
 import { SettingsPage } from "@/features/settings/SettingsPage";
 import { TodayPage } from "@/features/today/TodayPage";
+import { WeekList } from "@/features/today/WeekList";
 import { WeekPage } from "@/features/today/WeekPage";
 import { useDevicePref } from "@/hooks/useDevicePref";
 import { useLogicalToday } from "@/hooks/useLogicalToday";
@@ -60,7 +61,7 @@ export function HomePage() {
  * 晚上的收尾从今天页顶部进去，记的是哪天开始的，跨过日界线自然就退出了。
  * 补做和收尾时不显示视图切换，旁边的全局搜索、设置入口也不显示（补做和收尾优先于设置页）。
  * 视图按设备记住上次用的。组合视图只在宽屏上有，窗口变窄时先显示日程，记着的不改。
- * 宽屏的日程里再分今天列表和周视图，也按设备记住。
+ * 日程里再分今天列表和本周（宽屏是周视图，手机是本周列表），也按设备记住。
  * 关掉程序再打开，停在关之前的页面：晚上的收尾做到一半的接着收尾（还是同一天的话），设置页、选中的池子也还在。
  */
 function Home({ settings }: { settings: Settings }) {
@@ -118,23 +119,23 @@ function Home({ settings }: { settings: Settings }) {
       <SettingsPage settings={settings} onBack={() => setSettingsOpen(false)} />
     );
   }
-  const weekly = wide && view === "schedule";
-  // 视图切换，旁边是全局搜索和设置
+  const schedule = view === "schedule";
+  // 视图切换，旁边是全局搜索和设置；日程里还有今天 / 本周
   const nav = (
     <div className={cn("flex gap-2", wide && "shrink-0")}>
       <ViewSwitch
         view={view}
         wide={wide}
         onChange={setView}
-        className={wide ? "w-64 shrink-0" : "flex-1"}
+        className={wide ? "w-64 shrink-0" : "min-w-0 flex-1"}
       />
-      {weekly && (
+      {schedule && (
         <Segmented
           options={SCHEDULE_MODES}
           value={scheduleMode}
           labels={copy.scheduleModes}
           onChange={setScheduleMode}
-          className="w-36"
+          className={wide ? "w-36" : "min-w-0 flex-1"}
         />
       )}
       <SearchButton
@@ -186,9 +187,10 @@ function Home({ settings }: { settings: Settings }) {
       />
     );
   }
-  if (weekly && scheduleMode === "week") {
+  if (scheduleMode === "week") {
+    const Week = wide ? WeekPage : WeekList;
     return (
-      <WeekPage
+      <Week
         nav={nav}
         settings={settings}
         today={today}

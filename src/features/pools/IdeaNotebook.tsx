@@ -30,7 +30,7 @@ interface Props {
   /** 池子里的条目 */
   items: readonly Item[];
   scheduleItems: readonly Item[] | undefined;
-  /** 在宽屏的看板里，每条能拖进日程或别的池子（只能在 BoardDnd 里面用） */
+  /** 每条能拖（只能在 BoardDnd 里面用）：看板里拖进日程或别的池子，也能拖着排顺序（手机上长按） */
   draggable?: boolean;
 }
 
@@ -192,7 +192,7 @@ function IdeaEntry({
       style={drag?.style}
       className={cn(
         "flex items-start gap-2 p-3",
-        drag && !editing && "cursor-grab",
+        !editing && drag?.className,
         drag?.dimmed && "opacity-40",
       )}
     >

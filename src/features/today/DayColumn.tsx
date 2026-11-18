@@ -1,6 +1,6 @@
 import { BoardColumn, ColumnEmpty } from "@/components/board";
 import { copy } from "@/copy";
-import { addDays, type DateString } from "@/domain/dates";
+import type { DateString } from "@/domain/dates";
 import { countOnDay } from "@/domain/schedule";
 import { dayList, todayList } from "@/domain/today";
 import type { Item, Settings } from "@/domain/types";
@@ -11,6 +11,7 @@ import { formatLongDate } from "@/lib/format";
 
 import { SortableTasks } from "./SortableTasks";
 import { TaskCard } from "./TaskCard";
+import { dayBadge } from "./week";
 
 interface Props {
   date: DateString;
@@ -77,10 +78,4 @@ export function DayColumn({
       )}
     </BoardColumn>
   );
-}
-
-function dayBadge(date: DateString, today: DateString): string | undefined {
-  if (date === today) return copy.board.today;
-  if (date === addDays(today, 1)) return copy.board.tomorrow;
-  return undefined;
 }

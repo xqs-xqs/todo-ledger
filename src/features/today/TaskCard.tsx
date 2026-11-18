@@ -19,7 +19,7 @@ interface Props {
   today: DateString;
   settings: Settings;
   items: readonly Item[];
-  /** 在宽屏的看板里能拖（到另一天挪日期） */
+  /** 能拖：看板里拖到另一天挪日期，列表里拖着排顺序（手机上长按） */
   drag?: DragHandle;
 }
 
@@ -46,7 +46,7 @@ export function TaskCard({ item, today, settings, items, drag }: Props) {
       style={drag?.style}
       className={cn(
         "bg-card text-card-foreground flex items-start gap-3 rounded-xl border p-3",
-        drag && "cursor-grab",
+        drag?.className,
         drag?.dimmed && "opacity-40",
       )}
     >

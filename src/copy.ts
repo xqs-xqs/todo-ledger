@@ -44,7 +44,7 @@ export const copy = {
   order: {
     ruleSort: "按规则重排",
   },
-  /** 宽屏的日程里再分今天列表和周视图 */
+  /** 日程里再分今天列表和本周（宽屏是周视图，手机是本周列表） */
   scheduleModes: {
     today: "今天",
     week: "本周",
