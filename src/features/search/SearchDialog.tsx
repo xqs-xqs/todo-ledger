@@ -51,7 +51,7 @@ export function SearchDialog({
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="top-[max(1rem,env(safe-area-inset-top))] flex max-h-[calc(100dvh-2rem)] translate-y-0 flex-col gap-3 p-4 sm:top-[8vh] sm:max-h-[84vh] sm:max-w-xl">
+      <DialogContent className="top-[max(1rem,env(safe-area-inset-top))] flex max-h-[calc(var(--viewport-height,100dvh)-2rem-env(safe-area-inset-top))] translate-y-0 flex-col gap-3 p-4 sm:top-[8vh] sm:max-h-[84vh] sm:max-w-xl">
         <DialogTitle className="sr-only">{copy.search.title}</DialogTitle>
         <DialogDescription className="sr-only">
           {copy.search.hint}

@@ -1,12 +1,14 @@
 // shadcn/ui 的 Toaster（sonner），按官方源码手抄。
-// 官方版用 next-themes 取主题；这里日夜模式跟随系统，直接用 "system"。
+// 官方版用 next-themes 取主题；这里用这台设备的日夜模式（跟随系统，或在设置页手动定的）。
 import type { CSSProperties } from "react";
 import { Toaster as Sonner, type ToasterProps } from "sonner";
+
+import { useTheme } from "@/hooks/useTheme";
 
 function Toaster(props: ToasterProps) {
   return (
     <Sonner
-      theme="system"
+      theme={useTheme()}
       className="toaster group"
       style={
         {

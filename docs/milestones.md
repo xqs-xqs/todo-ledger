@@ -58,7 +58,7 @@
   - 滚动位置停下来 150 毫秒后记一次（`useRestoredScroll`），放在一个对象里只留最近写过的 60 个（`src/lib/scrollMemory.ts`）：周视图每天一列，键里带日期，不清的话越攒越多。
   - 开着的对话框不恢复（选标签、腾名额、拆分、编辑、灵感的就地编辑）：对话框里的动作带着当时的版本号和那天的名额，重开时数据可能已经在别处变了，接着提交会用旧的状态去做；重开它只要点一下。
   - 窗口的大小、位置由外壳记（L1，见“Windows 外壳”）。
-- **PWA**：v0.1 只加 manifest 和图标，不加 service worker（离线属于 v0.2，也避免缓存住旧版本）。`manifest.webmanifest` 由 `vite.config.ts` 的插件生成，名字取自 `src/copy.ts`。iPhone 状态栏的颜色（`theme-color`）留到 M29：它只能写具体颜色值，不能用 CSS 变量。
+- **PWA**：v0.1 只加 manifest 和图标，不加 service worker（离线属于 v0.2，也避免缓存住旧版本）。`manifest.webmanifest` 由 `vite.config.ts` 的插件生成，名字取自 `src/copy.ts`。iPhone 状态栏的颜色（`theme-color`）只能写具体颜色值，不能用 CSS 变量，所以由网页在运行时取页面底色填进去（M29，`src/lib/theme.ts` 的 `syncThemeColor`），颜色仍然只写在 `theme.css`。
 - **图标**：源文件是 `icons/` 里的两个 SVG，圆角的给浏览器标签和桌面端，铺满的给 iPhone 主屏幕和 PWA（系统自己裁圆角）。改了 SVG 后运行 `npm run icons`（借用 `tauri icon` 栅格化），生成的 PNG 一起提交。图标里的蓝色是写死的值，和 `--primary` 的日间值相同。
 - **部署**（M12，步骤见 [`deploy.md`](deploy.md)）：
   - 服务器上的目录是 `/opt/todo-ledger/`，也是 `todo-ledger` 用户的家目录。服务以这个非 root 用户运行，systemd 只给它绑定 80 / 443 端口的权限（`deploy/todo-ledger.service`）；它用 sudo 只能启停这一个服务（`deploy/todo-ledger.sudoers`）。部署用的 SSH 钥匙在 `authorized_keys` 里带 `restrict`，只能执行命令和传文件。
@@ -105,8 +105,10 @@
   - 每次备份完（定时的、后台手动点的都算），设了备份文件夹（环境变量 `TODO_LEDGER_BACKUP_DIR`，本机运行时由 `npm run local -- --backup-dir` 设）就拷一份过去，先写 `.partial` 再改名。那边的定时备份按 `cronMaxKeep` 只留最近几份，别的文件不动。拷不过去只记日志（后台 Logs），备份本身照样成功。没设就不拷。
   - 发布前备份是停服务后把 `pb_data` 打成 `pre_deploy_<UTC 时间>.zip` 放进 `pb_data/backups/`，排除的目录和 PocketBase 自己的备份相同，后台能直接恢复（本机模拟过一次发布 + 恢复）。本机运行的更新前、恢复前备份（`pre_update_`、`pre_restore_`）格式一样，各留 10 份，设了备份文件夹也拷过去。PocketBase 只清理自己的定时备份，别的由各自的脚本清理。
   - 恢复：服务器上在后台点恢复。本机运行（Windows）用 `npm run local -- restore <备份.zip>`：PocketBase 后台的恢复要重启自己，Windows 上做不到（它的文档写着恢复只在 UNIX 系统上能用，源码里重启在 Windows 上直接返回错误），见 `hard-problems.md`。脚本先停外壳和 PocketBase，打一份恢复前备份，把备份解到 `pb_data.restore`，把现在的 `backups` 挪过去，再换成 `pb_data`。只认带 `data.db` 的 zip，路径跑出目录的拒绝。
-- **shadcn/ui** 组件用到哪个加哪个，不一次性全部引入。已初始化：`components.json`，组件在 `src/components/ui/`，`cn` 在 `src/lib/utils.ts`，进出场动画用 `tw-animate-css`。用 CLI 加组件后检查它有没有往 `index.css` 写 `.dark` 变量块或 `@custom-variant dark`，有就删掉：夜间值已经写在 `light-dark()` 里了。`Toaster`（sonner）去掉了 next-themes，直接跟随系统。
+- **shadcn/ui** 组件用到哪个加哪个，不一次性全部引入。已初始化：`components.json`，组件在 `src/components/ui/`，`cn` 在 `src/lib/utils.ts`，进出场动画用 `tw-animate-css`。用 CLI 加组件后检查它有没有往 `index.css` 写 `.dark` 变量块或 `@custom-variant dark`，有就删掉：夜间值已经写在 `light-dark()` 里了。`Toaster`（sonner）去掉了 next-themes，跟着这台设备的日夜模式（`useTheme`，M29 起可以手动定）。
 - **主题**：颜色变量在 `src/styles/theme.css`，变量名沿用 shadcn/ui 的约定；每个变量用 `light-dark(日间, 夜间)` 一行写两个值，跟随系统靠 `color-scheme: light dark`。拖延三级色是 `--delay-1`（黄）、`--delay-2`（橙）、`--delay-3`（红）。字号和间距用 Tailwind 的主题变量，要改在 `src/styles/index.css` 的 `@theme` 里覆盖。组件里只用 `bg-background`、`text-delay-2` 这类语义类名，不写具体颜色。
+  - 手动切换日夜（M29）：设置页最上面“这台设备”一节，跟随系统 / 浅色 / 深色，点了马上生效，不经过“保存”，存在本机（`todo-ledger:theme`）。手动定了时 `<html>` 带 `data-theme`，`theme.css` 按它把 `color-scheme` 固定住，变量不用另写一套；Tailwind 的 `dark:` 改成跟着它走（`index.css` 的 `@custom-variant dark`：手动深色是深色，跟随系统时看系统、但手动浅色的不算），shadcn/ui 组件自带的 `dark:` 类也就跟着手动设置。
+  - 手动定了深色、系统是浅色时，为了打开时不先闪一下浅色，`<head>` 里有一小段脚本在页面画出来之前设好 `data-theme`（`themeBootScript`，由 `vite.config.ts` 插进去）。它和 `applyTheme` 做同一件事，只是不能用模块；单元测试保证两边用的是同一个键。
 - **应用名**：`todo-ledger`，只写在 `src/copy.ts`；`index.html` 的标题在构建时从它取。
 - **路径别名**：`@/` 指向 `src/`。
 - **使用环境**：开发机 Windows，Node.js v24.14.1；手机 iOS 26.5.1。
@@ -363,7 +365,7 @@ L2 做完的样子写在技术约定的“备份”里。和上面计划不一�
 | --- | --- | --- | --- |
 | S1 | 上服务器：买服务器和域名，按 `deploy.md` 第 1–9 步部署（M12 的真机验证）；把本机的数据搬过去；外壳改成指向域名，重新打包 | `deploy.md` 的检查清单；服务器上看到本机的全部记录；iPhone 添加到主屏幕 | 完成 |
 | S2 | 手机补齐：本周列表、列表内长按拖动 | iPhone 上看到本周列表；长按拖动后刷新、换设备，顺序一致 | 完成 |
-| M29 | 手动切换日夜模式 + 手机布局逐页验收和修补 | 在 iPhone 上把每个页面走一遍 | — |
+| M29 | 手动切换日夜模式 + 手机布局逐页验收和修补 | 在 iPhone 上把每个页面走一遍 | 完成 |
 
 S1 搬数据：服务器先部署和本机相同的版本，在服务器后台上传本机最新的备份并恢复，账号、设置、记录都会过去；外壳去掉 `APP_URL` 重新打包，再登录一次。会丢的只有这台电脑上的设备偏好。部署脚本是第一次在真服务器上跑，留出调整的时间。L1 的本机启动那一块到时决定留不留。
 
@@ -386,6 +388,23 @@ M29 的验收要带上阶段 6 没在 iPhone 上试过的两项：横滑池子�
 M29 还要看手机上打开快不快：M21 加了 dnd-kit 之后，打包出的脚本过了 Vite 500 kB 的提示线（gzip 后约 156 kB）。看板和拖拽只在宽屏用，慢的话把宽屏才有的视图拆出去按需加载。
 
 M29 的手动切换：给 `<html>` 加一个属性（比如 `data-theme="dark"`），在 `theme.css` 里让它把 `color-scheme` 固定成 `dark` 或 `light`，变量值不用再写一套。同时要把 Tailwind 的 `dark:` 变体改成跟着这个属性走，否则 shadcn/ui 组件里自带的 `dark:` 类只看系统设置。
+
+M29 做完的样子（手动切换见技术约定的“主题”）：
+
+- 用 Chromium 按 iPhone 13 的尺寸（390 宽）、触摸模式，把登录、今天、本周、收尾、事项池（灵感、待安排）、设置，和更多操作、拆分、搜索、安排到几个对话框，在浅色和手动深色下各走了一遍。改了的：
+  - 对话框没有限高，标签多、拆分加到七八行时超出屏幕，下面的够不着。现在所有对话框（`DialogContent`）最高到看得见的那块，超出时对话框里面上下滚。
+  - 看得见的那块按 `visualViewport` 算（`src/lib/viewport.ts` 写进 `--viewport-height`）：iPhone 弹出键盘时页面本身不变矮（`100dvh` 不变），只是下面被盖住，按它限高，键盘弹出时对话框跟着变矮，搜索结果在键盘上面滚。没在真机上看过。
+  - 设置页的时间输入框在 12 小时制下写成“10:30 PM”，手机上字号大一号，原来的宽度放不下，手机上加宽了。
+  - 多行输入框随内容变高靠 CSS 的 `field-sizing`；不认它的浏览器（较旧的 Safari）由 `Textarea` 用脚本撑高，模拟不认的情况试过。
+- 没发现问题的：横滑的池子标签、看板以外各页在 390 宽下不横滚，卡片、按钮的排布和电脑上一致；手动深色下输入框、按钮、对话框的颜色都对。
+- 打包体积：现在 gzip 后 168 kB。试过把宽屏才有的组合视图、事项池看板、周视图拆出去按需加载，主文件只小了不到 1 kB（拆出去的几块分开压缩，加起来反而有 4 kB）：S2 之后手机也要用 dnd-kit，宽屏独有的只剩这几个小页面。不拆。网页文件名带哈希、照常缓存（见“网页的缓存头”），只有第一次打开和每次发布后要下载。
+- 没做下拉刷新：PRD“同步与并发”里写了“下拉刷新时拉取最新内容”，但添加到主屏幕的网页没有浏览器自带的下拉刷新，要自己做一个，会和长按拖动、列表滚动抢手势。打开、切回前台时已经会重新拉取，手机上切回来就是最新的。用下来不够再加。
+- 要在 iPhone 上确认的（模拟不了）：
+  - 状态栏的颜色跟着日夜变（`theme-color`，桌面的 Chromium 里看得到值对了，iPhone 上怎么用它要看真机）。
+  - 长按拖动：长按不选字、不弹链接预览，拖动时页面不跟着滚。
+  - 搜索对话框在键盘弹出时，结果还看得全；设置页的时间、数字输入框弹出的是时间轮和数字键盘。
+  - 多行输入框随内容变高（阶段 6 留下的）、横滑池子标签。
+  - 打开快不快（第一次打开和发布后要下载 168 kB）。
 
 ### 冻结 · 链接卡片（M24–M26）
 

@@ -287,9 +287,15 @@ export const copy = {
     stale: "有几项刚在别处改过，已换成最新的值，其余的修改还在",
     invalid: "有几项不在能填的范围里，改好再保存",
     sections: {
+      device: "这台设备",
       day: "一天",
       schedule: "日程",
       pools: POOLS_NAME,
+    },
+    theme: {
+      label: "日夜模式",
+      options: { system: "跟随系统", light: "浅色", dark: "深色" },
+      hint: "只改这台设备，点了马上生效，不用保存。",
     },
     dayBoundary: {
       label: "日界线",

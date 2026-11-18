@@ -3,6 +3,21 @@
 @import "tw-animate-css";
 @import "./theme.css";
 
+/*
+ * Tailwind 的 dark:（shadcn/ui 组件里自带一些）跟着日夜模式走，不只看系统：
+ * 手动定了深色时是深色；跟随系统时看系统，但手动定了浅色的不算。和 theme.css 的 data-theme 对应。
+ */
+@custom-variant dark {
+  &:where([data-theme="dark"], [data-theme="dark"] *) {
+    @slot;
+  }
+  @media (prefers-color-scheme: dark) {
+    &:where(:not([data-theme="light"], [data-theme="light"] *)) {
+      @slot;
+    }
+  }
+}
+
 /* 系统字体：苹果设备用苹方，Windows 用微软雅黑 */
 @theme {
   --font-sans:
