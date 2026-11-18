@@ -73,6 +73,7 @@ export default defineConfig([
         routerUse: "readonly",
         onBackupCreate: "readonly",
         $os: "readonly",
+        $apis: "readonly",
         $filepath: "readonly",
         ApiError: "readonly",
         ValidationError: "readonly",

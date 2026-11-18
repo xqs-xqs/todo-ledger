@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { copy } from "@/copy";
 import { classifyError } from "@/data/errors";
 import { useActiveItems, useAuthRefresh, useSettings } from "@/data/queries";
+import { startRealtime } from "@/data/realtime";
 import { isValidDate, type DateString } from "@/domain/dates";
 import { needsMakeup } from "@/domain/review";
 import { isPool, type Pool, type Settings } from "@/domain/types";
@@ -31,9 +32,11 @@ import { cn } from "@/lib/utils";
 import { SCHEDULE_MODES, VIEWS } from "./views";
 import { ViewSwitch } from "./ViewSwitch";
 
-/** 登录后的主页。先读设置，日界线和上限都从设置来。 */
+/** 登录后的主页。先读设置，日界线和上限都从设置来。别的设备改了数据，经推送马上重新取。 */
 export function HomePage() {
   useAuthRefresh();
+  // 登录着就接收推送：别的设备改了什么，这里一秒左右跟着变；退出登录时这一页卸载，推送跟着停
+  useEffect(() => startRealtime(), []);
   const settings = useSettings();
 
   // 已经取到过设置，后面重取失败（比如托盘里断了一会儿网）就接着用旧的，不把页面换成“加载失败”

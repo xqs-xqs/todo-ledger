@@ -66,10 +66,12 @@
 
 | 概念（通用叫法） | 防的是什么问题 | 在项目里的位置 |
 | --- | --- | --- |
-| 服务器数据的缓存和刷新（server state、cache invalidation） | 界面显示的是旧数据 | `src/data/queryClient.ts`（切回前台重新拉取）；`src/hooks/useSubmit.ts` 的 `invalidateQueries`（写入成功后刷新） |
+| 服务器数据的缓存和刷新（server state、cache invalidation） | 界面显示的是旧数据 | `src/data/queryClient.ts`（切回前台重新拉取）；`src/hooks/useSubmit.ts` 的 `invalidateQueries`（写入成功后刷新）；`src/data/realtime.ts`（别处改了，收到推送后刷新） |
 | 等服务器确认，不做乐观更新（optimistic UI 的反面） | 先改界面再等服务器，失败时界面闪回旧状态 | `src/hooks/useSubmit.ts` 开头的注释；`docs/milestones.md` 的“写入不做乐观更新”一条。例外是拖着排顺序：不先显示的话，卡片反而会先弹回原位，见 `src/features/drag/hooks.ts` 的 `useArranged` |
 | 同源和开发代理（same-origin、dev proxy） | 网页和接口不同源时，浏览器会拦请求 | `vite.config.ts` 的 `proxy: { "/api": … }`；部署后网页由 PocketBase 托管 |
 | 静态文件的缓存头（HTTP caching、cache busting） | 发布后手机还拿着旧页面去找已删掉的旧脚本，白屏 | `pb_hooks/static.pb.js`；测试 `tests/pb/static.test.ts` |
+| 服务器推送（server push、SSE；订阅变化也叫 pub/sub） | 一台设备改了，另一台开着的一直显示旧的，要切走再切回来才变 | `src/data/realtime.ts` 的 `startRealtime`：推送只当“该重新取了”的信号，不拿推来的记录直接改本机数据；断开过一阵再连上时整页重取一次，补上断开期间漏掉的（`shouldRefetchOnReconnect`）。测试 `tests/pb/realtime.test.ts` |
+| HTTP 压缩（gzip、Content-Encoding） | 网页脚本原样要传 550 KB，手机第一次打开慢，服务器出流量也多 | `pb_hooks/gzip.pb.js`；测试 `tests/pb/realtime.test.ts` 的“网页和接口都压缩，浏览器没说能解压时不压缩”“推送连接也是压缩的，消息照样一条条到” |
 
 ## 发布
 
