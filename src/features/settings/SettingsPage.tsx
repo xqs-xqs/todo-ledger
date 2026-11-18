@@ -23,6 +23,8 @@ import {
 import { POOLS, type Settings } from "@/domain/types";
 import { useRestoredState } from "@/hooks/useRestoredState";
 import { useRestoredWindowScroll } from "@/hooks/useRestoredScroll";
+import { useTheme } from "@/hooks/useTheme";
+import { setTheme, THEMES } from "@/lib/theme";
 import { cn } from "@/lib/utils";
 
 import { useSaveSettings } from "./useSaveSettings";
@@ -44,7 +46,8 @@ interface Props {
 }
 
 /**
- * 设置页：v0.1 用到的阈值、上限、提醒时间都在这里改。改了的格子点“保存”一次提交，保存后马上生效。
+ * 设置页：最上面是只管这台设备的（日夜模式），点了马上生效；下面是存在服务器上的设置。
+ * v0.1 用到的阈值、上限、提醒时间都在这里改。改了的格子点“保存”一次提交，保存后马上生效。
  * 规则（范围、先后、和别处的修改合并）在 src/domain/settings.ts。
  * 写了一半的修改存在本机：返回、关掉程序再打开都还在，“撤销修改”才清掉。
  */
@@ -86,6 +89,7 @@ export function SettingsPage({ settings, onBack }: Props) {
         title={copy.settings.title}
         subtitle={dirty ? copy.settings.unsaved : undefined}
       />
+      <DeviceSection />
       <form
         ref={form}
         className="space-y-4"
@@ -220,6 +224,24 @@ export function SettingsPage({ settings, onBack }: Props) {
   );
 }
 
+/** 只管这台设备的设置：存在本机，不进服务器，所以不经过下面的“保存”。 */
+function DeviceSection() {
+  const theme = useTheme();
+  return (
+    <Section title={copy.settings.sections.device}>
+      <Row label={copy.settings.theme.label} hint={copy.settings.theme.hint}>
+        <Segmented
+          options={THEMES}
+          value={theme}
+          labels={copy.settings.theme.options}
+          onChange={setTheme}
+          className="w-56"
+        />
+      </Row>
+    </Section>
+  );
+}
+
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="bg-card text-card-foreground space-y-4 rounded-xl border p-4">
@@ -300,8 +322,8 @@ function TimeRow({ value, onChange, problem, ...row }: InputRowProps) {
         value={value}
         onChange={(event) => onChange(event.target.value)}
         aria-invalid={problem !== undefined}
-        // 12 小时制的系统上写成“10:30 PM”，留够宽度
-        className="w-32"
+        // 12 小时制的系统上写成“10:30 PM”，留够宽度（手机上字号大一号，再宽一点）
+        className="w-36 md:w-32"
       />
     </Row>
   );

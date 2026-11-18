@@ -34,9 +34,9 @@ interface Props {
 
 /**
  * 今天列表：今天要做的、今天做完的。过期没处理的先在补做里处理，不会出现在这里。
- * 顶部一直有收尾的入口。宽屏上今天要做的能拖着排顺序；排过的上面有“按规则重排”。
- * 最下面是折叠起来的“以后”：计划在以后的任务都在这里看和挪。宽屏的周视图只到第 7 天，
- * 手机还没有本周列表（S2），所以留着它（M21 定的）。
+ * 顶部一直有收尾的入口。今天要做的能拖着排顺序（手机上长按）；排过的上面有“按规则重排”。
+ * 最下面是折叠起来的“以后”：计划在以后的任务都在这里看和挪。周视图、手机的本周列表都只到第 7 天，
+ * 更远的只有这里看得到，所以留着它（M21 定的）。
  */
 export function TodayPage({
   nav,
@@ -88,21 +88,14 @@ export function TodayPage({
             list={{ kind: "day", date: today }}
             items={items}
           />
-          {wide ? (
-            <BoardDnd
-              settings={settings}
-              today={today}
-              scheduleItems={query.data}
-            >
-              <SortableToday tasks={pending} {...card} />
-            </BoardDnd>
-          ) : (
-            <ul className="space-y-2">
-              {pending.map((item) => (
-                <TaskCard key={item.id} item={item} {...card} />
-              ))}
-            </ul>
-          )}
+          <BoardDnd
+            settings={settings}
+            today={today}
+            scheduleItems={query.data}
+            withinList={!wide}
+          >
+            <SortableToday tasks={pending} {...card} />
+          </BoardDnd>
           {done.length > 0 && (
             <section className="space-y-2">
               <h2 className="text-muted-foreground px-1 text-sm">
@@ -169,7 +162,7 @@ export function TodayPage({
 }
 
 /**
- * 宽屏上今天要做的能拖着排顺序（手机上的长按拖动在 S2）。
+ * 今天要做的能拖着排顺序（手机上长按）。
  * 整个列表也是接收区：指针落在两张卡片中间的空隙里，还算在这一列里排。
  */
 function SortableToday({

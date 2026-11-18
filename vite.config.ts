@@ -4,11 +4,20 @@ import type { Plugin } from "vite";
 import { defineConfig } from "vitest/config";
 
 import { copy } from "./src/copy.ts";
+import { themeBootScript } from "./src/lib/theme.ts";
 
 // index.html 里的 %APP_NAME% 换成文案文件里的应用名，名称只在 src/copy.ts 改
 const appNameInHtml: Plugin = {
   name: "app-name-in-html",
   transformIndexHtml: (html) => html.replaceAll("%APP_NAME%", copy.app.name),
+};
+
+// 手动定的日夜模式在 <head> 里先设上，页面画出来之前就是对的（见 src/lib/theme.ts）
+const themeInHtml: Plugin = {
+  name: "theme-in-html",
+  transformIndexHtml: () => [
+    { tag: "script", children: themeBootScript(), injectTo: "head" },
+  ],
 };
 
 // PWA 的 manifest 也从文案文件取名字：开发时现做现给，打包时写进 dist/
@@ -44,7 +53,7 @@ const webManifest: Plugin = {
 };
 
 export default defineConfig({
-  plugins: [react(), tailwindcss(), appNameInHtml, webManifest],
+  plugins: [react(), tailwindcss(), appNameInHtml, themeInHtml, webManifest],
   server: {
     // 前端用同源地址访问 PocketBase；开发时把接口转给 `npm run pb` 起的本机服务
     proxy: { "/api": "http://127.0.0.1:8090" },

@@ -1,7 +1,7 @@
 // 卡片能拖、列能接：包一层 dnd-kit 的 useSortable、useDroppable，只能在 BoardDnd 里面用。
 import { useDroppable, type DraggableSyntheticListeners } from "@dnd-kit/core";
 import { useSortable } from "@dnd-kit/sortable";
-import { useContext, type CSSProperties, type PointerEvent } from "react";
+import { useContext, type CSSProperties, type SyntheticEvent } from "react";
 
 import type { Item } from "@/domain/types";
 
@@ -9,15 +9,24 @@ import { listKey, type Dragged, type ListRef } from "./lists";
 import { DragStateContext, type DropVerdict } from "./state";
 
 /**
- * 卡片拿到这些就能拖：ref、按下事件和 style 放在卡片最外层，dimmed 时卡片变淡。
+ * 卡片拿到这些就能拖：ref、按下事件、style 和 className 放在卡片最外层，dimmed 时卡片变淡。
  * style 是同一列里拖动时，别的卡片让出位置的位移和动画。
  */
 export interface DragHandle {
   ref: (node: HTMLElement | null) => void;
   listeners: DraggableSyntheticListeners;
   style: CSSProperties;
+  className: string;
   dimmed: boolean;
 }
+
+/**
+ * 能拖的卡片：鼠标移上去是抓手。触屏上长按开始拖（见 BoardDnd），所以长按时不能先被系统接走：
+ * 不选字（iPhone 长按会选中文字、弹放大镜），不弹链接预览和菜单（-webkit-touch-callout）。
+ * 只在触屏上这样做，电脑上卡片里的字照样能用鼠标选。touch-manipulation 让手指照常上下滑动页面。
+ */
+const DRAGGABLE =
+  "cursor-grab touch-manipulation pointer-coarse:select-none pointer-coarse:[-webkit-touch-callout:none]";
 
 /** 卡片能拖到别的列，也能在自己这一列里排顺序（外面要包一层 SortableList）。 */
 export function useDraggableCard(item: Item, from: ListRef): DragHandle {
@@ -34,6 +43,7 @@ export function useDraggableCard(item: Item, from: ListRef): DragHandle {
         : undefined,
       transition,
     },
+    className: DRAGGABLE,
     dimmed: isDragging || pendingId === item.id,
   };
 }
@@ -41,22 +51,22 @@ export function useDraggableCard(item: Item, from: ListRef): DragHandle {
 /**
  * 卡片里打开的对话框渲染在页面最外层，但在 React 的组件树上还在卡片里面，
  * 对话框里的按下事件会沿着组件树传到卡片上：在对话框里拖着选字，后面的卡片就被拖走了。
- * 所以只认 DOM 上真的在卡片里面的按下。
+ * 所以只认 DOM 上真的在卡片里面的按下（鼠标按下、手指按下都是）。
  */
 function insideOnly(
   listeners: DraggableSyntheticListeners,
 ): DraggableSyntheticListeners {
-  const onPointerDown = listeners?.onPointerDown as
-    ((event: PointerEvent<HTMLElement>) => void) | undefined;
-  if (!listeners || !onPointerDown) return listeners;
-  return {
-    ...listeners,
-    onPointerDown: (event: PointerEvent<HTMLElement>) => {
-      if (event.currentTarget.contains(event.target as Node)) {
-        onPointerDown(event);
-      }
-    },
-  };
+  if (!listeners) return listeners;
+  return Object.fromEntries(
+    Object.entries(listeners).map(([name, handler]) => [
+      name,
+      (event: SyntheticEvent<HTMLElement>) => {
+        if (event.currentTarget.contains(event.target as Node)) {
+          (handler as (event: SyntheticEvent<HTMLElement>) => void)(event);
+        }
+      },
+    ]),
+  );
 }
 
 /** 列接住拖过来的卡片；拖到它上方时给出能不能放。 */

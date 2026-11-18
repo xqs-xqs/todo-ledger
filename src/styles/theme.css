@@ -3,7 +3,8 @@
  *
  * - 变量名沿用 shadcn/ui 的约定，以后加它的组件不用改名。
  * - 每个变量用 light-dark(日间, 夜间) 一行写两个值，浏览器按 color-scheme 取其一。
- *   现在 color-scheme 是 "light dark"，也就是跟随系统。
+ *   默认 color-scheme 是 "light dark"，也就是跟随系统；在设置页手动定了日夜时，<html> 带 data-theme，
+ *   color-scheme 固定成那一种（见文件最后，切换在 src/lib/theme.ts）。
  * - 字号和间距用 Tailwind 的主题变量（--text-*、--spacing），要改在 index.css 的 @theme 里覆盖。
  */
 :root {
@@ -46,4 +47,13 @@
 
   /* 圆角基准 */
   --radius: 0.75rem;
+}
+
+/* 手动定了日夜（设置页“这台设备”），变量值不用另写一套 */
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
 }

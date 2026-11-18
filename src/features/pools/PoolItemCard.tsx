@@ -16,7 +16,7 @@ interface Props {
   items: readonly Item[];
   /** 日程里的任务，“安排到”数每天的名额；还没取到时按钮不能点 */
   scheduleItems: readonly Item[] | undefined;
-  /** 在宽屏的看板里能拖（拖进日程、拖到别的池子） */
+  /** 能拖：看板里拖进日程、拖到别的池子，列表里拖着排顺序（手机上长按） */
   drag?: DragHandle;
   /**
    * 看板的格子窄：右边两个按钮平时不显示，鼠标移到卡片上、或者键盘聚焦到卡片里时才出现在右上角，
@@ -57,7 +57,7 @@ export function PoolItemCard({
       className={cn(
         "bg-card text-card-foreground flex items-start gap-3 rounded-xl border p-3",
         compact && "group relative",
-        drag && "cursor-grab",
+        drag?.className,
         drag?.dimmed && "opacity-40",
       )}
     >

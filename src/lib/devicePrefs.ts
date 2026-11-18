@@ -2,7 +2,7 @@
 // 关掉程序（退出、关机）再打开，靠它回到关之前的样子。
 // 没存过、存的值不认识（以后改了名字或格式）、浏览器不让读写（无痕模式）时，都用默认值，不报错。
 
-const PREFIX = "todo-ledger:";
+export const PREF_PREFIX = "todo-ledger:";
 
 export function readPref<T extends string>(
   key: string,
@@ -10,7 +10,7 @@ export function readPref<T extends string>(
   fallback: T,
 ): T {
   try {
-    const stored = localStorage.getItem(PREFIX + key);
+    const stored = localStorage.getItem(PREF_PREFIX + key);
     return allowed.find((option) => option === stored) ?? fallback;
   } catch {
     return fallback;
@@ -19,7 +19,7 @@ export function readPref<T extends string>(
 
 export function writePref(key: string, value: string): void {
   try {
-    localStorage.setItem(PREFIX + key, value);
+    localStorage.setItem(PREF_PREFIX + key, value);
   } catch {
     // 存不上就只在这次打开时有效
   }
@@ -31,7 +31,7 @@ export function readState<T>(
   check: (value: unknown) => value is T,
 ): T | undefined {
   try {
-    const stored = localStorage.getItem(PREFIX + key);
+    const stored = localStorage.getItem(PREF_PREFIX + key);
     if (stored === null) return undefined;
     const value: unknown = JSON.parse(stored);
     return check(value) ? value : undefined;

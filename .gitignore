@@ -11,3 +11,6 @@ pb_data/
 
 # 发布包（scripts/release.ts 生成）
 release/
+
+# 日志
+*.log
