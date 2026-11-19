@@ -81,3 +81,4 @@
 | 环境隔离（dev / prod separation） | 验证 PR、调试时改到真数据；仓库切到没合并的分支，真数据跟着跑了那个分支的迁移 | `scripts/local-layout.ts` 的 `LOCAL_PORT`（真数据 8091，开发 8090）和数据目录（仓库之外）；`scripts/local.ts` 复制一份再运行，不在 main 上先问（`confirmCheckout`） |
 | 进程守护（process supervision） | 数据库服务崩了以后没人把它拉起来，界面一直提示没连上 | 服务器：`deploy/todo-ledger.service` 的 `Restart=always`；本机：外壳每分钟检查一次（`src-tauri/src/local_server.rs` 的 `ensure_running`，`main.rs` 的 `start_minute_ticks`） |
 | 健康检查（health check） | 发布显示成功，服务其实没起来 | `.github/workflows/deploy.yml` 的“确认服务正常”一步，请求 `/api/health` |
+| 新旧版本并存（version skew） | 发布后开着的页面还在跑旧代码：用不上新功能，旧代码碰上新的表结构和钩子还可能出错 | `src/lib/appVersion.ts` 的 `checkForNewVersion`（推送重连时和服务器上的版本号比）、`newVersionAction`；版本号按打包出的内容算（`vite.config.ts` 的 `appVersion`）；测试 `src/lib/appVersion.test.ts` |

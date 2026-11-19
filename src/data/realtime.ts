@@ -2,6 +2,8 @@
 // 只拿通知当“该重新取了”的信号，不拿推过来的记录直接改本机的数据：仍以服务器为准，
 // 和切回前台时重新取走的是同一条路（TanStack Query 的 invalidate），版本号、名额这些都不用另外处理。
 // 推送是 PocketBase 自带的 realtime（一条一直开着的 SSE 连接），访问规则和普通读取一样要登录。
+// 断开又连上时还顺带看一眼网页换没换版本（src/lib/appVersion.ts）。
+import { checkForNewVersion } from "../lib/appVersion";
 import { pb } from "./client";
 import { queryClient } from "./queryClient";
 
@@ -86,6 +88,10 @@ export function startRealtime(): () => void {
           ? shouldRefetchOnReconnect(disconnectedAt, Date.now())
           : attempt > 0;
         if (stale) refetch(WATCHED);
+        // 断开又连上（或者头几次没连上）时，看看网页换没换版本：发布时服务器会重启，开着的页面都会走到这里。
+        // 不像上面那样看断开了多久：页面睡着时（电脑睡眠、iPhone 在后台）断开的，醒来才发现，量出来很短。
+        // 服务器每 5 分钟关一次没消息的连接，所以开着不动时也是每 5 分钟查一次，一次几百字节
+        if (connectedOnce || attempt > 0) void checkForNewVersion();
         connectedOnce = true;
         disconnectedAt = null;
       });

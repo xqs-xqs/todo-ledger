@@ -2,9 +2,11 @@ import { expect, test } from "vitest";
 
 import {
   batchSteps,
+  hasWritesInFlight,
   MAX_BATCH_REQUESTS,
   reorderBatches,
   savedItem,
+  sendBatch,
 } from "./writes";
 
 test("先改条目、再建条目、最后写操作记录；更新带上读到的版本号", () => {
@@ -121,4 +123,27 @@ test("排顺序的写入按 batch 的上限分批，顺序不变；没有要改�
   expect(batches.flatMap((batch) => batch.updates)).toEqual(updates);
   expect(batches.every((batch) => batch.events.length === 0)).toBe(true);
   expect(reorderBatches([])).toEqual([]);
+});
+
+test("写入发出去、还没等到服务器回复时算在路上；成功、失败之后都不算", async () => {
+  expect(hasWritesInFlight()).toBe(false);
+
+  let reply = () => {};
+  const saved = sendBatch({
+    send: () =>
+      new Promise((resolve) => {
+        reply = () => resolve([]);
+      }),
+  });
+  expect(hasWritesInFlight()).toBe(true);
+  reply();
+  await saved;
+  expect(hasWritesInFlight()).toBe(false);
+
+  const failed = sendBatch({
+    send: () => Promise.reject(new Error("没连上")),
+  });
+  expect(hasWritesInFlight()).toBe(true);
+  await expect(failed).rejects.toThrow("没连上");
+  expect(hasWritesInFlight()).toBe(false);
 });

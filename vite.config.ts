@@ -1,9 +1,12 @@
+import { createHash } from "node:crypto";
+
 import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 import type { Plugin } from "vite";
 import { defineConfig } from "vitest/config";
 
 import { copy } from "./src/copy.ts";
+import { VERSION_FILE, VERSION_META } from "./src/lib/appVersionNames.ts";
 import { themeBootScript } from "./src/lib/theme.ts";
 
 // index.html 里的 %APP_NAME% 换成文案文件里的应用名，名称只在 src/copy.ts 改
@@ -52,8 +55,49 @@ const webManifest: Plugin = {
   },
 };
 
+// 发布后开着的页面要知道服务器上的网页换没换（src/lib/appVersion.ts）：
+// 用打包出的全部文件算一个版本号，写进 index.html 的 <meta> 和 version.json。
+// 同一份代码打出来的版本号不变，只改了钩子、迁移的发布不会让开着的页面刷新。
+const appVersion: Plugin = {
+  name: "app-version",
+  apply: "build",
+  // 排在 Vite 自己的插件后面，这时 index.html 和别的文件都已经生成了
+  enforce: "post",
+  generateBundle(_options, bundle) {
+    const hash = createHash("sha256");
+    const files = Object.values(bundle).sort((a, b) =>
+      a.fileName < b.fileName ? -1 : 1,
+    );
+    for (const file of files) {
+      hash.update(`${file.fileName}\0`);
+      hash.update(file.type === "chunk" ? file.code : file.source);
+    }
+    const version = hash.digest("hex").slice(0, 12);
+    const html = bundle["index.html"];
+    if (html?.type !== "asset" || typeof html.source !== "string") {
+      throw new Error("打包结果里没有 index.html");
+    }
+    html.source = html.source.replace(
+      "</head>",
+      `  <meta name="${VERSION_META}" content="${version}" />\n  </head>`,
+    );
+    this.emitFile({
+      type: "asset",
+      fileName: VERSION_FILE,
+      source: JSON.stringify({ version }),
+    });
+  },
+};
+
 export default defineConfig({
-  plugins: [react(), tailwindcss(), appNameInHtml, themeInHtml, webManifest],
+  plugins: [
+    react(),
+    tailwindcss(),
+    appNameInHtml,
+    themeInHtml,
+    webManifest,
+    appVersion,
+  ],
   server: {
     // 前端用同源地址访问 PocketBase；开发时把接口转给 `npm run pb` 起的本机服务
     proxy: { "/api": "http://127.0.0.1:8090" },

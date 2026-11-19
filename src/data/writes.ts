@@ -1,5 +1,5 @@
 // 把 domain 动作的结果拼成一个 batch 提交：条目和操作记录要么都成功，要么都不成功。
-import type PocketBase from "pocketbase";
+import type { BatchService, default as PocketBase } from "pocketbase";
 
 import type {
   Item,
@@ -65,7 +65,27 @@ export async function submitWrites(
     if (step.method === "create") target.create(step.body);
     else target.update(step.id, step.body);
   }
-  await batch.send();
+  await sendBatch(batch);
+}
+
+/** 发出去了、还没等到服务器回复的写入有几个 */
+let writesInFlight = 0;
+
+/** 有没有写入还没等到服务器回复（发布后自动刷新前看一眼，见 src/lib/appVersion.ts）。 */
+export function hasWritesInFlight(): boolean {
+  return writesInFlight > 0;
+}
+
+/** 发出一个 batch。应用的写入（条目、设置）都经过这里，才数得清有几个还在路上。 */
+export async function sendBatch(
+  batch: Pick<BatchService, "send">,
+): Promise<void> {
+  writesInFlight++;
+  try {
+    await batch.send();
+  } finally {
+    writesInFlight--;
+  }
 }
 
 /** batch 一次最多几个请求（迁移 1794312002 里开的） */

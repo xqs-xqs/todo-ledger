@@ -4,6 +4,7 @@ import type PocketBase from "pocketbase";
 import { parseTimeOfDay } from "../domain/dates";
 import type { SettingChange } from "../domain/settings";
 import { POOLS, type Settings } from "../domain/types";
+import { sendBatch } from "./writes";
 
 export interface SettingRow {
   key: string;
@@ -41,7 +42,7 @@ export async function submitSettingChanges(
     if (!row) throw new Error(`设置项 ${key} 不在表里`);
     batch.collection("settings").update(row.id, { value });
   }
-  await batch.send();
+  await sendBatch(batch);
 }
 
 /** 把 settings 表的行拼成一个对象，缺项或类型不对就抛错。 */

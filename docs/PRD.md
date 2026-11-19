@@ -295,7 +295,7 @@ v0.1 第一步在自己电脑上运行，不需要服务器和域名；下面的
 6. 把 PocketBase 设成开机自启的服务；启动时指定域名，它会自动申请 HTTPS 证书（[PocketBase 部署文档](https://pocketbase.io/docs/going-to-production/)）。
 7. 用 GitHub Actions 发布第一次：PocketBase 程序、表结构、钩子和打包好的网页一起发过去；建表、访问规则、定时备份都由表结构的迁移完成。然后打开后台建账号；iPhone 用 Safari 打开网址，添加到主屏幕。
 8. 用 Tauri 打包 Windows 安装包，装到电脑上。
-9. 之后的更新：用 GitHub Actions 手动触发，经 SSH 发到服务器并重启服务，发布前自动备份一次数据。
+9. 之后的更新：用 GitHub Actions 手动触发，经 SSH 发到服务器并重启服务，发布前自动备份一次数据。开着的页面（电脑窗口、手机）不用关掉再打开，发布后自己换成新版本；正在填东西时先提示，点了再换。
 
 逐条命令见 [`deploy.md`](deploy.md)。
 
