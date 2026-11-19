@@ -21,7 +21,7 @@
 - **新条目的 id** 由调用方先生成再传进 domain（PocketBase 的 15 位 id），这样同一次 batch 里的操作记录能指向它。
 - **版本号**：每次更新条目都带上读到的 `version`（动作结果里 `updates[].version`）；和库里一致才放行，由服务器 +1。
 - **`pb_hooks` 只做五件事**：版本号乐观锁、每日上限和名额复核、抓 B站 / 公众号信息、网页的缓存头和压缩（压缩是阶段 10 加的）、定时备份一天只做一次并拷到备份文件夹（L2）。钩子不能直接用 TypeScript 的 domain，所以计数逻辑在钩子里另写一份很小的，靠集成测试保证两边一致。
-- **网页的缓存头**（`pb_hooks/static.pb.js`，M12 加）：PocketBase 托管网页时不写 `Cache-Control`，浏览器会按修改时间自己估缓存时长，发布后可能拿着旧的 `index.html` 去找已删掉的脚本，白屏。所以接口、后台和 `/assets/` 以外的路径都加 `no-cache`（每次问服务器，没变就 304）；`/assets/` 的文件名带内容哈希，照常缓存。
+- **网页的缓存头**（`pb_hooks/static.pb.js`，M12 加）：PocketBase 托管网页时不写 `Cache-Control`，浏览器会按修改时间自己估缓存时长，发布后可能拿着旧的 `index.html` 去找已删掉的脚本，白屏。所以接口、后台和 `/assets/` 以外的路径都加 `no-cache`（每次问服务器）；`/assets/` 的文件名带内容哈希，照常缓存。原来页面没变时回 304，S3 时改成每次给全文（压缩后几百字节）：PocketBase 只按修改时间判断“没变”，回退到旧版本时旧文件的时间更早，会一直回 304，浏览器接着用新版本的页面（`hard-problems.md`）。
 - **压缩**（`pb_hooks/gzip.pb.js`，阶段 10 加的）：PocketBase 默认不压缩，浏览器说能解压（`Accept-Encoding: gzip`）时，网页、接口、推送都用 gzip 压缩。网页脚本 550 KB 压到 170 KB 左右，接口返回的 JSON 小到三分之一左右；服务器跨境、出流量按量算，两样都省。推送的连接每发一条消息就冲刷出去，压缩不会把消息憋在缓冲里（`tests/pb/realtime.test.ts`）。
 - **条目的钩子**（`pb_hooks/items.pb.js`，检查逻辑在 `items_checks.js`）：只管经接口来的请求，应用和后台都算，batch 里的每一步也会触发。检查和写入放在同一个事务里，两个同时到的请求会排队。更新 `items` 必须带读到的 `version`，和库里一致才放行并 +1。每日上限只在“新排进某天”时检查（新建，或计划日期变了，且状态是已排期），所以取消完成不拦。名额上限（M15）只在“新进入某个池子”时检查（状态是池中，并且是新建、换了池子，或者原来的状态不是池中也不是已完成），所以改文字、池子里的取消完成不拦。
 - **钩子拒绝时的响应**：`data.<字段>.code` 是给应用认的标识——`data.version.code` 为 `version_conflict`（409）或 `version_required`（400），`data.planned_date.code` 为 `day_full`（400），`data.pool.code` 为 `pool_full`（400，M15 加）。在 batch 里整批返回 400，同样的内容在 `data.requests.<第几个>.response` 里。

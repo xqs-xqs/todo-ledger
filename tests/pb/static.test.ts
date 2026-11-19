@@ -48,3 +48,18 @@ test("带哈希的资源和接口不加 no-cache", async () => {
   });
   expect((await cacheControl("/api/health")).value).not.toBe("no-cache");
 });
+
+test("回退到旧版本：浏览器带着新版本的修改时间来问，页面也给全文，不回 304", async () => {
+  // 旧版本的文件修改时间更早；浏览器存着的是新版本，带着它的时间来问
+  const newer = {
+    "If-Modified-Since": new Date(Date.now() + 86_400_000).toUTCString(),
+  };
+  const page = await fetch(pb.url + "/", { headers: newer });
+  expect(page.status).toBe(200);
+  expect(await page.text()).toBe("<!doctype html>");
+  // 带哈希的资源照旧：文件名就是内容，没变就回 304
+  const asset = await fetch(pb.url + "/assets/index-abc123.js", {
+    headers: newer,
+  });
+  expect(asset.status).toBe(304);
+});
