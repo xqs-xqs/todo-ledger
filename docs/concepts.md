@@ -80,4 +80,5 @@
 | 发布前备份、切换版本、失败时恢复 | 发布到一半出错，服务起不来或数据丢了 | `deploy/remote-deploy.sh` 的第 3、4 步；本机运行的更新是 `scripts/local.ts` 的 `preUpdateBackup`、`installApp`（上一版留在 `app.prev`） |
 | 环境隔离（dev / prod separation） | 验证 PR、调试时改到真数据；仓库切到没合并的分支，真数据跟着跑了那个分支的迁移 | `scripts/local-layout.ts` 的 `LOCAL_PORT`（真数据 8091，开发 8090）和数据目录（仓库之外）；`scripts/local.ts` 复制一份再运行，不在 main 上先问（`confirmCheckout`） |
 | 进程守护（process supervision） | 数据库服务崩了以后没人把它拉起来，界面一直提示没连上 | 服务器：`deploy/todo-ledger.service` 的 `Restart=always`；本机：外壳每分钟检查一次（`src-tauri/src/local_server.rs` 的 `ensure_running`，`main.rs` 的 `start_minute_ticks`） |
+| 新旧版本并存（version skew） | 发布后开着的页面还在跑旧代码：用不上新功能，旧代码碰上新的表结构和钩子还可能出错 | `src/lib/newVersion.ts` 的 `checkForNewVersion`（推送重连时看服务器上的页面引用的文件这一页有没有加载）；测试 `src/lib/newVersion.test.ts` |
 | 健康检查（health check） | 发布显示成功，服务其实没起来 | `.github/workflows/deploy.yml` 的“确认服务正常”一步，请求 `/api/health` |

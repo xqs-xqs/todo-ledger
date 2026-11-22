@@ -360,6 +360,11 @@ export const copy = {
     title: "该收尾了",
     body: (count: number) => `今天还剩 ${count} 条没处理`,
   },
+  /** 发布了新版本时的提示，见 src/lib/newVersion.ts */
+  newVersion: {
+    ready: "已发布新版本，刷新后生效",
+    reload: "刷新",
+  },
   /** 标签选择器 */
   tags: {
     prompts: {
