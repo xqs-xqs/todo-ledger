@@ -69,7 +69,7 @@
 | 服务器数据的缓存和刷新（server state、cache invalidation） | 界面显示的是旧数据 | `src/data/queryClient.ts`（切回前台重新拉取）；`src/hooks/useSubmit.ts` 的 `invalidateQueries`（写入成功后刷新）；`src/data/realtime.ts`（别处改了，收到推送后刷新） |
 | 等服务器确认，不做乐观更新（optimistic UI 的反面） | 先改界面再等服务器，失败时界面闪回旧状态 | `src/hooks/useSubmit.ts` 开头的注释；`docs/milestones.md` 的“写入不做乐观更新”一条。例外是拖着排顺序：不先显示的话，卡片反而会先弹回原位，见 `src/features/drag/hooks.ts` 的 `useArranged` |
 | 同源和开发代理（same-origin、dev proxy） | 网页和接口不同源时，浏览器会拦请求 | `vite.config.ts` 的 `proxy: { "/api": … }`；部署后网页由 PocketBase 托管 |
-| 静态文件的缓存头（HTTP caching、cache busting） | 发布后手机还拿着旧页面去找已删掉的旧脚本，白屏 | `pb_hooks/static.pb.js`；测试 `tests/pb/static.test.ts` |
+| 静态文件的缓存头（HTTP caching、cache busting；304 那一套叫条件请求 conditional request） | 发布后手机还拿着旧页面去找已删掉的旧脚本，白屏；回退到旧版本后，浏览器还拿着新版本的页面 | `pb_hooks/static.pb.js`；测试 `tests/pb/static.test.ts`，回退的那条见 `hard-problems.md` |
 | 服务器推送（server push、SSE；订阅变化也叫 pub/sub） | 一台设备改了，另一台开着的一直显示旧的，要切走再切回来才变 | `src/data/realtime.ts` 的 `startRealtime`：推送只当“该重新取了”的信号，不拿推来的记录直接改本机数据；断开过一阵再连上时整页重取一次，补上断开期间漏掉的（`shouldRefetchOnReconnect`）。测试 `tests/pb/realtime.test.ts` |
 | HTTP 压缩（gzip、Content-Encoding） | 网页脚本原样要传 550 KB，手机第一次打开慢，服务器出流量也多 | `pb_hooks/gzip.pb.js`；测试 `tests/pb/realtime.test.ts` 的“网页和接口都压缩，浏览器没说能解压时不压缩”“推送连接也是压缩的，消息照样一条条到” |
 
@@ -80,4 +80,5 @@
 | 发布前备份、切换版本、失败时恢复 | 发布到一半出错，服务起不来或数据丢了 | `deploy/remote-deploy.sh` 的第 3、4 步；本机运行的更新是 `scripts/local.ts` 的 `preUpdateBackup`、`installApp`（上一版留在 `app.prev`） |
 | 环境隔离（dev / prod separation） | 验证 PR、调试时改到真数据；仓库切到没合并的分支，真数据跟着跑了那个分支的迁移 | `scripts/local-layout.ts` 的 `LOCAL_PORT`（真数据 8091，开发 8090）和数据目录（仓库之外）；`scripts/local.ts` 复制一份再运行，不在 main 上先问（`confirmCheckout`） |
 | 进程守护（process supervision） | 数据库服务崩了以后没人把它拉起来，界面一直提示没连上 | 服务器：`deploy/todo-ledger.service` 的 `Restart=always`；本机：外壳每分钟检查一次（`src-tauri/src/local_server.rs` 的 `ensure_running`，`main.rs` 的 `start_minute_ticks`） |
+| 新旧版本并存（version skew） | 发布后开着的页面还在跑旧代码：用不上新功能，旧代码碰上新的表结构和钩子还可能出错 | `src/lib/newVersion.ts` 的 `checkForNewVersion`（推送重连时看服务器上的页面引用的文件这一页有没有加载）；测试 `src/lib/newVersion.test.ts` |
 | 健康检查（health check） | 发布显示成功，服务其实没起来 | `.github/workflows/deploy.yml` 的“确认服务正常”一步，请求 `/api/health` |
