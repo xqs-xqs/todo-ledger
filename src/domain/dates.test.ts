@@ -6,6 +6,7 @@ import {
   isValidDate,
   logicalDate,
   parseTimeOfDay,
+  parseTimestamp,
   weekday,
 } from "./dates";
 
@@ -145,4 +146,20 @@ describe("weekday", () => {
   test("日期不合法就抛错", () => {
     expect(() => weekday("2026-13-01")).toThrow();
   });
+});
+
+describe("parseTimestamp", () => {
+  test("服务器返回的带空格、本机生成的带 T，读出来是同一个时间点", () => {
+    const fromServer = parseTimestamp("2026-11-01 09:00:00.000Z");
+    const local = parseTimestamp("2026-11-01T09:00:00.000Z");
+    expect(fromServer.getTime()).toBe(local.getTime());
+    expect(fromServer.toISOString()).toBe("2026-11-01T09:00:00.000Z");
+  });
+
+  test.each(["", "昨天", "2026-11-01 25:00:00Z"])(
+    "%j 读不出来就抛错",
+    (text) => {
+      expect(() => parseTimestamp(text)).toThrow("不是合法的时间点");
+    },
+  );
 });

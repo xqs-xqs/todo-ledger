@@ -6,6 +6,7 @@ import type { DragHandle } from "@/features/drag/hooks";
 import { cn } from "@/lib/utils";
 
 import { ItemButtons } from "./ItemButtons";
+import { PoolMeta } from "./PoolMeta";
 import { useCompleteItem } from "./useCompleteItem";
 
 interface Props {
@@ -26,7 +27,7 @@ interface Props {
 }
 
 /**
- * 池子里的一条：勾选完成（提示里可以撤销），标题、备注、“曾放回 N 次”；有链接的标题点了在新窗口打开。
+ * 池子里的一条：勾选完成（提示里可以撤销），标题、备注、“入池 · 已放 · 续期 · 曾放回”一行（过期的标橙）；有链接的标题点了在新窗口打开。
  * 右边“安排到”（排进今天、明天或某一天）和“更多操作”（编辑、换池、放弃）。
  */
 export function PoolItemCard({
@@ -85,11 +86,7 @@ export function PoolItemCard({
             {item.note}
           </p>
         )}
-        {item.return_count > 0 && (
-          <p className="text-muted-foreground text-xs">
-            {copy.task.returnedCount(item.return_count)}
-          </p>
-        )}
+        <PoolMeta item={item} today={today} settings={settings} />
       </div>
       {compact ? (
         <div

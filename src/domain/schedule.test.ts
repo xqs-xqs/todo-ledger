@@ -42,6 +42,8 @@ const task = (overrides: Partial<Item> = {}): Item => ({
   note: "",
   url: "",
   pooled_at: "",
+  renew_count: 0,
+  renewed_date: "",
   planned_date: TODAY,
   original_date: TODAY,
   done_date: "",

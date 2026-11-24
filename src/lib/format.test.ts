@@ -1,6 +1,11 @@
 import { describe, expect, test } from "vitest";
 
-import { formatLongDate, formatShortDate, formatTaskMeta } from "./format";
+import {
+  formatLongDate,
+  formatPoolMeta,
+  formatShortDate,
+  formatTaskMeta,
+} from "./format";
 
 const TODAY = "2026-11-10";
 
@@ -65,4 +70,36 @@ test("formatTaskMeta：放回过的写上“曾放回 N 次”，排在最后", 
       TODAY,
     ),
   ).toBe("原定 11/8 · 已拖 2 天 · 改期 1 次 · 曾放回 1 次");
+});
+
+describe("formatPoolMeta", () => {
+  test("PRD 的例子：入池 10/1 · 已放 39 天 · 续期 2 次", () => {
+    expect(
+      formatPoolMeta(
+        { renew_count: 2, return_count: 0 },
+        { pooledDate: "2026-10-01", days: 39, expired: false },
+        TODAY,
+      ),
+    ).toBe("入池 10/1 · 已放 39 天 · 续期 2 次");
+  });
+
+  test("今天入池的只写入池日期", () => {
+    expect(
+      formatPoolMeta(
+        { renew_count: 0, return_count: 0 },
+        { pooledDate: TODAY, days: 0, expired: false },
+        TODAY,
+      ),
+    ).toBe("入池 11/10");
+  });
+
+  test("放回过的写上次数，过期的最后写“已过期”", () => {
+    expect(
+      formatPoolMeta(
+        { renew_count: 0, return_count: 1 },
+        { pooledDate: "2026-10-20", days: 21, expired: true },
+        TODAY,
+      ),
+    ).toBe("入池 10/20 · 已放 21 天 · 曾放回 1 次 · 已过期");
+  });
 });

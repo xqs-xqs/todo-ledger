@@ -63,6 +63,10 @@ export interface Item {
   url: string;
   /** 入池时间（UTC 时间点）。新建进池子、放回时记下；换池不变 */
   pooled_at: string;
+  /** 续期次数。放回时清零（见 expiry.ts） */
+  renew_count: number;
+  /** 最近一次续期那天（按日界线算），没续过是空字符串。过期从这天起算，没续过从入池那天起算 */
+  renewed_date: DateString;
   planned_date: DateString;
   original_date: DateString;
   /** 完成那天（按日界线算），没完成是空字符串 */
@@ -90,7 +94,7 @@ export type Placed = Pick<
   | "rank"
 >;
 
-/** settings 表的 8 行，key 就是字段名。 */
+/** settings 表的 10 行，key 就是字段名。 */
 export interface Settings {
   day_boundary: string; // "HH:MM"
   review_reminder_time: string; // "HH:MM"
@@ -100,6 +104,10 @@ export interface Settings {
   delay_levels: DelayLevels;
   pool_full_list_size: number;
   pool_limits: Record<Pool, number>;
+  /** 各池放几天算过期（v0.2） */
+  pool_expiry_days: Record<Pool, number>;
+  /** 续期次数上限，null 是不限（v0.2） */
+  renew_limit: number | null;
 }
 
 /**
@@ -169,7 +177,10 @@ export type RejectReason =
   | "no_parts" // 拆分时一条子任务都没写
   | "too_many_parts" // 拆分的子任务超过上限
   | "invalid_url" // 链接不是网址
-  | "pool_full"; // 池子已到名额上限，要先腾出一条
+  | "pool_full" // 池子已到名额上限，要先腾出一条
+  | "not_expired" // 还没过期，不用续期
+  | "renew_limit" // 到了续期次数上限，不能再续期
+  | "not_idea"; // 只有灵感能归档
 
 /** 一个动作的结果：要么是一组一起提交的写入，要么是拒绝原因。 */
 export type ActionResult =

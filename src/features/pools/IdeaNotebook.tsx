@@ -21,6 +21,7 @@ import { hasStrings } from "@/lib/devicePrefs";
 import { cn } from "@/lib/utils";
 
 import { ItemButtons } from "./ItemButtons";
+import { PoolMeta } from "./PoolMeta";
 import { useCompleteItem } from "./useCompleteItem";
 import { usePoolAdd } from "./usePoolAdd";
 
@@ -246,11 +247,7 @@ function IdeaEntry({
             </div>
           </form>
         )}
-        {item.return_count > 0 && (
-          <p className="text-muted-foreground text-xs">
-            {copy.task.returnedCount(item.return_count)}
-          </p>
-        )}
+        <PoolMeta item={item} today={today} settings={settings} />
       </div>
       {draft === null && (
         <ItemButtons

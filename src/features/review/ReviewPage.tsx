@@ -1,12 +1,15 @@
-import { Page, PageHeader } from "@/components/page";
+import { Page, PageHeader, StatusMessage } from "@/components/page";
 import { Button } from "@/components/ui/button";
 import { copy } from "@/copy";
+import { usePoolItems } from "@/data/queries";
 import type { DateString } from "@/domain/dates";
+import { expiredQueue } from "@/domain/expiry";
 import { reviewQueue } from "@/domain/review";
 import type { Item, Settings } from "@/domain/types";
 import { NewTaskForm } from "@/features/today/NewTaskForm";
 import { useRestoredWindowScroll } from "@/hooks/useRestoredScroll";
 
+import { ExpiredStep } from "./ExpiredStep";
 import { PlanTomorrow } from "./PlanTomorrow";
 import { ReviewCard } from "./ReviewCard";
 
@@ -23,13 +26,33 @@ interface Props {
 /**
  * 收尾：逐条处理没做完的任务，顶部写“还剩 N 条”。处理过的任务重新拉取后自己从队列里消失。
  * 补做时上面照样能新增任务。
- * 晚上的收尾处理完（或者本来就没有要处理的）接着第 4 步计划明天，可以跳过；第 2、3 步是 v0.2 的。
- * 补做没有第 4 步：处理完自动回到今天，要排什么在今天页加。
+ * 晚上的收尾处理完（或者本来就没有要处理的）接着第 2 步：事项池里放太久的，逐条处理；
+ * 再接着第 4 步计划明天，可以跳过。第 3 步（周报）是阶段 13 的。哪一步看数据：前一步的队列空了就到下一步。
+ * 补做只有第 1 步：处理完自动回到今天，要排什么在今天页加，过期的留到晚上的收尾。
  */
 export function ReviewPage({ mode, settings, today, items, onExit }: Props) {
   const queue = reviewQueue(items, today);
   useRestoredWindowScroll(`review:${mode}`, true);
   const makeup = mode === "makeup";
+  const evening = !makeup && onExit !== undefined;
+  const pooled = usePoolItems();
+  const expired = evening
+    ? expiredQueue(pooled.data ?? [], today, settings)
+    : [];
+  const step =
+    queue.length > 0
+      ? "tasks"
+      : !evening
+        ? "finished"
+        : pooled.data === undefined
+          ? pooled.isError
+            ? "poolError"
+            : "loading"
+          : expired.length > 0
+            ? "expired"
+            : "plan";
+  const remaining =
+    step === "tasks" ? queue.length : step === "expired" ? expired.length : 0;
   const exit = onExit && (
     <Button variant="ghost" size="sm" onClick={onExit}>
       {copy.review.back}
@@ -40,9 +63,7 @@ export function ReviewPage({ mode, settings, today, items, onExit }: Props) {
     <Page>
       <PageHeader
         title={makeup ? copy.review.makeupTitle : copy.review.title}
-        subtitle={
-          queue.length > 0 ? copy.review.remaining(queue.length) : undefined
-        }
+        subtitle={remaining > 0 ? copy.review.remaining(remaining) : undefined}
         actions={exit}
       />
 
@@ -55,14 +76,28 @@ export function ReviewPage({ mode, settings, today, items, onExit }: Props) {
         </>
       )}
 
-      {queue.length === 0 && !makeup && onExit ? (
+      {step === "plan" && onExit ? (
         <PlanTomorrow
           settings={settings}
           today={today}
           items={items}
           onFinish={onExit}
         />
-      ) : queue.length === 0 ? (
+      ) : step === "expired" ? (
+        <ExpiredStep
+          queue={expired}
+          today={today}
+          settings={settings}
+          scheduleItems={items}
+        />
+      ) : step === "loading" ? (
+        <StatusMessage text={copy.common.loading} />
+      ) : step === "poolError" ? (
+        <StatusMessage
+          text={copy.review.expired.loadFailed}
+          onRetry={() => void pooled.refetch()}
+        />
+      ) : step === "finished" ? (
         <div className="text-muted-foreground flex flex-col items-center gap-3 py-16 text-sm">
           <p role="status">{copy.review.finished}</p>
           {onExit && (

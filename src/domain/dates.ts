@@ -74,3 +74,14 @@ export function logicalDate(now: Date, dayBoundary: string): DateString {
   const shift = minutes < parseTimeOfDay(dayBoundary) ? MS_PER_DAY : 0;
   return toDateString(calendarDay - shift);
 }
+
+/**
+ * 读存着的时间点（比如入池时间）。服务器返回的中间是空格（"2026-11-01 09:00:00.000Z"），
+ * 本机生成的是 T；iPhone 的 Safari 不认带空格的写法，统一换成 T 再读。读不出来说明数据坏了，抛错。
+ */
+export function parseTimestamp(text: string): Date {
+  const time = new Date(text.replace(" ", "T"));
+  if (Number.isNaN(time.getTime()))
+    throw new Error(`不是合法的时间点：${text}`);
+  return time;
+}

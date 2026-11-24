@@ -45,6 +45,8 @@ const pooled = (overrides: Partial<Item> = {}): Item => ({
   note: "",
   url: "",
   pooled_at: "2026-11-01 09:00:00.000Z",
+  renew_count: 0,
+  renewed_date: "",
   planned_date: "",
   original_date: "",
   done_date: "",
@@ -322,9 +324,11 @@ describe("returnToPool：放回事项池", () => {
     reschedule_count: 1,
     return_count: 1,
     pooled_at: "2026-10-01 09:00:00.000Z",
+    renew_count: 2,
+    renewed_date: "2026-10-20",
   });
 
-  test("回到它来的池子：清掉计划日期，入池时间重新记，曾放回次数 +1；记一条放回，带标签", () => {
+  test("回到它来的池子：清掉计划日期，入池时间重新记，曾放回次数 +1，续期清零；记一条放回，带标签", () => {
     expect(returnToPool(task, { tag: "tag1" }, ctx())).toEqual({
       ok: true,
       creates: [],
@@ -337,6 +341,8 @@ describe("returnToPool：放回事项池", () => {
             planned_date: "",
             pooled_at: NOON.toISOString(),
             return_count: 2,
+            renew_count: 0,
+            renewed_date: "",
             rank: 0,
           },
         },

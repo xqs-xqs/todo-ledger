@@ -14,6 +14,7 @@ import {
   draftText,
   editSetting,
   isSettingsDraft,
+  poolExpiryField,
   poolLimitField,
   settingProblems,
   type SettingField,
@@ -47,7 +48,7 @@ interface Props {
 
 /**
  * 设置页：最上面是只管这台设备的（日夜模式），点了马上生效；下面是存在服务器上的设置。
- * v0.1 用到的阈值、上限、提醒时间都在这里改。改了的格子点“保存”一次提交，保存后马上生效。
+ * 阈值、上限、提醒时间、各池过期天数都在这里改。改了的格子点“保存”一次提交，保存后马上生效。
  * 规则（范围、先后、和别处的修改合并）在 src/domain/settings.ts。
  * 写了一半的修改存在本机：返回、关掉程序再打开都还在，“撤销修改”才清掉。
  */
@@ -200,6 +201,33 @@ export function SettingsPage({ settings, onBack }: Props) {
                 );
               })}
             </div>
+            <div className="space-y-2">
+              <div>
+                <p className="text-sm font-medium">
+                  {copy.settings.poolExpiry.label}
+                </p>
+                <p className="text-muted-foreground text-xs">
+                  {copy.settings.poolExpiry.hint}
+                </p>
+              </div>
+              {POOLS.map((pool) => (
+                <NumberRow
+                  key={pool}
+                  label={copy.pools.names[pool]}
+                  unit={copy.settings.poolExpiry.unit}
+                  range={SETTING_RANGES.pool_expiry_days}
+                  {...field(poolExpiryField(pool))}
+                />
+              ))}
+            </div>
+            <NumberRow
+              label={copy.settings.renewLimit.label}
+              unit={copy.settings.renewLimit.unit}
+              hint={copy.settings.renewLimit.hint}
+              placeholder={copy.settings.renewLimit.placeholder}
+              range={SETTING_RANGES.renew_limit}
+              {...field("renew_limit")}
+            />
           </Section>
         </fieldset>
 
@@ -336,9 +364,12 @@ function NumberRow({
   range,
   before,
   unit,
+  placeholder,
   ...row
 }: InputRowProps & {
   range: { min: number; max: number };
+  /** 空着时显示的字（续期上限空着是“不限”） */
+  placeholder?: string;
   /** 输入框前面的字（“已拖”） */
   before?: string;
   /** 输入框后面的单位 */
@@ -355,6 +386,7 @@ function NumberRow({
         min={range.min}
         max={range.max}
         step={1}
+        placeholder={placeholder}
         value={value}
         onChange={(event) => onChange(event.target.value)}
         aria-invalid={problem !== undefined}

@@ -2,7 +2,7 @@ import { describe, expect, test } from "vitest";
 
 import { parseSettings, type SettingRow } from "./settings";
 
-/** 和迁移 1794312001_default_settings.js 写入的默认值一致 */
+/** 和迁移 1794312001_default_settings.js、1794312007_expiry.js 写入的默认值一致 */
 const DEFAULT_ROWS: SettingRow[] = [
   { key: "day_boundary", value: "04:00" },
   { key: "review_reminder_time", value: "22:30" },
@@ -26,6 +26,22 @@ const DEFAULT_ROWS: SettingRow[] = [
       idea: 50,
     },
   },
+  {
+    key: "pool_expiry_days",
+    value: {
+      unscheduled: 14,
+      question: 14,
+      ponder: 30,
+      ask_ai: 14,
+      answer: 14,
+      video: 14,
+      article: 14,
+      want: 30,
+      buy: 30,
+      idea: 30,
+    },
+  },
+  { key: "renew_limit", value: null },
 ];
 
 const withValue = (key: string, value: unknown) =>
@@ -39,6 +55,12 @@ describe("parseSettings", () => {
     expect(settings.daily_limit).toBe(8);
     expect(settings.delay_levels).toEqual([1, 3, 7]);
     expect(settings.pool_limits.idea).toBe(50);
+    expect(settings.pool_expiry_days.ponder).toBe(30);
+    expect(settings.renew_limit).toBeNull();
+  });
+
+  test("续期上限可以是一个数（开启了上限）", () => {
+    expect(parseSettings(withValue("renew_limit", 3)).renew_limit).toBe(3);
   });
 
   test("多出来的行不影响（以后加的设置项）", () => {
@@ -61,6 +83,9 @@ describe("parseSettings", () => {
     ["defer_basis", "streak"],
     ["delay_levels", [1, 3]],
     ["pool_limits", { unscheduled: 20 }],
+    ["pool_expiry_days", { unscheduled: 14 }],
+    ["renew_limit", "3"],
+    ["renew_limit", -1],
   ])("%s 是 %j 时抛错", (key, value) => {
     expect(() => parseSettings(withValue(key, value))).toThrow(key);
   });
