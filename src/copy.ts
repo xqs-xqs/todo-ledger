@@ -166,6 +166,13 @@ export const copy = {
       idea: "备注",
     } satisfies Record<Pool, string>,
     url: "链接（可选）",
+    /** 卡片上的“入池 10/1 · 已放 39 天 · 续期 2 次”（分隔符、“曾放回 N 次”和日程卡片共用 task 里的） */
+    meta: {
+      pooled: (date: string) => `入池 ${date}`,
+      days: (days: number) => `已放 ${days} 天`,
+      renewed: (count: number) => `续期 ${count} 次`,
+      expired: "已过期",
+    },
     /** 页面顶部和标签上的名额 */
     quota: (name: string, count: number, limit: number) =>
       `${name} ${count}/${limit}`,
@@ -274,7 +281,7 @@ export const copy = {
       archived: "已归档",
     },
   },
-  /** 设置页：v0.1 用到的阈值、上限、提醒时间 */
+  /** 设置页：阈值、上限、提醒时间、过期天数 */
   settings: {
     open: "设置",
     title: "设置",
@@ -345,6 +352,17 @@ export const copy = {
       unit: "条",
       count: (count: number) => `现有 ${count}`,
       over: "现有的比上限多：已有的不会删，回到上限以下之前加不进新的",
+    },
+    poolExpiry: {
+      label: "各池过期天数",
+      hint: "从入池那天起放了这么多天，收尾时要逐条处理。续期后从续期那天重新算。",
+      unit: "天",
+    },
+    renewLimit: {
+      label: "续期上限",
+      unit: "次",
+      placeholder: "不限",
+      hint: "每条最多续期几次，空着是不限。到了上限的只能排进日程、完成或放弃。",
     },
     /** 格子填得不对，见 src/domain/settings.ts 的 SettingProblem */
     problems: {

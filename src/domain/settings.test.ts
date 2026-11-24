@@ -8,6 +8,7 @@ import {
   editSetting,
   fieldText,
   isSettingsDraft,
+  poolExpiryField,
   poolLimitField,
   saveSettings,
   settingProblems,
@@ -62,11 +63,17 @@ const edits = (
   );
 
 describe("格子和草稿", () => {
-  test("每一项设置都有格子：拖延变色三档、池子上限每池一格", () => {
-    expect(SETTING_FIELDS).toHaveLength(6 + 3 + 10);
+  test("每一项设置都有格子：拖延变色三档、池子上限和过期天数每池一格", () => {
+    expect(SETTING_FIELDS).toHaveLength(7 + 3 + 10 + 10);
     expect(fieldText(SETTINGS, "delay_levels.1")).toBe("3");
     expect(fieldText(SETTINGS, poolLimitField("buy"))).toBe("15");
+    expect(fieldText(SETTINGS, poolExpiryField("buy"))).toBe("30");
     expect(fieldText(SETTINGS, "defer_basis")).toBe("delay_days");
+  });
+
+  test("续期上限：不限（null）的格子是空的", () => {
+    expect(fieldText(SETTINGS, "renew_limit")).toBe("");
+    expect(fieldText({ ...SETTINGS, renew_limit: 3 }, "renew_limit")).toBe("3");
   });
 
   test("改过的格子显示填的，记下开始改时的值；没改的显示现在的设置，别处改了跟着变", () => {
@@ -112,6 +119,9 @@ describe("settingProblems", () => {
         ["pool_full_list_size", ""],
         [poolLimitField("idea"), "201"],
         [poolLimitField("buy"), "200"],
+        [poolExpiryField("idea"), "0"],
+        [poolExpiryField("buy"), "365"],
+        ["renew_limit", "100"],
       ]),
       SETTINGS,
     );
@@ -120,7 +130,16 @@ describe("settingProblems", () => {
       defer_threshold: { code: "range", min: 1, max: 99 },
       pool_full_list_size: { code: "range", min: 1, max: 50 },
       "pool_limits.idea": { code: "range", min: 1, max: 200 },
+      "pool_expiry_days.idea": { code: "range", min: 1, max: 365 },
+      renew_limit: { code: "range", min: 1, max: 99 },
     });
+  });
+
+  test("续期上限空着是不限，别的数字格子空着不行", () => {
+    const limited = { ...SETTINGS, renew_limit: 3 };
+    expect(
+      settingProblems(edits([["renew_limit", " "]], limited), limited),
+    ).toEqual({});
   });
 
   test("前后的空格不算错", () => {
@@ -198,6 +217,49 @@ describe("saveSettings", () => {
         { key: "daily_limit", value: 10 },
         { key: "defer_basis", value: "defer_streak" },
         { key: "delay_levels", value: [1, 3, 10] },
+        { key: "pool_limits", value: { ...SETTINGS.pool_limits, buy: 9 } },
+      ],
+    });
+  });
+
+  test("过期天数整项返回；续期上限清空是不限（null），填了数字是开启", () => {
+    expect(
+      saveSettings(
+        edits([
+          [poolExpiryField("idea"), "60"],
+          ["renew_limit", "3"],
+        ]),
+        SETTINGS,
+      ),
+    ).toEqual({
+      ok: true,
+      changes: [
+        {
+          key: "pool_expiry_days",
+          value: { ...SETTINGS.pool_expiry_days, idea: 60 },
+        },
+        { key: "renew_limit", value: 3 },
+      ],
+    });
+
+    const limited = { ...SETTINGS, renew_limit: 3 };
+    expect(
+      saveSettings(edits([["renew_limit", ""]], limited), limited),
+    ).toEqual({
+      ok: true,
+      changes: [{ key: "renew_limit", value: null }],
+    });
+  });
+
+  test("改了池子上限，别处改了同一个池子的过期天数：两项各管各的，合并", () => {
+    const draft = edits([[poolLimitField("buy"), "9"]]);
+    const latest = {
+      ...SETTINGS,
+      pool_expiry_days: { ...SETTINGS.pool_expiry_days, buy: 7 },
+    };
+    expect(saveSettings(draft, latest)).toEqual({
+      ok: true,
+      changes: [
         { key: "pool_limits", value: { ...SETTINGS.pool_limits, buy: 9 } },
       ],
     });

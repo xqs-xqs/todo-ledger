@@ -1,4 +1,4 @@
-// 设置页（M28）。表单的每一格是一个字段：拖延变色三档各一格，池子上限每池一格。
+// 设置页（M28）。表单的每一格是一个字段：拖延变色三档各一格，池子上限、过期天数（M32）每池一格。
 // - 格子里是文字（输入框里的样子），保存时才换成设置的值；范围不对的给出原因（英文标识，文案在 copy.ts）。
 // - 写了一半的修改只记改过的格子，连同开始改时看到的值（base）。保存前重新取一次设置：
 //   改过的格子在别处已经变了就拒绝（stale）；别处改的是别的格子（比如另一个池子的上限），
@@ -10,14 +10,17 @@ import { parseTimeOfDay } from "./dates";
 import { POOLS, type Pool, type Settings } from "./types";
 
 type LevelField = `delay_levels.${0 | 1 | 2}`;
-type PoolField = `pool_limits.${Pool}`;
+/** 每个池子一个数的设置项 */
+type PoolKey = "pool_limits" | "pool_expiry_days";
+type PoolField = `${PoolKey}.${Pool}`;
 type PlainField =
   | "day_boundary"
   | "review_reminder_time"
   | "daily_limit"
   | "defer_basis"
   | "defer_threshold"
-  | "pool_full_list_size";
+  | "pool_full_list_size"
+  | "renew_limit";
 
 /** 设置页上的一格。 */
 export type SettingField = PlainField | LevelField | PoolField;
@@ -28,8 +31,14 @@ const LEVEL_FIELDS: readonly LevelField[] = [
   "delay_levels.2",
 ];
 
+const POOL_KEYS: readonly PoolKey[] = ["pool_limits", "pool_expiry_days"];
+
 /** 池子上限那一格。 */
 export const poolLimitField = (pool: Pool): PoolField => `pool_limits.${pool}`;
+
+/** 池子过期天数那一格。 */
+export const poolExpiryField = (pool: Pool): PoolField =>
+  `pool_expiry_days.${pool}`;
 
 /** 全部格子，按设置页上的先后。 */
 export const SETTING_FIELDS: readonly SettingField[] = [
@@ -41,6 +50,8 @@ export const SETTING_FIELDS: readonly SettingField[] = [
   ...LEVEL_FIELDS,
   "pool_full_list_size",
   ...POOLS.map(poolLimitField),
+  ...POOLS.map(poolExpiryField),
+  "renew_limit",
 ];
 
 /**
@@ -53,6 +64,9 @@ export const SETTING_RANGES = {
   delay_levels: { min: 1, max: 365 },
   pool_full_list_size: { min: 1, max: 50 },
   pool_limits: { min: 1, max: 200 },
+  pool_expiry_days: { min: 1, max: 365 },
+  /** 空着是不限 */
+  renew_limit: { min: 1, max: 99 },
 } as const;
 
 /**
@@ -92,9 +106,10 @@ export type SettingsSave =
   /** 有格子填得不对（见 settingProblems） */
   | { ok: false; reason: "invalid" };
 
-/** 一格现在的值，写成输入框里的样子。 */
+/** 一格现在的值，写成输入框里的样子。续期上限不限（null）是空的。 */
 export function fieldText(settings: Settings, field: SettingField): string {
-  return String(readField(settings, field));
+  const value = readField(settings, field);
+  return value === null ? "" : String(value);
 }
 
 /** 格子里显示什么：改过的显示填的，没改的显示现在的设置（别处改了也跟着变）。 */
@@ -140,7 +155,7 @@ export function settingProblems(
   current: Settings,
 ): Partial<Record<SettingField, SettingProblem>> {
   const problems: Partial<Record<SettingField, SettingProblem>> = {};
-  const values = new Map<SettingField, string | number>();
+  const values = new Map<SettingField, FieldValue>();
   for (const field of SETTING_FIELDS) {
     const parsed = parseField(field, draftText(draft, current, field));
     if ("problem" in parsed) problems[field] = parsed.problem;
@@ -152,7 +167,11 @@ export function settingProblems(
     if (previous === undefined) return;
     const earlier = values.get(previous);
     const later = values.get(field);
-    if (earlier !== undefined && later !== undefined && later <= earlier) {
+    if (
+      typeof earlier === "number" &&
+      typeof later === "number" &&
+      later <= earlier
+    ) {
       problems[field] = { code: "level_order" };
     }
   });
@@ -214,22 +233,32 @@ function levelIndex(field: SettingField): 0 | 1 | 2 | null {
   return index === -1 ? null : (index as 0 | 1 | 2);
 }
 
-function poolOf(field: SettingField): Pool | null {
-  return POOLS.find((pool) => poolLimitField(pool) === field) ?? null;
+type FieldValue = string | number | null;
+
+/** 每个池子一格的设置：哪一项、哪个池子。 */
+function poolOf(field: SettingField): { key: PoolKey; pool: Pool } | null {
+  const [key, pool] = field.split(".");
+  return POOL_KEYS.includes(key as PoolKey) && isPoolName(pool)
+    ? { key: key as PoolKey, pool }
+    : null;
 }
 
-function readField(settings: Settings, field: SettingField): string | number {
+function isPoolName(value: string | undefined): value is Pool {
+  return POOLS.some((pool) => pool === value);
+}
+
+function readField(settings: Settings, field: SettingField): FieldValue {
   const level = levelIndex(field);
   if (level !== null) return settings.delay_levels[level];
-  const pool = poolOf(field);
-  if (pool !== null) return settings.pool_limits[pool];
+  const pooled = poolOf(field);
+  if (pooled !== null) return settings[pooled.key][pooled.pool];
   return settings[field as PlainField];
 }
 
 function writeField(
   settings: Settings,
   field: SettingField,
-  value: string | number,
+  value: FieldValue,
 ): Settings {
   const level = levelIndex(field);
   if (level !== null) {
@@ -237,12 +266,10 @@ function writeField(
     levels[level] = value as number;
     return { ...settings, delay_levels: levels };
   }
-  const pool = poolOf(field);
-  if (pool !== null) {
-    return {
-      ...settings,
-      pool_limits: { ...settings.pool_limits, [pool]: value as number },
-    };
+  const pooled = poolOf(field);
+  if (pooled !== null) {
+    const { key, pool } = pooled;
+    return { ...settings, [key]: { ...settings[key], [pool]: value } };
   }
   return { ...settings, [field]: value };
 }
@@ -250,7 +277,7 @@ function writeField(
 function parseField(
   field: SettingField,
   text: string,
-): { value: string | number } | { problem: SettingProblem } {
+): { value: FieldValue } | { problem: SettingProblem } {
   if (field === "day_boundary" || field === "review_reminder_time") {
     if (!isTimeOfDay(text)) return { problem: { code: "time" } };
     if (
@@ -270,6 +297,7 @@ function parseField(
   }
   const range = SETTING_RANGES[keyOf(field) as keyof typeof SETTING_RANGES];
   const trimmed = text.trim();
+  if (field === "renew_limit" && trimmed === "") return { value: null };
   const number = Number(trimmed);
   if (!/^\d+$/.test(trimmed) || number < range.min || number > range.max) {
     return { problem: { code: "range", ...range } };
