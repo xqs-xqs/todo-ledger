@@ -73,16 +73,22 @@ export function parseSettings(rows: readonly SettingRow[]): Settings {
         Array.isArray(value) && value.length === 3 && value.every(isCount),
     ),
     pool_full_list_size: read("pool_full_list_size", isCount),
-    pool_limits: read(
-      "pool_limits",
-      (value) =>
-        typeof value === "object" &&
-        value !== null &&
-        POOLS.every((pool) =>
-          isCount((value as Record<string, unknown>)[pool]),
-        ),
+    pool_limits: read("pool_limits", isPoolCounts),
+    pool_expiry_days: read("pool_expiry_days", isPoolCounts),
+    renew_limit: read(
+      "renew_limit",
+      (value) => value === null || isCount(value),
     ),
   };
+}
+
+/** 每个池子一个数（池子上限、过期天数）。 */
+function isPoolCounts(value: unknown): boolean {
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    POOLS.every((pool) => isCount((value as Record<string, unknown>)[pool]))
+  );
 }
 
 function isCount(value: unknown): boolean {

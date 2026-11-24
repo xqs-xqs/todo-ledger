@@ -33,7 +33,7 @@
 - **接口权限**：5 张表都要求登录，都不开放删除（要删只能进后台）；`events` 只能新增；`settings` 只能改值、不能增删，新设置项用迁移加行；`users` 不能自助注册。
 - **时间字段**：`items.pooled_at` 和 `events.at` 存时间点（UTC），`events.at` 由设备提供；要换算成“哪一天”时用 domain 的逻辑日期函数。
 - **`rank`**：数字，插入时取前后两条的中间值，间隔用尽时重排。细节见“手动排序”（M23）。
-- **设置项**：`settings` 一行一项，`value` 是 JSON。v0.1 的 8 项：`day_boundary`、`review_reminder_time`（`"HH:MM"`）、`daily_limit`、`defer_threshold`、`defer_basis`（`delay_days` / `defer_streak`）、`delay_levels`（黄、橙、红各从第几天起）、`pool_full_list_size`、`pool_limits`（池子标识 → 上限）。
+- **设置项**：`settings` 一行一项，`value` 是 JSON。v0.1 的 8 项：`day_boundary`、`review_reminder_time`（`"HH:MM"`）、`daily_limit`、`defer_threshold`、`defer_basis`（`delay_days` / `defer_streak`）、`delay_levels`（黄、橙、红各从第几天起）、`pool_full_list_size`、`pool_limits`（池子标识 → 上限）。v0.2 加的：`pool_expiry_days`（池子标识 → 过期天数）、`renew_limit`（续期次数上限，`null` 是不限），迁移 `1794312007`（M31）。
 - **batch**：已开启，单次最多 50 个请求，事务超时 3 秒（PocketBase 默认值）。
 - **数据获取**：TanStack Query。切回前台自动重新拉取（Windows 外壳里“切回前台”另有信号，见“收尾提醒”）；开着的时候别处改了，经推送重新拉取（见“实时推送”）；失败时保留输入并提示重试；版本冲突时拒绝并刷新。
 - **实时推送**（阶段 10 加的，`src/data/realtime.ts`）：
@@ -214,6 +214,14 @@
   - 保存后全部查询重新拉取，日界线（`useLogicalToday` 跟着重算“今天”）、上限、阈值马上生效。改了日界线后“今天”可能变了，可能马上出补做。
   - 写了一半的修改按“关掉再打开”的约定存在本机（`settings-draft`），返回时也留着，点“撤销修改”才清掉。提交期间整个表单不能改，免得保存回来时把刚填的冲掉。
   - 服务器不复核设置的值，`pb_hooks` 还是只做四件事：能改设置的只有设置页和后台，设置页按 domain 检查。后台改坏了（比如类型不对），应用打开时 `parseSettings` 抛错、显示加载失败，到后台改回来。
+- **过期与续期**（M31，`src/domain/expiry.ts`）：
+  - 已放天数（`pooledDays`）是今天减入池那天，入池那天按日界线从 `pooled_at` 算；过期（`isExpired`）看的是起算那天到今天超过了该池的 `pool_expiry_days`，起算那天是 `renewed_date`（最近一次续期那天），没续过是入池那天。只有池中的条目会过期。
+  - 续期（`renewItem`）：只有过期了的能续（还没过期的拒绝为 `not_expired`），`renew_count` +1、`renewed_date` 记今天，要标签；设了 `renew_limit` 的，到了上限拒绝为 `renew_limit`。界面用 `renewBlocker` 把按钮置灰。入池时间不动。
+  - 归档（`archiveIdea`）：只有灵感（别的池子拒绝为 `not_idea`），状态改成 `archived`，要标签，操作记录写上原池。归档的不占名额（名额只数池中的），全局搜索里在“已处理”一组。
+  - 续期的操作记录不写原池、新池：没离开池子也没进新池子，周报数各池进出时不算它。
+  - 放回（`returnToPool`）把 `renew_count`、`renewed_date` 一起清零。
+  - 第 2 步的队列（`expiredQueue`）：按池子的顺序（`POOLS`，和看板一样），同一个池子里先进来的在前。
+  - 时间点用 `parseTimestamp` 读（`src/domain/dates.ts`）：服务器返回的中间是空格，iPhone 的 Safari 不认，先换成 `T`。
 - **v0.2 的东西不做**：周期事项列、归档、过期处理、卡片上的“已放 N 天”。表和字段在 M2 先建好。
 
 ## 里程碑
@@ -468,7 +476,7 @@ v0.1 的阶段 0–10 都已合并，开始每天用了。v0.2 按 PRD“版本�
 | # | 内容 | 验证 | 状态 |
 | --- | --- | --- | --- |
 | M30 | 把 v0.2 拆成阶段和里程碑写进本文件；不含代码 | 读 diff | 完成 |
-| M31 | domain：已放天数、过期判定、续期（含续期上限）、归档（仅灵感）、放回时续期计数清零；迁移：两项新设置（各池过期天数、续期上限）和 `items.renewed_date` | 读测试用例；`npm test`、`npm run test:pb` | 未开始 |
+| M31 | domain：已放天数、过期判定、续期（含续期上限）、归档（仅灵感）、放回时续期计数清零；迁移：两项新设置（各池过期天数、续期上限）和 `items.renewed_date` | 读测试用例；`npm test`、`npm run test:pb` | 完成 |
 | M32 | 池子卡片和灵感上的 `入池 10/1 · 已放 39 天 · 续期 2 次`；设置页能改各池过期天数和续期上限 | 后台把某条的入池时间改早，看到天数和“已过期”；设置页改过期天数后马上生效 | 未开始 |
 | M33 | 收尾第 2 步：逐条处理过期的池中条目（安排到、完成、续期、放弃，灵感多一个归档）；收尾入口的“剩 N”和收尾提醒算上过期条目 | 把某池过期天数调到 1、入池时间改早，晚上收尾第 1 步之后出现第 2 步；续期后不再出现，到了续期上限不能再续；归档后不占名额、搜得到 | 未开始 |
 

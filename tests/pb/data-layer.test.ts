@@ -4,7 +4,7 @@ import { afterAll, beforeAll, expect, test } from "vitest";
 
 import { classifyError } from "../../src/data/errors.ts";
 import { newRecordId } from "../../src/data/ids.ts";
-import { fetchActiveItems } from "../../src/data/items.ts";
+import { fetchActiveItems, fetchPoolItems } from "../../src/data/items.ts";
 import { fetchSettings } from "../../src/data/settings.ts";
 import { fetchTagUses, fetchTags } from "../../src/data/tags.ts";
 import {
@@ -28,6 +28,7 @@ import {
   orderedList,
   type ListRef,
 } from "../../src/domain/order.ts";
+import { archiveIdea, renewItem } from "../../src/domain/expiry.ts";
 import { addToPool, editItem, returnToPool } from "../../src/domain/pools.ts";
 import { pickTagByName, rankTags } from "../../src/domain/tags.ts";
 import {
@@ -614,6 +615,72 @@ test("池子里直接完成：不出现在今天的已完成里；取消完成�
 });
 
 const idsOf = (items: readonly Item[]) => items.map((item) => item.id);
+
+test("过期：续期记下续期那天、次数 +1，带标签；灵感归档后不在池子里", async () => {
+  const settings = await fetchSettings(pb);
+  expect(settings.pool_expiry_days.idea).toBe(30);
+  expect(settings.renew_limit).toBeNull();
+
+  const id = newRecordId();
+  await submitWrites(
+    pb,
+    writesOf(
+      addToPool({ id, pool: "idea", title: "一个想法" }, await poolCtx("idea")),
+    ),
+  );
+  // 40 天后：灵感 30 天过期
+  const later = { now: new Date(2027, 5, 10, 12), settings };
+  const tag = { id: newRecordId(), name: "还想留着" };
+  const item = await pb.collection("items").getOne<Item>(id);
+  expect(item).toMatchObject({ renew_count: 0, renewed_date: "" });
+  await submitWrites(pb, {
+    ...writesOf(renewItem(item, { tag: tag.id }, later)),
+    tags: [tag],
+  });
+  const renewed = await pb.collection("items").getOne<Item>(id);
+  expect(renewed).toMatchObject({
+    renew_count: 1,
+    renewed_date: "2027-06-10",
+    pooled_at: item.pooled_at,
+  });
+
+  await submitWrites(
+    pb,
+    writesOf(archiveIdea(renewed, { tag: tag.id }, later)),
+  );
+  expect((await pb.collection("items").getOne<Item>(id)).state).toBe(
+    "archived",
+  );
+  expect(idsOf(await fetchPoolItems(pb))).not.toContain(id);
+  expect(
+    (await eventsOf(id)).map((event) => [
+      event.action,
+      event.from_pool,
+      event.tag === tag.id,
+    ]),
+  ).toEqual([
+    ["create", "", false],
+    ["renew", "", true],
+    ["archive", "idea", true],
+  ]);
+});
+
+test("续期日只收 YYYY-MM-DD", async () => {
+  const id = newRecordId();
+  await submitWrites(
+    pb,
+    writesOf(
+      addToPool({ id, pool: "want", title: "显示器" }, await poolCtx("want")),
+    ),
+  );
+  const item = await pb.collection("items").getOne<Item>(id);
+  const wrong = await trySubmit({
+    creates: [],
+    updates: [{ id, version: item.version, changes: { renewed_date: "6/10" } }],
+    events: [],
+  });
+  expect(wrong?.kind).toBe("unknown");
+});
 
 test("排顺序：只改 rank、带版本号；调低上限后超出的池子、满了的那天照样能排，不写操作记录", async () => {
   const ids = [newRecordId(), newRecordId(), newRecordId()];

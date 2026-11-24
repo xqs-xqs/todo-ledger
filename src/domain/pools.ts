@@ -183,7 +183,8 @@ export function addToPool(
 
 /**
  * 放回事项池：日程里没处理的任务回到它来的池子，要标签。清掉计划日期，拖延计数停止；
- * 入池时间重新记，“曾放回次数” +1。原定日期、改期次数留着，再排进日程时重新算（见 scheduleItem）。
+ * 入池时间重新记，“曾放回次数” +1，续期次数和续期日清零（等于重新进池子，过期重新计时，见 expiry.ts）。
+ * 原定日期、改期次数留着，再排进日程时重新算（见 scheduleItem）。
  * 池子满了拒绝为 pool_full；给了 evict 就先腾出那一条，两件事一次提交。
  */
 export function returnToPool(
@@ -202,6 +203,8 @@ export function returnToPool(
       planned_date: "",
       pooled_at: pooledAt,
       return_count: item.return_count + 1,
+      renew_count: 0,
+      renewed_date: "",
       rank: poolRank(ctx.items, item.pool, {
         id: item.id,
         pooled_at: pooledAt,

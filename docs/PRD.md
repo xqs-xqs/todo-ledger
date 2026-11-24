@@ -117,9 +117,10 @@ Nov 9, 2026 · @Felix
 
 ### 过期与续期
 
-- 从入池日期算起，超过该池的过期天数，就在收尾仪式第 2 步逐条处理：拖进日程、完成、放弃或续期；灵感多一个“归档”。
-- **续期**：要选标签；入池日期保留不变，重新计时一个周期，续期次数 +1。卡片示例：`入池 10/1 · 已放 39 天 · 续期 2 次`。
-- 续期次数默认不设上限，设置里可以开启。
+- 从入池日期算起，超过该池的过期天数，就在收尾仪式第 2 步逐条处理：拖进日程、完成、放弃或续期；灵感多一个“归档”。比如过期 14 天的池子，11/1 入池的 11/16 起算过期。
+- **续期**：要选标签；入池日期保留不变，从续期那天起重新计时一个周期，续期次数 +1。卡片示例：`入池 10/1 · 已放 39 天 · 续期 2 次`。只有过期了的才能续。
+- 续期次数默认不设上限，设置里可以开启；到了上限的只能拖进日程、完成或放弃。
+- **放回和换池**：放回重新记入池时间，续期次数跟着清零，等于重新进池子；换池不重新计时，按新池的过期天数算。
 - **归档**（仅灵感）：不占名额、不再提醒，但能搜到。
 
 ### 链接卡片
@@ -243,7 +244,7 @@ Nov 9, 2026 · @Felix
 
 | 表 | 存什么 | 关键字段 |
 | --- | --- | --- |
-| items | 所有条目；池子里的和日程里的是同一条记录 | pool、state、title、note、url、platform、cover、duration、pooled\_at、renew\_count、planned\_date、original\_date、done\_date、reschedule\_count、return\_count、defer\_streak、rank、parent、version |
+| items | 所有条目；池子里的和日程里的是同一条记录 | pool、state、title、note、url、platform、cover、duration、pooled\_at、renew\_count、renewed\_date、planned\_date、original\_date、done\_date、reschedule\_count、return\_count、defer\_streak、rank、parent、version |
 | recurring | 周期规则 | name、rule、next\_due、remind\_days、note |
 | events | 操作记录 | item、action、at、logical\_date、from\_date、to\_date、from\_pool、to\_pool、tag |
 | tags | 标签 | name、merged\_into |
@@ -251,6 +252,7 @@ Nov 9, 2026 · @Felix
 
 拖进日程就是给条目填上 planned\_date、状态改成“已排期”；放回就是清空日期、状态改回“池中”。始终是同一条记录，不复制。
 
+- renewed\_date 是最近一次续期那天（按日界线算），过期从它起算，没续过从入池那天起算；放回时和续期次数一起清零。
 - done\_date 是完成那天（按日界线算），取消完成时清空；今天列表靠它列出“今天做完的”。补做里补勾的记计划那天。
 - defer\_streak 是连续顺延次数，改期或重新排期时清零，给“阈值依据 = 连续顺延次数”用。
 - rank 是排序用的顺序值，见“界面”里的排序。

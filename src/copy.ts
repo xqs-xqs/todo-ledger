@@ -403,5 +403,8 @@ export const copy = {
     too_many_parts: "子任务太多了，少拆几条",
     invalid_url: "链接不像网址",
     pool_full: "池子满了，先腾出一条",
+    not_expired: "还没过期，不用续期",
+    renew_limit: "到了续期次数的上限，不能再续期",
+    not_idea: "只有灵感能归档",
   } satisfies Record<RejectReason, string>,
 } as const;

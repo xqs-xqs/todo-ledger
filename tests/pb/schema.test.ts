@@ -41,6 +41,7 @@ test("迁移建好 5 张表，字段和 PRD 的数据模型一致", async () => 
       "duration",
       "pooled_at",
       "renew_count",
+      "renewed_date",
       "planned_date",
       "original_date",
       "done_date",
@@ -111,6 +112,19 @@ test("默认设置和 PRD“设置项一览”一致", async () => {
       buy: 15,
       idea: 50,
     },
+    pool_expiry_days: {
+      unscheduled: 14,
+      question: 14,
+      ponder: 30,
+      ask_ai: 14,
+      answer: 14,
+      video: 14,
+      article: 14,
+      want: 30,
+      buy: 30,
+      idea: 30,
+    },
+    renew_limit: null,
   });
 });
 

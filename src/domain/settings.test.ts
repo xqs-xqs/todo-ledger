@@ -36,6 +36,19 @@ const SETTINGS: Settings = {
     want: 10,
     buy: 15,
   },
+  pool_expiry_days: {
+    idea: 30,
+    unscheduled: 14,
+    question: 14,
+    ponder: 30,
+    ask_ai: 14,
+    answer: 14,
+    video: 14,
+    article: 14,
+    want: 30,
+    buy: 30,
+  },
+  renew_limit: null,
 };
 
 /** 按顺序改几格 */
