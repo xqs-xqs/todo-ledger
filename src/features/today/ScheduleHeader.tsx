@@ -3,8 +3,9 @@ import type { ReactNode } from "react";
 import { PageHeader } from "@/components/page";
 import { Button } from "@/components/ui/button";
 import { copy } from "@/copy";
+import { usePoolItems } from "@/data/queries";
 import type { DateString } from "@/domain/dates";
-import { reviewQueue } from "@/domain/review";
+import { reviewRemaining } from "@/domain/review";
 import { countOnDay } from "@/domain/schedule";
 import type { Item, Settings } from "@/domain/types";
 import { formatLongDate } from "@/lib/format";
@@ -19,7 +20,10 @@ interface Props {
   onStartReview: () => void;
 }
 
-/** 日程相关页面的标题：今天的日期、今天已排几条，右边是收尾的入口（写着还剩几条）。 */
+/**
+ * 日程相关页面的标题：今天的日期、今天已排几条，右边是收尾的入口，
+ * 写着还剩几条（今天没处理的任务，加上事项池里放太久的）。
+ */
 export function ScheduleHeader({
   nav,
   settings,
@@ -27,6 +31,7 @@ export function ScheduleHeader({
   items,
   onStartReview,
 }: Props) {
+  const pooled = usePoolItems().data ?? [];
   return (
     <PageHeader
       nav={nav}
@@ -38,7 +43,9 @@ export function ScheduleHeader({
       actions={
         items && (
           <Button variant="outline" size="sm" onClick={onStartReview}>
-            {copy.today.startReview(reviewQueue(items, today).length)}
+            {copy.today.startReview(
+              reviewRemaining(items, pooled, today, settings),
+            )}
           </Button>
         )
       }

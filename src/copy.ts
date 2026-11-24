@@ -226,7 +226,7 @@ export const copy = {
     title: "收尾",
     makeupTitle: "补做收尾",
     makeupHint:
-      "跨过了日界线，之前还有没处理的任务，处理完才显示今天。新任务照常可以加。",
+      "跨过了日界线，之前还有没处理的任务，处理完才显示今天。新任务照常可以加。事项池里放太久的留到晚上的收尾。",
     remaining: (count: number) => `还剩 ${count} 条`,
     back: "返回今天",
     finished: "今天的收尾做完了",
@@ -240,6 +240,15 @@ export const copy = {
     completed: "已完成",
     undo: "撤销",
     deferred: (date: string) => `已顺延到 ${date}`,
+    /** 第 2 步：事项池里放太久的（只在晚上的收尾里，补做没有） */
+    expired: {
+      title: "放太久的",
+      hint: "这些在事项池里放得超过了过期天数，逐条处理：安排进日程、完成、续期或放弃。",
+      renew: "续期",
+      archive: "归档",
+      renewBlocked: (count: number) => `已续期 ${count} 次，到了上限，不能再续`,
+      loadFailed: "事项池没加载出来，过期的条目要等加载出来再处理",
+    },
     /** 第 4 步：计划明天（只在晚上的收尾里，补做没有） */
     plan: {
       title: "计划明天",
@@ -376,7 +385,13 @@ export const copy = {
   /** 收尾提醒的系统通知（只在 Windows 外壳里弹） */
   reminder: {
     title: "该收尾了",
-    body: (count: number) => `今天还剩 ${count} 条没处理`,
+    body: (tasks: number, expired: number) =>
+      [
+        tasks > 0 && `今天还剩 ${tasks} 条没处理`,
+        expired > 0 && `事项池里有 ${expired} 条放太久了`,
+      ]
+        .filter(Boolean)
+        .join("，"),
   },
   /** 发布了新版本时的提示，见 src/lib/newVersion.ts */
   newVersion: {
@@ -391,6 +406,8 @@ export const copy = {
       split: "为什么拆分？",
       return: "为什么放回？",
       abandon: "为什么放弃？",
+      renew: "为什么续期？",
+      archive: "为什么归档？",
     },
     input: "输入新标签，或从下面选一个",
     create: (name: string) => `新建「${name}」`,

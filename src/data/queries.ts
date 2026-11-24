@@ -85,15 +85,20 @@ export function useActiveItems(today: DateString) {
   });
 }
 
-/** 池子里的全部条目。写入后和别的查询一起重新拉取（useSubmit 让全部查询失效）。 */
-export function usePoolItems() {
-  return useQuery({
+/** 池子里的全部条目的查询（收尾提醒判定前要强制重取一次，所以单独拿出来）。 */
+export function poolItemsQuery() {
+  return {
     queryKey: ["items", "pooled"],
     queryFn: () => {
       requireAuth();
       return fetchPoolItems(pb);
     },
-  });
+  };
+}
+
+/** 池子里的全部条目。写入后和别的查询一起重新拉取（useSubmit 让全部查询失效）。 */
+export function usePoolItems() {
+  return useQuery(poolItemsQuery());
 }
 
 /** 全局搜索。没有词时不查；换了词先接着显示上一次的结果，不闪“搜索中”。 */

@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 
-import { needsMakeup, reviewQueue } from "./review";
+import { needsMakeup, reviewQueue, reviewRemaining } from "./review";
 import type { Item } from "./types";
 
 // 今天是 2026-11-10
@@ -95,5 +95,50 @@ describe("reviewQueue：收尾要处理的任务", () => {
 
   test("补完了就变回今天的", () => {
     expect(ids(reviewQueue([row("today")], TODAY))).toEqual(["today"]);
+  });
+});
+
+describe("reviewRemaining：收尾入口上的“剩 N”", () => {
+  const settings = {
+    day_boundary: "04:00",
+    pool_expiry_days: {
+      idea: 30,
+      unscheduled: 14,
+      question: 14,
+      ponder: 30,
+      ask_ai: 14,
+      answer: 14,
+      video: 14,
+      article: 14,
+      want: 30,
+      buy: 30,
+    },
+  };
+  const pooled = (pool: Item["pool"], pooledAt: Date) => ({
+    pool,
+    state: "pooled" as const,
+    pooled_at: pooledAt.toISOString(),
+    renewed_date: "",
+    renew_count: 0,
+  });
+
+  test("今天没处理的任务，加上事项池里过期的", () => {
+    const poolItems = [
+      pooled("unscheduled", new Date(2026, 9, 20, 12)), // 放了 21 天，过期
+      pooled("ponder", new Date(2026, 9, 20, 12)), // 30 天的池子，没过期
+      pooled("unscheduled", new Date(2026, 10, 9, 12)),
+    ];
+    expect(
+      reviewRemaining(
+        [row("a"), row("b"), row("done", { state: "done", done_date: TODAY })],
+        poolItems,
+        TODAY,
+        settings,
+      ),
+    ).toBe(3);
+  });
+
+  test("池子还没取到时先只数任务", () => {
+    expect(reviewRemaining([row("a")], [], TODAY, settings)).toBe(1);
   });
 });
