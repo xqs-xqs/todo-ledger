@@ -78,6 +78,12 @@ describe("classifyError", () => {
     expect(classifyError(inBatch(active, 2)).kind).toBe("recurring_active");
   });
 
+  test("要合并的标签刚被合并过（v0.2）：算别处改过", () => {
+    expect(classifyError(fieldError("tag", "tag_merged", 409)).kind).toBe(
+      "stale",
+    );
+  });
+
   test("重试时 id 已存在：上一次其实存上了", () => {
     const duplicate = fieldError("id", "validation_not_unique");
     expect(classifyError(inBatch(duplicate)).kind).toBe("already_saved");

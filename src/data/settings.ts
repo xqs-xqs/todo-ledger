@@ -90,6 +90,7 @@ export function parseSettings(rows: readonly SettingRow[]): Settings {
       (value) => typeof value === "string",
     ),
     recurring_email_time: read("recurring_email_time", isTimeOfDay),
+    weekly_report_day: read("weekly_report_day", isWeekday),
   };
 }
 
@@ -99,6 +100,12 @@ function isPoolCounts(value: unknown): boolean {
     typeof value === "object" &&
     value !== null &&
     POOLS.every((pool) => isCount((value as Record<string, unknown>)[pool]))
+  );
+}
+
+function isWeekday(value: unknown): boolean {
+  return (
+    Number.isInteger(value) && (value as number) >= 0 && (value as number) <= 6
   );
 }
 

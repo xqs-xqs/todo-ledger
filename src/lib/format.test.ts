@@ -1,6 +1,7 @@
 import { describe, expect, test } from "vitest";
 
 import {
+  formatAverage,
   formatLongDate,
   formatPoolMeta,
   formatShortDate,
@@ -119,5 +120,14 @@ describe("formatPoolMeta", () => {
         TODAY,
       ),
     ).toBe("入池 10/20 · 已放 21 天 · 曾放回 1 次 · 已过期");
+  });
+});
+
+describe("formatAverage", () => {
+  test("最多一位小数，整数不带 .0", () => {
+    expect(formatAverage(2.5)).toBe("2.5");
+    expect(formatAverage(3)).toBe("3");
+    expect(formatAverage(7 / 3)).toBe("2.3");
+    expect(formatAverage(0.25)).toBe("0.3");
   });
 });

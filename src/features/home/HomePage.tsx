@@ -1,4 +1,4 @@
-import { Settings as SettingsIcon } from "lucide-react";
+import { ChartColumn, Settings as SettingsIcon } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { toast } from "sonner";
 
@@ -9,7 +9,7 @@ import { copy } from "@/copy";
 import { classifyError } from "@/data/errors";
 import { useActiveItems, useAuthRefresh, useSettings } from "@/data/queries";
 import { startRealtime } from "@/data/realtime";
-import { isValidDate, type DateString } from "@/domain/dates";
+import type { DateString } from "@/domain/dates";
 import { needsMakeup } from "@/domain/review";
 import type { Settings } from "@/domain/types";
 import { ComboPage } from "@/features/combo/ComboPage";
@@ -20,6 +20,7 @@ import { ReviewPage } from "@/features/review/ReviewPage";
 import { SearchButton } from "@/features/search/SearchButton";
 import { SettingsPage } from "@/features/settings/SettingsPage";
 import { TodayPage } from "@/features/today/TodayPage";
+import { WeeklyPage } from "@/features/weekly/WeeklyPage";
 import { WeekList } from "@/features/today/WeekList";
 import { WeekPage } from "@/features/today/WeekPage";
 import { useDevicePref } from "@/hooks/useDevicePref";
@@ -28,7 +29,7 @@ import { useRecurringEntry } from "@/hooks/useRecurringEntry";
 import { useRestoredState } from "@/hooks/useRestoredState";
 import { useReviewReminder } from "@/hooks/useReviewReminder";
 import { useWideScreen } from "@/hooks/useWideScreen";
-import { isBoolean } from "@/lib/devicePrefs";
+import { isBoolean, isDayOrNull } from "@/lib/devicePrefs";
 import { cn } from "@/lib/utils";
 
 import { SCHEDULE_MODES, VIEWS } from "./views";
@@ -64,10 +65,10 @@ export function HomePage() {
 /**
  * 跨过日界线后还有没处理的任务，先出补做，补完才显示今天和事项池。
  * 晚上的收尾从今天页顶部进去，记的是哪天开始的，跨过日界线自然就退出了。
- * 补做和收尾时不显示视图切换，旁边的全局搜索、设置入口也不显示（补做和收尾优先于设置页）。
+ * 补做和收尾时不显示视图切换，旁边的全局搜索、周报、设置入口也不显示（补做和收尾优先于设置页、周报页）。
  * 视图按设备记住上次用的。组合视图只在宽屏上有，窗口变窄时先显示日程，记着的不改。
  * 日程里再分今天列表和本周（宽屏是周视图，手机是本周列表），也按设备记住。
- * 关掉程序再打开，停在关之前的页面：晚上的收尾做到一半的接着收尾（还是同一天的话），设置页、选中的池子也还在。
+ * 关掉程序再打开，停在关之前的页面：晚上的收尾做到一半的接着收尾（还是同一天的话），设置页、周报页、选中的池子也还在。
  */
 function Home({ settings }: { settings: Settings }) {
   const today = useLogicalToday(settings.day_boundary);
@@ -91,6 +92,12 @@ function Home({ settings }: { settings: Settings }) {
   // 设置页：关掉再打开时也停在这里（写了一半的修改由设置页自己存）
   const [settingsOpen, setSettingsOpen] = useRestoredState(
     "settings-open",
+    false,
+    isBoolean,
+  );
+  // 周报页（v0.2）：和设置页一样，关掉再打开也停在这里
+  const [weeklyOpen, setWeeklyOpen] = useRestoredState(
+    "weekly-open",
     false,
     isBoolean,
   );
@@ -126,6 +133,15 @@ function Home({ settings }: { settings: Settings }) {
       <SettingsPage settings={settings} onBack={() => setSettingsOpen(false)} />
     );
   }
+  if (weeklyOpen) {
+    return (
+      <WeeklyPage
+        settings={settings}
+        today={today}
+        onBack={() => setWeeklyOpen(false)}
+      />
+    );
+  }
   const schedule = view === "schedule";
   // 视图切换，旁边是全局搜索和设置；日程里还有今天 / 本周
   const nav = (
@@ -151,6 +167,16 @@ function Home({ settings }: { settings: Settings }) {
         settings={settings}
         scheduleItems={items}
       />
+      <Button
+        variant="outline"
+        size="icon"
+        className="text-muted-foreground"
+        aria-label={copy.weekly.open}
+        title={copy.weekly.open}
+        onClick={() => setWeeklyOpen(true)}
+      >
+        <ChartColumn />
+      </Button>
       <Button
         variant="outline"
         size="icon"
@@ -226,6 +252,3 @@ function useMakeupDoneToast(makeup: boolean) {
     previous.current = makeup;
   }, [makeup]);
 }
-
-const isDayOrNull = (value: unknown): value is DateString | null =>
-  value === null || (typeof value === "string" && isValidDate(value));

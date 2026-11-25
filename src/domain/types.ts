@@ -121,6 +121,8 @@ export interface Settings {
   recurring_email_to: string;
   /** 服务器每天几点检查、发信，"HH:MM" */
   recurring_email_time: string;
+  /** 周报在星期几（v0.2，M39）：0 是星期日。这天晚上的收尾多一步看周报，周报的一周截至这天 */
+  weekly_report_day: number;
 }
 
 /**
@@ -187,14 +189,19 @@ export interface ItemUpdate {
   changes: Partial<Omit<Item, "id" | "version">>;
 }
 
-/** tags 表的一行（merged_into 是 v0.2 的标签合并，这里用不到）。 */
+/** tags 表的一行。 */
 export interface Tag {
   id: string;
   name: string;
+  /**
+   * 合并进了哪个标签（v0.2，M40，见 tags.ts）：空的（或没取这一项）是没被合并。
+   * 被合并的标签留着，选择器里不显示，再输入它的名字时选中合并进去的那个
+   */
+  merged_into?: string;
 }
 
 /** 当场新建的标签，和动作一起提交。 */
-export type NewTag = Tag;
+export type NewTag = Pick<Tag, "id" | "name">;
 
 /** 要新增的操作记录。 */
 export interface NewEvent {

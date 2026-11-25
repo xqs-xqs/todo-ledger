@@ -25,7 +25,8 @@ type PlainField =
   | "recurring_remind_days"
   | "recurring_email_enabled"
   | "recurring_email_to"
-  | "recurring_email_time";
+  | "recurring_email_time"
+  | "weekly_report_day";
 
 /** 设置页上的一格。 */
 export type SettingField = PlainField | LevelField | PoolField;
@@ -49,6 +50,7 @@ export const poolExpiryField = (pool: Pool): PoolField =>
 export const SETTING_FIELDS: readonly SettingField[] = [
   "day_boundary",
   "review_reminder_time",
+  "weekly_report_day",
   "daily_limit",
   "defer_basis",
   "defer_threshold",
@@ -328,6 +330,11 @@ function parseField(
     return days === null
       ? { problem: { code: "remind_days" } }
       : { value: days };
+  }
+  if (field === "weekly_report_day") {
+    return /^[0-6]$/.test(text)
+      ? { value: Number(text) }
+      : { problem: { code: "choice" } };
   }
   if (field === "defer_basis") {
     return text === "delay_days" || text === "defer_streak"

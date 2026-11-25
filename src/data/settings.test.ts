@@ -46,6 +46,7 @@ const DEFAULT_ROWS: SettingRow[] = [
   { key: "recurring_email_enabled", value: true },
   { key: "recurring_email_to", value: "" },
   { key: "recurring_email_time", value: "09:00" },
+  { key: "weekly_report_day", value: 0 },
 ];
 
 const withValue = (key: string, value: unknown) =>
@@ -75,6 +76,15 @@ describe("parseSettings", () => {
     expect(() =>
       parseSettings(withValue("recurring_remind_days", "3, 1")),
     ).toThrow();
+  });
+
+  test("周报在星期几只能是 0–6 的整数", () => {
+    expect(() => parseSettings(withValue("weekly_report_day", 7))).toThrow(
+      "weekly_report_day",
+    );
+    expect(
+      parseSettings(withValue("weekly_report_day", 6)).weekly_report_day,
+    ).toBe(6);
   });
 
   test("续期上限可以是一个数（开启了上限）", () => {

@@ -28,9 +28,12 @@ import { useTheme } from "@/hooks/useTheme";
 import { setTheme, THEMES } from "@/lib/theme";
 import { cn } from "@/lib/utils";
 
+import { TagMergeSection } from "./TagMergeSection";
 import { useSaveSettings } from "./useSaveSettings";
 
 const DEFER_BASES = ["delay_days", "defer_streak"] as const;
+/** 周报在星期几的选项：一到日（存的是 0–6，0 是星期日） */
+const WEEKDAYS = [1, 2, 3, 4, 5, 6, 0] as const;
 /** 开关的格子里存的是 "true" / "false" */
 const SWITCH = ["true", "false"] as const;
 
@@ -114,6 +117,11 @@ export function SettingsPage({ settings, onBack }: Props) {
               label={copy.settings.reminder.label}
               hint={copy.settings.reminder.hint}
               {...field("review_reminder_time")}
+            />
+            <WeekdayRow
+              label={copy.settings.weeklyDay.label}
+              hint={copy.settings.weeklyDay.hint}
+              {...field("weekly_report_day")}
             />
           </Section>
 
@@ -287,6 +295,11 @@ export function SettingsPage({ settings, onBack }: Props) {
           </Button>
         </div>
       </form>
+
+      {/* 标签合并点了马上生效，不经过上面的“保存” */}
+      <Section title={copy.tags.merge.title}>
+        <TagMergeSection />
+      </Section>
     </Page>
   );
 }
@@ -392,6 +405,28 @@ function TimeRow({ value, onChange, problem, ...row }: InputRowProps) {
         // 12 小时制的系统上写成“10:30 PM”，留够宽度（手机上字号大一号，再宽一点）
         className="w-36 md:w-32"
       />
+    </Row>
+  );
+}
+
+/** 选星期几：用系统自带的下拉，iPhone 上是滚轮，七个选项排不下一行。 */
+function WeekdayRow({ value, onChange, problem, ...row }: InputRowProps) {
+  const id = useId();
+  return (
+    <Row id={id} problem={problem} {...row}>
+      <select
+        id={id}
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+        aria-invalid={problem !== undefined}
+        className="border-input dark:bg-input/30 focus-visible:border-ring focus-visible:ring-ring/50 aria-invalid:border-destructive h-9 w-28 rounded-md border bg-transparent px-3 text-base shadow-xs outline-none focus-visible:ring-[3px] md:text-sm"
+      >
+        {WEEKDAYS.map((day) => (
+          <option key={day} value={String(day)}>
+            {copy.dates.weekdays[day]}
+          </option>
+        ))}
+      </select>
     </Row>
   );
 }

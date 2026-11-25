@@ -1,4 +1,4 @@
-// 实时推送：别的设备改了条目、设置或周期事项，服务器马上通知这台设备，收到就重新取一次。
+// 实时推送：别的设备改了条目、设置、周期事项或标签，服务器马上通知这台设备，收到就重新取一次。
 // 只拿通知当“该重新取了”的信号，不拿推过来的记录直接改本机的数据：仍以服务器为准，
 // 和切回前台时重新取走的是同一条路（TanStack Query 的 invalidate），版本号、名额这些都不用另外处理。
 // 推送是 PocketBase 自带的 realtime（一条一直开着的 SSE 连接），访问规则和普通读取一样要登录。
@@ -8,11 +8,13 @@ import { queryClient } from "./queryClient";
 
 /** 收到某张表的变化时，要重新取哪些数据（TanStack Query 的 key 前缀） */
 export const REFETCH_ON_CHANGE = {
-  // 条目变了：日程、池子、搜索结果都要重新取；别处做的动作还会改标签的使用次数
-  items: [["items"], ["tags"], ["tag-uses"]],
+  // 条目变了：日程、池子、搜索结果都要重新取；别处做的动作还会改标签的使用次数、周报（操作记录）
+  items: [["items"], ["tags"], ["tag-uses"], ["events"]],
   settings: [["settings"]],
   // 周期事项（v0.2）：倒计时、进日程都看它；这一期完成时条目和它一起变，条目那边照样会推来
   recurring: [["recurring"]],
+  // 标签（v0.2）：别处合并了标签，选择器、使用次数、周报的原因都要重新取
+  tags: [["tags"], ["tag-uses"], ["events"]],
 } as const;
 
 type Watched = keyof typeof REFETCH_ON_CHANGE;

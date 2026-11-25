@@ -134,6 +134,7 @@ test("默认设置和 PRD“设置项一览”一致", async () => {
     recurring_email_enabled: true,
     recurring_email_to: "",
     recurring_email_time: "09:00",
+    weekly_report_day: 0,
   });
 });
 
