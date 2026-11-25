@@ -48,11 +48,20 @@ export function updated(
 
 /** 几个动作合成一次提交，按传入的顺序排（池满时先腾出名额的那条排在前面）。 */
 export function merged(...results: ActionSuccess[]): ActionSuccess {
+  const recurringCreates = results.flatMap(
+    (result) => result.recurringCreates ?? [],
+  );
+  const recurringUpdates = results.flatMap(
+    (result) => result.recurringUpdates ?? [],
+  );
   return {
     ok: true,
     creates: results.flatMap((result) => result.creates),
     updates: results.flatMap((result) => result.updates),
     events: results.flatMap((result) => result.events),
+    // 周期事项的写入只有和它有关的动作才有，没有就不带这两项
+    ...(recurringCreates.length > 0 && { recurringCreates }),
+    ...(recurringUpdates.length > 0 && { recurringUpdates }),
   };
 }
 

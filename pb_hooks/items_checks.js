@@ -25,16 +25,21 @@ module.exports = {
     });
   },
 
-  /** 乐观锁：请求必须带上读到的 version，和库里一致才放行，放行后 +1。 */
+  /**
+   * 乐观锁：请求必须带上读到的 version，和库里一致才放行，放行后 +1。
+   * items 和 recurring（M34）都用它。
+   */
   checkVersion(e) {
     // 重新从库里读，不用请求开始时读到的那份
-    const stored = e.app.findRecordById("items", e.record.id).getInt("version");
+    const stored = e.app
+      .findRecordById(e.record.collection().name, e.record.id)
+      .getInt("version");
     if (e.requestInfo().body.version === undefined) {
       throw fieldError(
         400,
         "version",
         "version_required",
-        "Updating an item requires the version it was read at.",
+        "Updating a record requires the version it was read at.",
       );
     }
     if (e.record.getInt("version") !== stored) {
@@ -42,7 +47,7 @@ module.exports = {
         409,
         "version",
         "version_conflict",
-        "The item was changed elsewhere.",
+        "The record was changed elsewhere.",
       );
     }
     e.record.set("version", stored + 1);

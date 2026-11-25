@@ -18,7 +18,7 @@ import {
   uncompleteTask,
   type SplitPart,
 } from "./schedule";
-import type { ActionContext, DeferContext, Item } from "./types";
+import type { ActionContext, DeferContext, Item, Recurring } from "./types";
 
 // 下面的“今天”都是 2026-11-10（本机时间中午 12 点，日界线 04:00）
 const NOON = new Date(2026, 10, 10, 12, 0);
@@ -52,6 +52,7 @@ const task = (overrides: Partial<Item> = {}): Item => ({
   defer_streak: 0,
   rank: 0,
   parent: "",
+  recurring: "",
   version: 3,
   ...overrides,
 });
@@ -1105,5 +1106,117 @@ describe("顺序值：进入某一天时按原定日期插进那天的列表", (
     const result = uncompleteTask(done, ctx());
 
     expect(result.ok && result.updates[0]?.changes).not.toHaveProperty("rank");
+  });
+});
+
+describe("周期事项的那一期（v0.2）", () => {
+  const rent: Recurring = {
+    id: "rent1",
+    name: "房租",
+    rule: { kind: "monthly", day: 13 },
+    next_due: "2026-11-13",
+    remind_days: [3, 1],
+    note: "",
+    stopped: false,
+    version: 5,
+  };
+  /** 11/13 到期的那一期，今天（11/10）进了日程 */
+  const period = (overrides: Partial<Item> = {}) =>
+    task({
+      recurring: "rent1",
+      planned_date: "2026-11-13",
+      original_date: "2026-11-13",
+      ...overrides,
+    });
+  const withRent = (overrides: Partial<ActionContext> = {}) =>
+    ctx({ recurring: [rent], ...overrides });
+
+  test("完成：周期事项推到下一期，和完成一起提交", () => {
+    const result = completeTask(period(), withRent());
+
+    expect(result.ok && result.updates[0]?.changes).toEqual({
+      state: "done",
+      done_date: TODAY,
+    });
+    expect(result.ok && result.recurringUpdates).toEqual([
+      { id: "rent1", version: 5, changes: { next_due: "2026-12-13" } },
+    ]);
+  });
+
+  test("逾期了才完成：完成日期照旧记计划那天，下一期从到期日往后算", () => {
+    // 10/13 那一期拖到补做才勾上：下一期是 11/13，不是从今天往后的 12/13
+    const overdue = period({
+      planned_date: YESTERDAY,
+      original_date: "2026-10-13",
+    });
+    const october = { ...rent, next_due: "2026-10-13" };
+    const result = completeTask(overdue, ctx({ recurring: [october] }));
+
+    expect(result.ok && result.updates[0]?.changes.done_date).toBe(YESTERDAY);
+    expect(result.ok && result.recurringUpdates?.[0]?.changes.next_due).toBe(
+      "2026-11-13",
+    );
+  });
+
+  test("放弃就是跳过这一期：同样推到下一期", () => {
+    const result = abandonTask(period(), { tag: "tag1" }, withRent());
+
+    expect(result.ok && result.recurringUpdates).toEqual([
+      { id: "rent1", version: 5, changes: { next_due: "2026-12-13" } },
+    ]);
+  });
+
+  test("取消完成：推回这一期的到期日", () => {
+    const advanced = { ...rent, next_due: "2026-12-13", version: 6 };
+    const done = period({ state: "done", done_date: TODAY });
+    const result = uncompleteTask(done, ctx({ recurring: [advanced] }));
+
+    expect(result.ok && result.updates[0]?.changes.state).toBe("scheduled");
+    expect(result.ok && result.recurringUpdates).toEqual([
+      { id: "rent1", version: 6, changes: { next_due: "2026-11-13" } },
+    ]);
+  });
+
+  test("周期事项还没取到时，完成、放弃、取消完成都拒绝，免得这一期推不到下一期", () => {
+    expect(completeTask(period(), ctx())).toEqual({
+      ok: false,
+      reason: "recurring_unknown",
+    });
+    expect(abandonTask(period(), { tag: "tag1" }, ctx())).toEqual({
+      ok: false,
+      reason: "recurring_unknown",
+    });
+  });
+
+  test("普通任务的结果里没有周期事项的改动", () => {
+    expect(completeTask(task(), withRent())).not.toHaveProperty(
+      "recurringUpdates",
+    );
+  });
+
+  test("到期前挪动是调整计划，只改计划日期，原定日期（到期日）不动", () => {
+    const result = moveTask(period(), { date: "2026-11-12" }, withRent());
+
+    expect(result.ok && result.events[0]?.action).toBe("adjust");
+    expect(result.ok && result.updates[0]?.changes).toMatchObject({
+      planned_date: "2026-11-12",
+      original_date: "2026-11-13",
+    });
+  });
+
+  test("过了到期日按普通任务：改期要标签", () => {
+    const overdue = period({ planned_date: TODAY, original_date: YESTERDAY });
+    expect(moveTask(overdue, { date: TOMORROW }, withRent())).toEqual({
+      ok: false,
+      reason: "tag_required",
+    });
+  });
+
+  test("不能拆分", () => {
+    const parts = [{ id: "p1", title: "先转一半", date: TODAY }];
+    expect(splitTask(period(), { parts, tag: "tag1" }, withRent())).toEqual({
+      ok: false,
+      reason: "recurring_item",
+    });
   });
 });

@@ -140,6 +140,11 @@ Nov 9, 2026 · @Felix
 - **汇总页**：按剩余天数从近到远排列，例 `房租 · 还有 3 天`。
 - **进入日程**：第一个提醒日自动出现在当天日程，显示“还有 N 天到期”。到期前收尾时跳过，不用处理；过了到期日显示“逾期 N 天”，按普通任务参加收尾，拖延天数从到期日算。
 - **完成后**：自动算出下一期到期日，到下一期的第一个提醒日再进入日程。同一事项同时只存在一期，没完成不会累积成多条。
+  - 下一期按规则从这一期的到期日往后算，“每 N 天”也从到期日算，不看哪天完成的。每月 31 号这类在小月取最后一天，每年 2/29 在平年取 2/28。
+  - 完成得太晚、下一期也已经过了（比如 1/5 的房租 3/10 才完成），跳到第一个不早于今天的那期（4/5），不补出中间错过的几期。
+  - 放弃这一期就是跳过这一期：要选标签，同样算出下一期。取消完成时到期日退回这一期。
+- **日程里的那一期**：到期日固定。到期前挪动是调整计划，只改哪天做，拖延天数照样从到期日算；不能拆分，也不能放回事项池。
+- **停用**：周期事项不能删，不再需要的（比如取消了的订阅）停用：不再进日程、不发邮件，可以恢复；已经在日程里的那一期不受影响，不要了就在日程里放弃。恢复时到期日已经过了的，跳到第一个不早于今天的那期。
 - **提醒渠道**：电脑程序开着时弹系统通知；服务器每天到点检查，给你的邮箱发提醒，电脑关机也能收到（v0.2）。
 
 ## 标签与统计
@@ -244,8 +249,8 @@ Nov 9, 2026 · @Felix
 
 | 表 | 存什么 | 关键字段 |
 | --- | --- | --- |
-| items | 所有条目；池子里的和日程里的是同一条记录 | pool、state、title、note、url、platform、cover、duration、pooled\_at、renew\_count、renewed\_date、planned\_date、original\_date、done\_date、reschedule\_count、return\_count、defer\_streak、rank、parent、version |
-| recurring | 周期规则 | name、rule、next\_due、remind\_days、note |
+| items | 所有条目；池子里的和日程里的是同一条记录 | pool、state、title、note、url、platform、cover、duration、pooled\_at、renew\_count、renewed\_date、planned\_date、original\_date、done\_date、reschedule\_count、return\_count、defer\_streak、rank、parent、recurring、version |
+| recurring | 周期规则 | name、rule、next\_due、remind\_days、note、stopped、version |
 | events | 操作记录 | item、action、at、logical\_date、from\_date、to\_date、from\_pool、to\_pool、tag |
 | tags | 标签 | name、merged\_into |
 | settings | 阈值和偏好 | key、value |

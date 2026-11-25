@@ -186,6 +186,7 @@ export function addToPool(
  * 入池时间重新记，“曾放回次数” +1，续期次数和续期日清零（等于重新进池子，过期重新计时，见 expiry.ts）。
  * 原定日期、改期次数留着，再排进日程时重新算（见 scheduleItem）。
  * 池子满了拒绝为 pool_full；给了 evict 就先腾出那一条，两件事一次提交。
+ * 周期事项的那一期不能放回（recurring_item）。
  */
 export function returnToPool(
   item: Item,
@@ -194,6 +195,8 @@ export function returnToPool(
   evict?: Eviction,
 ): ActionResult {
   if (item.state !== "scheduled") return reject("wrong_state");
+  // 周期事项的那一期没有来的池子
+  if (item.recurring !== "") return reject("recurring_item");
   if (!input.tag) return reject("tag_required");
   const pooledAt = ctx.now.toISOString();
   const result = updated(

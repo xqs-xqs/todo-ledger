@@ -407,6 +407,7 @@ function problemText(problem: SettingProblem): string {
     case "time":
     case "level_order":
     case "choice":
+    case "remind_days":
       return problems[problem.code];
   }
 }

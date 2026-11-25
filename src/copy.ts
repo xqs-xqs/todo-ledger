@@ -380,6 +380,7 @@ export const copy = {
       late_boundary: (latest: string) => `最晚设到 ${latest}`,
       level_order: "要比前一档晚",
       choice: "选一个",
+      remind_days: "写 0–365 的天数，用逗号分开，最多 10 个",
     },
   },
   /** 收尾提醒的系统通知（只在 Windows 外壳里弹） */
@@ -441,5 +442,10 @@ export const copy = {
     not_expired: "还没过期，不用续期",
     renew_limit: "到了续期次数的上限，不能再续期",
     not_idea: "只有灵感能归档",
+    invalid_rule: "周期没填对",
+    invalid_remind_days: "提前提醒写 0–365 的天数，用逗号分开，最多 10 个",
+    recurring_item: "周期事项不能拆分，也不能放回事项池",
+    recurring_unknown: "周期事项还没加载出来，稍后再试",
+    recurring_active: "这一期已经在日程里，处理完再改到期日；要挪就在日程里挪",
   } satisfies Record<RejectReason, string>,
 } as const;

@@ -79,6 +79,11 @@ export interface Item {
   rank: number;
   /** 拆分出来的子任务指向原任务的 id，其余是空字符串 */
   parent: string;
+  /**
+   * 周期事项进了日程的那一期指向它的周期事项（v0.2，见 recurring.ts），其余是空字符串。
+   * 这一期的原定日期就是到期日，挪动不改它
+   */
+  recurring: string;
   version: number;
 }
 
@@ -94,7 +99,7 @@ export type Placed = Pick<
   | "rank"
 >;
 
-/** settings 表的 10 行，key 就是字段名。 */
+/** settings 表的每一行，key 就是字段名。 */
 export interface Settings {
   day_boundary: string; // "HH:MM"
   review_reminder_time: string; // "HH:MM"
@@ -108,6 +113,44 @@ export interface Settings {
   pool_expiry_days: Record<Pool, number>;
   /** 续期次数上限，null 是不限（v0.2） */
   renew_limit: number | null;
+  /** 新建周期事项时默认提前几天提醒，从大到小（v0.2） */
+  recurring_remind_days: number[];
+}
+
+/**
+ * 周期规则（recurring.rule，v0.2）。小月没有的日子算那个月的最后一天，平年的 2/29 算 2/28。
+ */
+export type RecurringRule =
+  /** 每月几号 */
+  | { kind: "monthly"; day: number }
+  /** 每年几月几号 */
+  | { kind: "yearly"; month: number; day: number }
+  /** 每 N 天：下一期从到期日起算 */
+  | { kind: "every_days"; days: number };
+
+/** recurring 表的一行（v0.2，见 recurring.ts）。 */
+export interface Recurring {
+  id: string;
+  name: string;
+  rule: RecurringRule;
+  /** 这一期的到期日：这一期完成或放弃时推到下一期 */
+  next_due: DateString;
+  /** 提前几天提醒，从大到小；第一个（最大的）那天进日程。空的是到期那天才进 */
+  remind_days: number[];
+  note: string;
+  /** 停用：不再进日程、不发邮件，能恢复 */
+  stopped: boolean;
+  version: number;
+}
+
+/** 要新增的周期事项（版本号从 0 起）。 */
+export type NewRecurring = Omit<Recurring, "version">;
+
+/** 对周期事项的改动，带读到的版本号。changes 可以是空的：只让版本号 +1（进日程时）。 */
+export interface RecurringUpdate {
+  id: string;
+  version: number;
+  changes: Partial<Omit<Recurring, "id" | "version">>;
 }
 
 /**
@@ -127,6 +170,7 @@ export type NewItem = Pick<
       | "reschedule_count"
       | "defer_streak"
       | "parent"
+      | "recurring"
     >
   >;
 
@@ -180,11 +224,26 @@ export type RejectReason =
   | "pool_full" // 池子已到名额上限，要先腾出一条
   | "not_expired" // 还没过期，不用续期
   | "renew_limit" // 到了续期次数上限，不能再续期
-  | "not_idea"; // 只有灵感能归档
+  | "not_idea" // 只有灵感能归档
+  | "invalid_rule" // 周期规则不对
+  | "invalid_remind_days" // 提前提醒的天数不对
+  | "recurring_item" // 周期事项的任务不能拆分、不能放回事项池
+  | "recurring_unknown" // 这条任务的周期事项还没取到（或者不在了）
+  | "recurring_active"; // 这一期已经在日程里，不能改到期日
 
-/** 一个动作的结果：要么是一组一起提交的写入，要么是拒绝原因。 */
+/**
+ * 一个动作的结果：要么是一组一起提交的写入，要么是拒绝原因。
+ * 周期事项的写入（v0.2）只有和它有关的动作才有。
+ */
 export type ActionResult =
-  | { ok: true; creates: NewItem[]; updates: ItemUpdate[]; events: NewEvent[] }
+  | {
+      ok: true;
+      creates: NewItem[];
+      updates: ItemUpdate[];
+      events: NewEvent[];
+      recurringCreates?: NewRecurring[];
+      recurringUpdates?: RecurringUpdate[];
+    }
   | { ok: false; reason: RejectReason };
 
 /** 只要知道“今天”是哪天的动作（完成、放弃这类）用的上下文。 */
@@ -192,6 +251,8 @@ export interface ClockContext {
   /** 动作发生的时间点，由界面传入；“今天”从它和日界线算出 */
   now: Date;
   settings: Pick<Settings, "day_boundary">;
+  /** 周期事项：完成、放弃、取消完成周期事项的那一期时要用（推到下一期、推回来） */
+  recurring?: readonly Recurring[];
 }
 
 /** 每个日程动作都要的上下文。 */
@@ -204,6 +265,8 @@ export interface ActionContext {
    * 算进入某一天时排在哪
    */
   items: readonly Placed[];
+  /** 见 ClockContext */
+  recurring?: readonly Recurring[];
 }
 
 /** 顺延还要看阈值和阈值依据。 */

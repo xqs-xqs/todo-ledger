@@ -2,7 +2,7 @@ import { describe, expect, test } from "vitest";
 
 import { parseSettings, type SettingRow } from "./settings";
 
-/** 和迁移 1794312001_default_settings.js、1794312007_expiry.js 写入的默认值一致 */
+/** 和迁移 1794312001_default_settings.js、1794312007_expiry.js、1794312008_recurring.js 写入的默认值一致 */
 const DEFAULT_ROWS: SettingRow[] = [
   { key: "day_boundary", value: "04:00" },
   { key: "review_reminder_time", value: "22:30" },
@@ -42,6 +42,7 @@ const DEFAULT_ROWS: SettingRow[] = [
     },
   },
   { key: "renew_limit", value: null },
+  { key: "recurring_remind_days", value: [3, 1] },
 ];
 
 const withValue = (key: string, value: unknown) =>
@@ -57,6 +58,20 @@ describe("parseSettings", () => {
     expect(settings.pool_limits.idea).toBe(50);
     expect(settings.pool_expiry_days.ponder).toBe(30);
     expect(settings.renew_limit).toBeNull();
+    expect(settings.recurring_remind_days).toEqual([3, 1]);
+  });
+
+  test("周期事项默认提前提醒：从大到小的天数，顺序不对、不是整数的说明数据坏了", () => {
+    expect(
+      parseSettings(withValue("recurring_remind_days", []))
+        .recurring_remind_days,
+    ).toEqual([]);
+    expect(() =>
+      parseSettings(withValue("recurring_remind_days", [1, 3])),
+    ).toThrow();
+    expect(() =>
+      parseSettings(withValue("recurring_remind_days", "3, 1")),
+    ).toThrow();
   });
 
   test("续期上限可以是一个数（开启了上限）", () => {

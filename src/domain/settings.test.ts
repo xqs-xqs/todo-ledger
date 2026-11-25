@@ -50,6 +50,7 @@ const SETTINGS: Settings = {
     buy: 30,
   },
   renew_limit: null,
+  recurring_remind_days: [3, 1],
 };
 
 /** 按顺序改几格 */
@@ -64,11 +65,31 @@ const edits = (
 
 describe("格子和草稿", () => {
   test("每一项设置都有格子：拖延变色三档、池子上限和过期天数每池一格", () => {
-    expect(SETTING_FIELDS).toHaveLength(7 + 3 + 10 + 10);
+    expect(SETTING_FIELDS).toHaveLength(8 + 3 + 10 + 10);
     expect(fieldText(SETTINGS, "delay_levels.1")).toBe("3");
     expect(fieldText(SETTINGS, poolLimitField("buy"))).toBe("15");
     expect(fieldText(SETTINGS, poolExpiryField("buy"))).toBe("30");
     expect(fieldText(SETTINGS, "defer_basis")).toBe("delay_days");
+  });
+
+  test("周期事项默认提前提醒：写成“3, 1”，保存时换回从大到小的天数", () => {
+    expect(fieldText(SETTINGS, "recurring_remind_days")).toBe("3, 1");
+    expect(
+      saveSettings(edits([["recurring_remind_days", "1，7 3"]]), SETTINGS),
+    ).toEqual({
+      ok: true,
+      changes: [{ key: "recurring_remind_days", value: [7, 3, 1] }],
+    });
+    expect(
+      settingProblems(edits([["recurring_remind_days", "3, x"]]), SETTINGS),
+    ).toEqual({ recurring_remind_days: { code: "remind_days" } });
+    // 空着是不提前，到期那天才进日程
+    expect(
+      saveSettings(edits([["recurring_remind_days", ""]]), SETTINGS),
+    ).toEqual({
+      ok: true,
+      changes: [{ key: "recurring_remind_days", value: [] }],
+    });
   });
 
   test("续期上限：不限（null）的格子是空的", () => {

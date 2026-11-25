@@ -56,6 +56,7 @@ const pooled = (overrides: Partial<Item> = {}): Item => ({
   defer_streak: 0,
   rank: 0,
   parent: "",
+  recurring: "",
   version: 4,
   ...overrides,
 });

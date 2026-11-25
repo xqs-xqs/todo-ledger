@@ -2,11 +2,20 @@
 // 每个动作返回一组一起提交的写入（条目 + 操作记录），或者拒绝原因。
 // 进入某一天的任务按原定日期插进那天的列表（rank，见 order.ts）；取消完成回到原来的位置，rank 不动。
 // 完成、取消完成、放弃对池子里的条目也适用；进池子的动作（新建进池子、放回、换池）在 pools.ts。
+// 周期事项的那一期（v0.2，见 recurring.ts）：到期日固定，到期前挪动只改计划日期；
+// 完成、放弃时周期事项推到下一期，取消完成时推回来；不能拆分、不能放回。
 
 import { addDays, isValidDate, type DateString } from "./dates";
 import { taskDelayDays } from "./delay";
 import { entryRank } from "./order";
-import { newEvent, reject, todayOf, updated } from "./results";
+import { closePeriod, reopenPeriod } from "./recurring";
+import {
+  newEvent,
+  reject,
+  todayOf,
+  updated,
+  type ActionSuccess,
+} from "./results";
 import type {
   ActionContext,
   ActionResult,
@@ -15,6 +24,7 @@ import type {
   Item,
   NewItem,
   Placed,
+  RecurringUpdate,
   RejectReason,
 } from "./types";
 
@@ -126,6 +136,7 @@ export function scheduleItem(
 /**
  * 把日程里的任务挪到另一天。
  * 原定日期还没到：调整计划，原定日期跟着变，不要标签。
+ * 周期事项的那一期例外：原定日期是到期日，调整计划只改计划日期，拖延天数一直从到期日算。
  * 到了或过了：改期，改期次数 +1，连续顺延次数清零，要标签。
  */
 export function moveTask(
@@ -141,15 +152,14 @@ export function moveTask(
 
   const dates = { from_date: item.planned_date, to_date: input.date };
   if (moveKind(item, today) === "adjust") {
+    const original_date =
+      item.recurring === "" ? input.date : item.original_date;
     return updated(
       item,
       {
         planned_date: input.date,
-        original_date: input.date,
-        rank: dayRank(ctx.items, input.date, {
-          id: item.id,
-          original_date: input.date,
-        }),
+        original_date,
+        rank: dayRank(ctx.items, input.date, { id: item.id, original_date }),
       },
       newEvent(item.id, "adjust", ctx, today, dates),
     );
@@ -177,41 +187,60 @@ function isOpen(item: Pick<Item, "state">): boolean {
  * 完成，记下完成那天。不要标签。
  * 过期没处理的任务（只会出现在补做里）是“其实做了，补勾”，完成日期记在计划那天，
  * 拖延天数也定格在那天；其余的（包括池子里直接完成的）记今天。操作记录的所属日期都是今天。
+ * 周期事项的那一期：周期事项同时推到下一期。
  */
 export function completeTask(item: Item, ctx: ClockContext): ActionResult {
   if (!isOpen(item)) return reject("wrong_state");
   const today = todayOf(ctx);
   const overdue = item.state === "scheduled" && item.planned_date < today;
-  return updated(
-    item,
-    { state: "done", done_date: overdue ? item.planned_date : today },
-    newEvent(item.id, "complete", ctx, today, leftPool(item)),
+  return withRecurring(
+    updated(
+      item,
+      { state: "done", done_date: overdue ? item.planned_date : today },
+      newEvent(item.id, "complete", ctx, today, leftPool(item)),
+    ),
+    closePeriod(item, ctx),
   );
+}
+
+/** 动作的结果带上周期事项的改动；周期事项还没取到就拒绝。 */
+function withRecurring(
+  result: ActionSuccess,
+  recurring: RecurringUpdate[] | RejectReason,
+): ActionResult {
+  if (typeof recurring === "string") return reject(recurring);
+  if (recurring.length === 0) return result;
+  return { ...result, recurringUpdates: recurring };
 }
 
 /**
  * 取消完成：清掉完成日期，回到原来的地方——日程里的回到原来的计划日期，
  * 池子里直接完成的（没有计划日期）回到池子。这是纠错，不受每日上限和名额上限拦截。
+ * 周期事项的那一期：周期事项推回这一期的到期日。
  */
 export function uncompleteTask(item: Item, ctx: ClockContext): ActionResult {
   if (item.state !== "done") return reject("wrong_state");
   const backToPool = item.planned_date === "";
-  return updated(
-    item,
-    { state: backToPool ? "pooled" : "scheduled", done_date: "" },
-    newEvent(
-      item.id,
-      "uncomplete",
-      ctx,
-      todayOf(ctx),
-      backToPool ? { to_pool: item.pool } : {},
+  return withRecurring(
+    updated(
+      item,
+      { state: backToPool ? "pooled" : "scheduled", done_date: "" },
+      newEvent(
+        item.id,
+        "uncomplete",
+        ctx,
+        todayOf(ctx),
+        backToPool ? { to_pool: item.pool } : {},
+      ),
     ),
+    reopenPeriod(item, ctx),
   );
 }
 
 /**
  * 放弃：关闭，不再出现。要标签。计划日期留着，记录里写上原来排在哪天；
  * 池子里的条目没有计划日期，记录里写上离开了哪个池子。
+ * 周期事项的那一期：放弃就是跳过这一期，周期事项同样推到下一期。
  */
 export function abandonTask(
   item: Item,
@@ -220,14 +249,17 @@ export function abandonTask(
 ): ActionResult {
   if (!isOpen(item)) return reject("wrong_state");
   if (!input.tag) return reject("tag_required");
-  return updated(
-    item,
-    { state: "abandoned" },
-    newEvent(item.id, "abandon", ctx, todayOf(ctx), {
-      from_date: item.planned_date,
-      ...leftPool(item),
-      tag: input.tag,
-    }),
+  return withRecurring(
+    updated(
+      item,
+      { state: "abandoned" },
+      newEvent(item.id, "abandon", ctx, todayOf(ctx), {
+        from_date: item.planned_date,
+        ...leftPool(item),
+        tag: input.tag,
+      }),
+    ),
+    closePeriod(item, ctx),
   );
 }
 
@@ -334,6 +366,7 @@ export function splitDayLoads(
  * 原定日期：原任务已经到期的，子任务继承它，拖延天数照算；还没到期的，
  * 和调整计划一样，子任务的原定日期就是自己的日期。
  * 操作记录：原任务一条拆分（带标签），每条子任务一条新建。
+ * 周期事项的那一期不能拆分（recurring_item）：拆完原任务关闭，这一期就既没完成也不在日程里了。
  */
 export function splitTask(
   item: Item,
@@ -341,6 +374,7 @@ export function splitTask(
   ctx: ActionContext,
 ): ActionResult {
   if (item.state !== "scheduled") return reject("wrong_state");
+  if (item.recurring !== "") return reject("recurring_item");
   const parts = filledParts(input.parts);
   if (parts.length === 0) return reject("no_parts");
   if (parts.length > MAX_SPLIT_PARTS) return reject("too_many_parts");

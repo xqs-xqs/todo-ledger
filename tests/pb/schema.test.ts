@@ -14,7 +14,7 @@ interface Collection {
   fields: { name: string }[];
 }
 
-test("迁移建好 5 张表，字段和 PRD 的数据模型一致", async () => {
+test("迁移建好的表，字段和 PRD 的数据模型一致", async () => {
   const { body } = await pb.superuser<{ items: Collection[] }>(
     "GET",
     "/api/collections?perPage=200",
@@ -50,6 +50,7 @@ test("迁移建好 5 张表，字段和 PRD 的数据模型一致", async () => 
       "defer_streak",
       "rank",
       "parent",
+      "recurring",
       "version",
       "created",
       "updated",
@@ -61,6 +62,8 @@ test("迁移建好 5 张表，字段和 PRD 的数据模型一致", async () => 
       "next_due",
       "remind_days",
       "note",
+      "stopped",
+      "version",
       "created",
       "updated",
     ],
@@ -125,6 +128,7 @@ test("默认设置和 PRD“设置项一览”一致", async () => {
       idea: 30,
     },
     renew_limit: null,
+    recurring_remind_days: [3, 1],
   });
 });
 

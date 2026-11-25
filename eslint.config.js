@@ -68,6 +68,8 @@ export default defineConfig([
         RelationField: "readonly",
         TextField: "readonly",
         SelectField: "readonly",
+        BoolField: "readonly",
+        NumberField: "readonly",
         onRecordCreateRequest: "readonly",
         onRecordUpdateRequest: "readonly",
         routerUse: "readonly",
