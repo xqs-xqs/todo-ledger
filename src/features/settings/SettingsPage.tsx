@@ -6,6 +6,7 @@ import { Segmented } from "@/components/segmented";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { copy } from "@/copy";
+import { useOffline } from "@/data/offline";
 import { usePoolItems } from "@/data/queries";
 import { countInPool } from "@/domain/pools";
 import {
@@ -66,6 +67,8 @@ export function SettingsPage({ settings, onBack }: Props) {
   useRestoredWindowScroll("settings", true);
   const poolItems = usePoolItems().data;
   const { save, busy } = useSaveSettings();
+  // 离线时（v0.2）照样能改格子（草稿存在本机），连上了才能保存
+  const offline = useOffline();
   const problems = settingProblems(draft, settings);
   const dirty = Object.keys(draft).length > 0;
   const invalid = Object.keys(problems).length > 0;
@@ -102,7 +105,7 @@ export function SettingsPage({ settings, onBack }: Props) {
         className="space-y-4"
         onSubmit={(event) => {
           event.preventDefault();
-          if (dirty && !invalid) void submit();
+          if (dirty && !invalid && !offline) void submit();
         }}
       >
         {/* 提交期间不能再改，免得保存回来时把刚填的冲掉 */}
@@ -290,7 +293,7 @@ export function SettingsPage({ settings, onBack }: Props) {
               {copy.settings.discard}
             </Button>
           )}
-          <Button type="submit" disabled={!dirty || invalid || busy}>
+          <Button type="submit" disabled={!dirty || invalid || busy || offline}>
             {busy ? copy.settings.saving : copy.settings.save}
           </Button>
         </div>

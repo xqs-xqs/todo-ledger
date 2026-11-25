@@ -4,6 +4,7 @@ import { StatusMessage } from "@/components/page";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { copy } from "@/copy";
+import { useOffline } from "@/data/offline";
 import { newRecordId } from "@/data/ids";
 import type { DateString } from "@/domain/dates";
 import { editItem, poolList } from "@/domain/pools";
@@ -170,6 +171,8 @@ function IdeaEntry({
   const [draft, setDraft] = useState<string | null>(null);
   const { run, busy } = useSubmit();
   const { complete } = useCompleteItem(settings);
+  // 离线时只能看（v0.2）：点了不进编辑
+  const offline = useOffline();
 
   async function save(text: string) {
     const result = editItem(
@@ -202,7 +205,8 @@ function IdeaEntry({
           <button
             type="button"
             aria-label={copy.pools.ideas.edit}
-            className="w-full cursor-text text-left break-words whitespace-pre-wrap"
+            className="w-full cursor-text text-left break-words whitespace-pre-wrap disabled:cursor-default"
+            disabled={offline}
             onClick={() => setDraft(item.title)}
           >
             {item.title}

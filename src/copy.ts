@@ -565,6 +565,13 @@ export const copy = {
         .filter(Boolean)
         .join("，"),
   },
+  /** 离线（v0.2）：没连上服务器时显示本机存的快照，只能看，见 src/data/offline.ts */
+  offline: {
+    label: "离线",
+    badge: (time: string) => `离线 · 数据截至 ${time}`,
+    /** 修改类的按钮置灰时，鼠标移上去的说明 */
+    readOnly: "离线时只能看，连上服务器后才能修改",
+  },
   /** 发布了新版本时的提示，见 src/lib/newVersion.ts */
   newVersion: {
     ready: "已发布新版本，刷新后生效",

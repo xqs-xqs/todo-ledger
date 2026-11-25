@@ -2,6 +2,7 @@ import { describe, expect, test } from "vitest";
 
 import {
   formatAverage,
+  formatClock,
   formatLongDate,
   formatPoolMeta,
   formatShortDate,
@@ -129,5 +130,25 @@ describe("formatAverage", () => {
     expect(formatAverage(3)).toBe("3");
     expect(formatAverage(7 / 3)).toBe("2.3");
     expect(formatAverage(0.25)).toBe("0.3");
+  });
+});
+
+describe("formatClock", () => {
+  // 用本机时间构造，和函数里读的是同一个时区
+  const now = new Date(2026, 10, 25, 10, 0);
+
+  test("今天的：只写几点", () => {
+    expect(formatClock(new Date(2026, 10, 25, 9, 5).getTime(), now)).toBe(
+      "09:05",
+    );
+  });
+
+  test("不是今天的：带上日期；不是今年的再带年份", () => {
+    expect(formatClock(new Date(2026, 10, 24, 21, 30).getTime(), now)).toBe(
+      "11/24 21:30",
+    );
+    expect(formatClock(new Date(2025, 11, 31, 23, 59).getTime(), now)).toBe(
+      "2025/12/31 23:59",
+    );
   });
 });

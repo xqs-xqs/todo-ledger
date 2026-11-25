@@ -86,3 +86,27 @@ export function formatPoolMeta(
 export function formatAverage(value: number): string {
   return String(Math.round(value * 10) / 10);
 }
+
+/**
+ * 一个时间点在本机时间里是几点：“09:05”；不是 now 那天的带上日期，“11/24 21:05”（离线时“数据截至”用）。
+ * 按日历日比，不按日界线：这里说的是钟点，凌晨 1 点存的写“01:00”比写成前一天更好懂。
+ */
+export function formatClock(at: number, now: Date): string {
+  const time = new Date(at);
+  const pad = (value: number) => String(value).padStart(2, "0");
+  const clock = `${pad(time.getHours())}:${pad(time.getMinutes())}`;
+  const sameDay =
+    time.getFullYear() === now.getFullYear() &&
+    time.getMonth() === now.getMonth() &&
+    time.getDate() === now.getDate();
+  if (sameDay) return clock;
+  const date =
+    time.getFullYear() === now.getFullYear()
+      ? copy.dates.short(time.getMonth() + 1, time.getDate())
+      : copy.dates.shortWithYear(
+          time.getFullYear(),
+          time.getMonth() + 1,
+          time.getDate(),
+        );
+  return `${date} ${clock}`;
+}

@@ -7,6 +7,7 @@ import { Segmented } from "@/components/segmented";
 import { Button } from "@/components/ui/button";
 import { copy } from "@/copy";
 import { classifyError } from "@/data/errors";
+import { useOffline } from "@/data/offline";
 import { useActiveItems, useAuthRefresh, useSettings } from "@/data/queries";
 import { startRealtime } from "@/data/realtime";
 import type { DateString } from "@/domain/dates";
@@ -69,6 +70,8 @@ export function HomePage() {
  * 视图按设备记住上次用的。组合视图只在宽屏上有，窗口变窄时先显示日程，记着的不改。
  * 日程里再分今天列表和本周（宽屏是周视图，手机是本周列表），也按设备记住。
  * 关掉程序再打开，停在关之前的页面：晚上的收尾做到一半的接着收尾（还是同一天的话），设置页、周报页、选中的池子也还在。
+ * 离线时（v0.2）不出补做、不进收尾，照常显示各个视图（只能看）：补做和收尾全是修改，离线做不了，
+ * 拦着反而什么都看不到。连上后该补做的照样出现，收尾做到一半的接着做。
  */
 function Home({ settings }: { settings: Settings }) {
   const today = useLogicalToday(settings.day_boundary);
@@ -106,8 +109,9 @@ function Home({ settings }: { settings: Settings }) {
   const items = query.data;
   const makeup = items !== undefined && needsMakeup(items, today);
   useMakeupDoneToast(makeup);
+  const offline = useOffline();
 
-  if (items && makeup) {
+  if (items && makeup && !offline) {
     return (
       <ReviewPage
         mode="makeup"
@@ -117,7 +121,7 @@ function Home({ settings }: { settings: Settings }) {
       />
     );
   }
-  if (items && reviewDay === today) {
+  if (items && reviewDay === today && !offline) {
     return (
       <ReviewPage
         mode="evening"

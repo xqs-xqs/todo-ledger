@@ -12,6 +12,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { copy } from "@/copy";
+import { useOffline } from "@/data/offline";
 import { requireAuth } from "@/data/auth";
 import { pb } from "@/data/client";
 import { classifyError } from "@/data/errors";
@@ -31,10 +32,12 @@ import { reportFailure } from "@/hooks/useSubmit";
  * 不经过设置页的“保存”：点了确定就提交，服务器在一个事务里改完（pb_hooks/tags.pb.js）。
  * 改过去的历史记录改不回，所以选好目标后还要再点一次确定。
  * 下面列出已合并的，能恢复成独立的（以后要单独用这个名字时），点了马上生效：恢复不碰历史记录，想反悔再合并一次。
+ * 离线时两样都不能点。
  */
 export function TagMergeSection() {
   const { tags, uses } = useTags();
   const [merging, setMerging] = useState<Tag | null>(null);
+  const offline = useOffline();
   const { merge: text } = copy.tags;
 
   if (tags.isPending || uses.isPending) {
@@ -77,6 +80,7 @@ export function TagMergeSection() {
                     type="button"
                     variant="ghost"
                     size="sm"
+                    disabled={offline}
                     onClick={() => setMerging(tag)}
                   >
                     {text.button}
@@ -108,6 +112,7 @@ function MergedList({
 }) {
   const queryClient = useQueryClient();
   const [busy, setBusy] = useState<string | null>(null);
+  const offline = useOffline();
   const { merged: text } = copy.tags.merge;
   if (merged.length === 0) return null;
 
@@ -150,7 +155,7 @@ function MergedList({
               type="button"
               variant="ghost"
               size="sm"
-              disabled={busy !== null}
+              disabled={busy !== null || offline}
               onClick={() => void restore(tag, into)}
             >
               {text.restore}

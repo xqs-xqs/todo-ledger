@@ -1,4 +1,5 @@
 // 写入的统一做法：
+// - 离线时（v0.2 M41，src/data/offline.ts）busy 一直是 true：修改的按钮都跟着它置灰，离线只能看。
 // - 以服务器确认为准，不先改界面；提交期间 busy 为 true，成功后等重新拉取完才结束，免得界面闪回旧状态。
 // - 失败时不清空用户的输入（由调用方决定什么时候清），按 classifyError 的分类提示：
 //   没连上和未知错误可以重试；别处改过、那天满了、池子满了会先刷新数据。
@@ -10,6 +11,7 @@ import { copy } from "@/copy";
 import { requireAuth } from "@/data/auth";
 import { pb } from "@/data/client";
 import { classifyError, type Failure } from "@/data/errors";
+import { useOffline } from "@/data/offline";
 import { reorderBatches, submitWrites, type Writes } from "@/data/writes";
 import type {
   ActionResult,
@@ -31,6 +33,7 @@ export interface RunOptions extends SubmitOptions {
 export function useSubmit() {
   const queryClient = useQueryClient();
   const [busy, setBusy] = useState(false);
+  const offline = useOffline();
 
   /** 提交一组写入，成功返回 true。 */
   function submit(writes: Writes, options: SubmitOptions = {}) {
@@ -94,7 +97,7 @@ export function useSubmit() {
     return submit({ ...result, tags: options.tags ?? [] }, options);
   }
 
-  return { submit, reorder, run, busy };
+  return { submit, reorder, run, busy: busy || offline };
 }
 
 /** 按失败的分类提示；没连上和未知错误给一个“重试”。设置页的保存也用它。 */

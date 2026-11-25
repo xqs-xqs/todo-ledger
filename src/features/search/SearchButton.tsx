@@ -3,6 +3,7 @@ import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { copy } from "@/copy";
+import { useOffline } from "@/data/offline";
 import type { DateString } from "@/domain/dates";
 import type { Item, Settings } from "@/domain/types";
 
@@ -16,9 +17,10 @@ interface Props {
   scheduleItems: readonly Item[] | undefined;
 }
 
-/** 视图切换旁边的搜索入口，点开是搜索对话框。 */
+/** 视图切换旁边的搜索入口，点开是搜索对话框。搜索在服务器上做，离线时不能点。 */
 export function SearchButton({ wide, ...dialog }: Props) {
   const [open, setOpen] = useState(false);
+  const offline = useOffline();
   return (
     <>
       <Button
@@ -27,6 +29,7 @@ export function SearchButton({ wide, ...dialog }: Props) {
         className="text-muted-foreground"
         aria-label={copy.search.button}
         title={copy.search.button}
+        disabled={offline}
         onClick={() => setOpen(true)}
       >
         <SearchIcon />

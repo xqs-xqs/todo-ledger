@@ -1,4 +1,5 @@
 // 读取用的 hook。写入走 src/hooks/useSubmit.ts。
+// 显示要用的几样经 snapshots.withSnapshot 读：取到了存一份快照，没连上时用快照、进入离线只读（v0.2 M41）。
 import {
   keepPreviousData,
   queryOptions,
@@ -17,6 +18,7 @@ import { fetchActiveItems, fetchPoolItems } from "./items";
 import { fetchRecurring } from "./recurring";
 import { searchItems } from "./search";
 import { fetchSettings } from "./settings";
+import { snapshots } from "./snapshot";
 import { fetchTagUses, fetchTags } from "./tags";
 import { fetchFirstEventDate, fetchWeekData } from "./weekly";
 
@@ -31,7 +33,7 @@ const settingsQuery = queryOptions({
   queryKey: ["settings"],
   queryFn: () => {
     requireAuth();
-    return fetchSettings(pb);
+    return snapshots.withSnapshot("settings", () => fetchSettings(pb));
   },
 });
 
@@ -76,7 +78,9 @@ export const activeItemsQuery = (today: DateString) =>
     queryKey: ["items", "active", today],
     queryFn: () => {
       requireAuth();
-      return fetchActiveItems(pb, today);
+      return snapshots.withSnapshot("active-items", () =>
+        fetchActiveItems(pb, today),
+      );
     },
   });
 
@@ -94,7 +98,7 @@ export function poolItemsQuery() {
     queryKey: ["items", "pooled"],
     queryFn: () => {
       requireAuth();
-      return fetchPoolItems(pb);
+      return snapshots.withSnapshot("pool-items", () => fetchPoolItems(pb));
     },
   };
 }
@@ -110,7 +114,7 @@ export function useRecurring() {
     queryKey: ["recurring"],
     queryFn: () => {
       requireAuth();
-      return fetchRecurring(pb);
+      return snapshots.withSnapshot("recurring", () => fetchRecurring(pb));
     },
   });
 }
@@ -134,14 +138,14 @@ export function useTags() {
     queryKey: ["tags"],
     queryFn: () => {
       requireAuth();
-      return fetchTags(pb);
+      return snapshots.withSnapshot("tags", () => fetchTags(pb));
     },
   });
   const uses = useQuery({
     queryKey: ["tag-uses"],
     queryFn: () => {
       requireAuth();
-      return fetchTagUses(pb);
+      return snapshots.withSnapshot("tag-uses", () => fetchTagUses(pb));
     },
   });
   return { tags, uses };

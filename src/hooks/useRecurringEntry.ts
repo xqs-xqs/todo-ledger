@@ -8,6 +8,7 @@ import { requireAuth } from "@/data/auth";
 import { pb } from "@/data/client";
 import { classifyError } from "@/data/errors";
 import { newRecordId } from "@/data/ids";
+import { useOffline } from "@/data/offline";
 import { useRecurring } from "@/data/queries";
 import { submitWrites } from "@/data/writes";
 import type { DateString } from "@/domain/dates";
@@ -30,9 +31,11 @@ export function useRecurringEntry(
   const recurring = useRecurring().data;
   const queryClient = useQueryClient();
   const tried = useRef(new Set<string>());
+  // 离线时不建（v0.2）：看到的是快照，可能早就在别处建过了；连上后重新取到最新的再判断
+  const offline = useOffline();
 
   useEffect(() => {
-    if (!items || !recurring) return;
+    if (!items || !recurring || offline) return;
     const due = dueForEntry(recurring, items, today).filter(
       (entry) => !tried.current.has(attemptKey(entry, today)),
     );
@@ -65,7 +68,7 @@ export function useRecurringEntry(
       }
       await queryClient.invalidateQueries();
     })();
-  }, [items, recurring, today, settings, queryClient]);
+  }, [items, recurring, today, settings, queryClient, offline]);
 }
 
 /** 同一条周期事项、同一个版本、同一天只试一次 */
