@@ -51,6 +51,9 @@ const SETTINGS: Settings = {
   },
   renew_limit: null,
   recurring_remind_days: [3, 1],
+  recurring_email_enabled: true,
+  recurring_email_to: "",
+  recurring_email_time: "09:00",
 };
 
 /** 按顺序改几格 */
@@ -65,7 +68,7 @@ const edits = (
 
 describe("格子和草稿", () => {
   test("每一项设置都有格子：拖延变色三档、池子上限和过期天数每池一格", () => {
-    expect(SETTING_FIELDS).toHaveLength(8 + 3 + 10 + 10);
+    expect(SETTING_FIELDS).toHaveLength(11 + 3 + 10 + 10);
     expect(fieldText(SETTINGS, "delay_levels.1")).toBe("3");
     expect(fieldText(SETTINGS, poolLimitField("buy"))).toBe("15");
     expect(fieldText(SETTINGS, poolExpiryField("buy"))).toBe("30");
@@ -89,6 +92,41 @@ describe("格子和草稿", () => {
     ).toEqual({
       ok: true,
       changes: [{ key: "recurring_remind_days", value: [] }],
+    });
+  });
+
+  test("邮件提醒：开关存成 true / false，收件邮箱空着是不发、不像地址的标出来，时间和收尾提醒一样", () => {
+    expect(fieldText(SETTINGS, "recurring_email_enabled")).toBe("true");
+    expect(
+      saveSettings(
+        edits([
+          ["recurring_email_enabled", "false"],
+          ["recurring_email_to", " me@163.com "],
+          ["recurring_email_time", "08:30"],
+        ]),
+        SETTINGS,
+      ),
+    ).toEqual({
+      ok: true,
+      changes: [
+        { key: "recurring_email_enabled", value: false },
+        { key: "recurring_email_to", value: "me@163.com" },
+        { key: "recurring_email_time", value: "08:30" },
+      ],
+    });
+    expect(
+      settingProblems(
+        edits([
+          ["recurring_email_to", "me@163"],
+          ["recurring_email_time", "25:00"],
+          ["recurring_email_enabled", "yes"],
+        ]),
+        SETTINGS,
+      ),
+    ).toEqual({
+      recurring_email_to: { code: "email" },
+      recurring_email_time: { code: "time" },
+      recurring_email_enabled: { code: "choice" },
     });
   });
 

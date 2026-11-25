@@ -2,7 +2,7 @@ import { describe, expect, test } from "vitest";
 
 import { parseSettings, type SettingRow } from "./settings";
 
-/** 和迁移 1794312001_default_settings.js、1794312007_expiry.js、1794312008_recurring.js 写入的默认值一致 */
+/** 和迁移 1794312001、1794312007、1794312008、1794312009 写入的默认值一致 */
 const DEFAULT_ROWS: SettingRow[] = [
   { key: "day_boundary", value: "04:00" },
   { key: "review_reminder_time", value: "22:30" },
@@ -43,6 +43,9 @@ const DEFAULT_ROWS: SettingRow[] = [
   },
   { key: "renew_limit", value: null },
   { key: "recurring_remind_days", value: [3, 1] },
+  { key: "recurring_email_enabled", value: true },
+  { key: "recurring_email_to", value: "" },
+  { key: "recurring_email_time", value: "09:00" },
 ];
 
 const withValue = (key: string, value: unknown) =>

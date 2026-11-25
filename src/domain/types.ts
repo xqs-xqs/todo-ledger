@@ -115,6 +115,12 @@ export interface Settings {
   renew_limit: number | null;
   /** 新建周期事项时默认提前几天提醒，从大到小（v0.2） */
   recurring_remind_days: number[];
+  /** 周期事项的邮件提醒开没开（v0.2，M37）：随时能关 */
+  recurring_email_enabled: boolean;
+  /** 发到哪个邮箱，空的不发 */
+  recurring_email_to: string;
+  /** 服务器每天几点检查、发信，"HH:MM" */
+  recurring_email_time: string;
 }
 
 /**

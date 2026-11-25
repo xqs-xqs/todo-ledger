@@ -458,6 +458,16 @@ export const copy = {
       unit: "天",
       hint: "新建周期事项时默认提前几天提醒，用逗号分开，比如 3, 1。已有的不变，每条在自己的编辑里改。",
     },
+    recurringEmail: {
+      label: "邮件提醒",
+      options: { true: "开", false: "关" },
+      hint: "服务器每天到点把当天是提醒日的周期事项发到下面的邮箱，电脑关着也能收到。不想收时关掉。发信用的邮箱在服务器后台配。",
+      to: "收件邮箱",
+      toPlaceholder: "空着不发",
+      time: "每天几点发",
+      timeHint:
+        "只发当天正好是提醒日的（比如提前 3 天、1 天的那两天）；没有就不发。",
+    },
     /** 格子填得不对，见 src/domain/settings.ts 的 SettingProblem */
     problems: {
       range: (min: number, max: number) => `填 ${min}–${max} 的整数`,
@@ -466,6 +476,7 @@ export const copy = {
       level_order: "要比前一档晚",
       choice: "选一个",
       remind_days: "写 0–365 的天数，用逗号分开，最多 10 个",
+      email: "不像邮箱地址",
     },
   },
   /** 收尾提醒的系统通知（只在 Windows 外壳里弹） */

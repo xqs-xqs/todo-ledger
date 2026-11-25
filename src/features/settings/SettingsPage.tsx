@@ -31,6 +31,8 @@ import { cn } from "@/lib/utils";
 import { useSaveSettings } from "./useSaveSettings";
 
 const DEFER_BASES = ["delay_days", "defer_streak"] as const;
+/** 开关的格子里存的是 "true" / "false" */
+const SWITCH = ["true", "false"] as const;
 
 // 类名要写完整，Tailwind 靠扫描源码里的字面量生成样式
 const LEVEL_CLASSES = ["text-delay-1", "text-delay-2", "text-delay-3"] as const;
@@ -72,6 +74,7 @@ export function SettingsPage({ settings, onBack }: Props) {
     problem: problems[name],
   });
   const basis = field("defer_basis");
+  const emailSwitch = field("recurring_email_enabled");
   const basisValue = DEFER_BASES.find((option) => option === basis.value);
 
   // 重试时重新提交表单，用的是那时的草稿（失败后可能又改过），不是失败那一次的
@@ -239,6 +242,31 @@ export function SettingsPage({ settings, onBack }: Props) {
               inputMode="numeric"
               {...field("recurring_remind_days")}
             />
+            <Row
+              label={copy.settings.recurringEmail.label}
+              hint={copy.settings.recurringEmail.hint}
+              problem={emailSwitch.problem}
+            >
+              <Segmented
+                options={SWITCH}
+                value={emailSwitch.value === "false" ? "false" : "true"}
+                labels={copy.settings.recurringEmail.options}
+                onChange={emailSwitch.onChange}
+                className="w-28"
+              />
+            </Row>
+            <TextRow
+              label={copy.settings.recurringEmail.to}
+              placeholder={copy.settings.recurringEmail.toPlaceholder}
+              type="email"
+              inputMode="email"
+              {...field("recurring_email_to")}
+            />
+            <TimeRow
+              label={copy.settings.recurringEmail.time}
+              hint={copy.settings.recurringEmail.timeHint}
+              {...field("recurring_email_time")}
+            />
           </Section>
         </fieldset>
 
@@ -396,7 +424,8 @@ function TextRow({
         value={value}
         onChange={(event) => onChange(event.target.value)}
         aria-invalid={problem !== undefined}
-        className="w-40 text-right"
+        // 邮箱地址长，靠左写才看得到开头
+        className={type === "email" ? "w-56" : "w-40 text-right"}
       />
       {unit && <span className="text-muted-foreground">{unit}</span>}
     </Row>
@@ -454,6 +483,7 @@ function problemText(problem: SettingProblem): string {
     case "level_order":
     case "choice":
     case "remind_days":
+    case "email":
       return problems[problem.code];
   }
 }

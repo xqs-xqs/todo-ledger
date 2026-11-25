@@ -10,7 +10,7 @@ Type=simple
 User=todo-ledger
 Group=todo-ledger
 WorkingDirectory=/opt/todo-ledger
-# APP_DOMAIN=域名，由发布脚本每次写入
+# APP_DOMAIN=域名、TZ=Asia/Shanghai（时区），由发布脚本每次写入
 EnvironmentFile=/opt/todo-ledger/app.env
 # current 指向当前的发布包；带上域名，PocketBase 会监听 80 和 443，并自动申请 HTTPS 证书
 ExecStart=/opt/todo-ledger/current/pb.sh serve ${APP_DOMAIN}

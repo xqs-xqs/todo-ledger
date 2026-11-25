@@ -81,6 +81,15 @@ export function parseSettings(rows: readonly SettingRow[]): Settings {
       (value) => value === null || isCount(value),
     ),
     recurring_remind_days: read("recurring_remind_days", isRemindDays),
+    recurring_email_enabled: read(
+      "recurring_email_enabled",
+      (value) => typeof value === "boolean",
+    ),
+    recurring_email_to: read(
+      "recurring_email_to",
+      (value) => typeof value === "string",
+    ),
+    recurring_email_time: read("recurring_email_time", isTimeOfDay),
   };
 }
 
