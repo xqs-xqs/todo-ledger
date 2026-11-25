@@ -6,7 +6,7 @@ import { copy } from "@/copy";
 import { usePoolItems } from "@/data/queries";
 import type { DateString } from "@/domain/dates";
 import { countInPool, poolList } from "@/domain/pools";
-import { POOLS, type Item, type Pool, type Settings } from "@/domain/types";
+import type { Item, Pool, Settings } from "@/domain/types";
 import {
   useArranged,
   useDraggableCard,
@@ -19,10 +19,12 @@ import { RecurringColumn } from "@/features/recurring/RecurringPanel";
 import { useRestoredState } from "@/hooks/useRestoredState";
 import { isBoolean } from "@/lib/devicePrefs";
 
+import { gridShape, isHidden, visibleGrid } from "./boardColumns";
 import { IdeaNotebook } from "./IdeaNotebook";
 import { NewPoolItemForm } from "./NewPoolItemForm";
 import { poolColumnId } from "./poolColumnId";
 import { PoolItemCard } from "./PoolItemCard";
+import { useBoardColumns } from "./useBoardColumns";
 
 interface Props {
   today: DateString;
@@ -34,12 +36,11 @@ interface Props {
   className?: string;
 }
 
-/** 灵感以外的九个池子，在右边排成两行：上面五个，下面四个加上周期事项 */
-const GRID_POOLS = POOLS.filter((pool) => pool !== "idea");
-
 /**
  * 宽屏上的事项池看板，列头写名额（满了标红）。
- * 灵感在最左边占满一整列，想到什么打开就能写；其余九个和周期事项（倒计时，v0.2）在右边排成两行，每格半屏高。
+ * 灵感在最左边占满一整列，想到什么打开就能写；其余九个和周期事项（倒计时，v0.2）在右边的格子里，
+ * 默认排成两行各五个，每格半屏高。哪些列显示、格子里的顺序每台设备自己调（M43，boardColumns.ts），
+ * 显示的不超过五列时排一行，每格占满高度。
  * 每格最窄 208px（卡片上的按钮悬停才出现，窄一点也放得下标题），窗口放不下时整块横着滚（组合视图左边就是这样）。
  * 事项池视图和组合视图的左边都用它（只能在 BoardDnd 里面用）；手机上是按池子分页（PoolsPage）。
  * 卡片能拖到别的池子（换池），组合视图里还能拖进今天、明天。
@@ -52,6 +53,7 @@ export function PoolBoard({
   className,
 }: Props) {
   const query = usePoolItems();
+  const layout = useBoardColumns();
   if (!query.data) {
     return query.isError ? (
       <StatusMessage
@@ -74,19 +76,37 @@ export function PoolBoard({
       className={className}
     />
   );
+  const grid = visibleGrid(layout);
+  const shape = gridShape(grid.length);
+  const showIdea = !isHidden(layout, "idea");
   return (
     <Board className={className} scrollKey={scrollKey}>
-      {column("idea", "w-72")}
-      <div className="grid flex-1 grid-cols-[repeat(5,minmax(13rem,1fr))] grid-rows-2 gap-3">
-        {GRID_POOLS.map((pool) => column(pool, "min-h-0"))}
-        <RecurringColumn
-          today={today}
-          settings={settings}
-          scheduleItems={scheduleItems}
-          scrollKey={`${scrollKey}:recurring`}
-          className="min-h-0"
-        />
-      </div>
+      {/* 右边的格子都隐藏了时，灵感不用挤在一条窄列里 */}
+      {showIdea && column("idea", grid.length > 0 ? "w-72" : "w-full max-w-xl")}
+      {grid.length > 0 && (
+        <div
+          className="grid flex-1 gap-3"
+          style={{
+            gridTemplateColumns: `repeat(${shape.columns}, minmax(13rem, 1fr))`,
+            gridTemplateRows: `repeat(${shape.rows}, minmax(0, 1fr))`,
+          }}
+        >
+          {grid.map((id) =>
+            id === "recurring" ? (
+              <RecurringColumn
+                key={id}
+                today={today}
+                settings={settings}
+                scheduleItems={scheduleItems}
+                scrollKey={`${scrollKey}:recurring`}
+                className="min-h-0"
+              />
+            ) : (
+              column(id, "min-h-0")
+            ),
+          )}
+        </div>
+      )}
     </Board>
   );
 }
