@@ -24,6 +24,7 @@ import { WeekList } from "@/features/today/WeekList";
 import { WeekPage } from "@/features/today/WeekPage";
 import { useDevicePref } from "@/hooks/useDevicePref";
 import { useLogicalToday } from "@/hooks/useLogicalToday";
+import { useRecurringEntry } from "@/hooks/useRecurringEntry";
 import { useRestoredState } from "@/hooks/useRestoredState";
 import { useReviewReminder } from "@/hooks/useReviewReminder";
 import { useWideScreen } from "@/hooks/useWideScreen";
@@ -72,6 +73,8 @@ function Home({ settings }: { settings: Settings }) {
   const today = useLogicalToday(settings.day_boundary);
   const query = useActiveItems(today);
   useReviewReminder(settings);
+  // 周期事项到了提醒日自动进日程
+  useRecurringEntry(settings, today, query.data);
   const wide = useWideScreen();
   const [reviewDay, setReviewDay] = useRestoredState<DateString | null>(
     "review-day",

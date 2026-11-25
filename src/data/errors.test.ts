@@ -73,6 +73,11 @@ describe("classifyError", () => {
     expect(classifyError(inBatch(full, 1)).kind).toBe("pool_full");
   });
 
+  test("周期事项已经有一期在日程里（v0.2）", () => {
+    const active = fieldError("recurring", "recurring_active");
+    expect(classifyError(inBatch(active, 2)).kind).toBe("recurring_active");
+  });
+
   test("重试时 id 已存在：上一次其实存上了", () => {
     const duplicate = fieldError("id", "validation_not_unique");
     expect(classifyError(inBatch(duplicate)).kind).toBe("already_saved");

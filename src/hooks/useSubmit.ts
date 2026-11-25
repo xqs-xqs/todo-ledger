@@ -63,7 +63,8 @@ export function useSubmit() {
           if (
             failure.kind === "stale" ||
             failure.kind === "day_full" ||
-            failure.kind === "pool_full"
+            failure.kind === "pool_full" ||
+            failure.kind === "recurring_active"
           ) {
             await queryClient.invalidateQueries();
           }
@@ -114,6 +115,9 @@ export function reportFailure(failure: Failure, retry?: () => void) {
       return;
     case "pool_full":
       toast.warning(copy.rejections.pool_full);
+      return;
+    case "recurring_active":
+      toast.warning(copy.errors.recurringActive);
       return;
     case "auth":
       toast.warning(copy.errors.authExpired);

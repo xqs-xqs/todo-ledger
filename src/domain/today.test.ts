@@ -1,13 +1,25 @@
 import { describe, expect, test } from "vitest";
 
-import { dayList, todayList, upcomingByDate } from "./today";
+import {
+  dayList,
+  dueSoonList,
+  isDueSoon,
+  todayList,
+  upcomingByDate,
+} from "./today";
 import type { Item } from "./types";
 
 const TODAY = "2026-11-10";
 
 type Row = Pick<
   Item,
-  "id" | "state" | "planned_date" | "original_date" | "done_date" | "rank"
+  | "id"
+  | "state"
+  | "planned_date"
+  | "original_date"
+  | "done_date"
+  | "rank"
+  | "recurring"
 >;
 
 const row = (id: string, fields: Partial<Row> = {}): Row => ({
@@ -17,6 +29,7 @@ const row = (id: string, fields: Partial<Row> = {}): Row => ({
   original_date: TODAY,
   done_date: "",
   rank: 0,
+  recurring: "",
   ...fields,
 });
 
@@ -130,5 +143,40 @@ describe("dayList：某一天", () => {
     );
 
     expect(ids(list)).toEqual(["early", "late", "late2"]);
+  });
+});
+
+describe("快到期：周期事项进了日程、还没到期的那一期", () => {
+  /** 11/13 到期的房租，提前 3 天进了日程 */
+  const rent = (fields: Partial<Row> = {}) =>
+    row("rent", {
+      planned_date: "2026-11-13",
+      original_date: "2026-11-13",
+      recurring: "r1",
+      ...fields,
+    });
+
+  test("计划日期在以后的周期事项算；今天到期的、普通任务、做完的不算", () => {
+    expect(isDueSoon(rent(), TODAY)).toBe(true);
+    expect(isDueSoon(rent({ planned_date: TODAY }), TODAY)).toBe(false);
+    expect(isDueSoon(rent({ recurring: "" }), TODAY)).toBe(false);
+    expect(isDueSoon(rent({ state: "done" }), TODAY)).toBe(false);
+  });
+
+  test("不算今天要做的：今天列表的“要做的”里没有它，收尾也就不管它", () => {
+    expect(todayList([rent()], TODAY).pending).toEqual([]);
+  });
+
+  test("先到期的在前", () => {
+    const list = [
+      rent({
+        id: "b",
+        planned_date: "2026-11-15",
+        original_date: "2026-11-15",
+      }),
+      rent({ id: "a" }),
+      row("plain", { planned_date: "2026-11-12" }),
+    ];
+    expect(ids(dueSoonList(list, TODAY))).toEqual(["a", "b"]);
   });
 });

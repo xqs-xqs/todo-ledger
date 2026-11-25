@@ -1,6 +1,6 @@
 // 日期和卡片信息的显示格式。日期本身的计算在 src/domain/dates.ts。
 import { copy } from "@/copy";
-import { weekday, type DateString } from "@/domain/dates";
+import { diffDays, weekday, type DateString } from "@/domain/dates";
 import type { Item } from "@/domain/types";
 
 function parts(date: DateString) {
@@ -29,13 +29,28 @@ export function formatShortDate(date: DateString, today: DateString): string {
 /**
  * 卡片上的一行：“原定 11/3 · 已拖 6 天 · 改期 1 次 · 曾放回 1 次”。
  * 拖延、改期、放回是 0 时不显示，免得每张卡片都挂着“已拖 0 天 · 改期 0 次”。
+ * 周期事项的那一期（原定日期就是到期日）：没做完的写“还有 3 天到期”“今天到期”“逾期 2 天”
+ * （逾期就是拖延，不再写“已拖”），做完的写“11/13 到期”，后面照样是拖延和改期。
  */
 export function formatTaskMeta(
-  item: Pick<Item, "original_date" | "reschedule_count" | "return_count">,
+  item: Pick<Item, "original_date" | "reschedule_count" | "return_count"> &
+    Partial<Pick<Item, "state" | "recurring">>,
   delay: number,
   today: DateString,
 ): string {
   const { task } = copy;
+  if (item.recurring) {
+    const done = item.state === "done";
+    return [
+      done
+        ? task.dueOn(formatShortDate(item.original_date, today))
+        : task.dueIn(diffDays(today, item.original_date)),
+      done && delay > 0 && task.delayed(delay),
+      item.reschedule_count > 0 && task.rescheduled(item.reschedule_count),
+    ]
+      .filter(Boolean)
+      .join(task.separator);
+  }
   return [
     task.original(formatShortDate(item.original_date, today)),
     delay > 0 && task.delayed(delay),

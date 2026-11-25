@@ -77,6 +77,7 @@ export const copy = {
   today: {
     quota: (count: number, limit: number) => `今天已排 ${count}/${limit}`,
     empty: "今天没有要做的事",
+    /** 周期事项进了日程、还没到期的（v0.2） */ dueSoonHeading: "快到期",
     doneHeading: "已完成",
     upcoming: (count: number) => `以后 · ${count} 条`,
     dayQuota: (count: number, limit: number) => `已排 ${count}/${limit}`,
@@ -95,6 +96,17 @@ export const copy = {
     delayed: (days: number) => `已拖 ${days} 天`,
     rescheduled: (count: number) => `改期 ${count} 次`,
     returnedCount: (count: number) => `曾放回 ${count} 次`,
+    /** 周期事项的那一期（v0.2）：没做完的写“还有 3 天到期”“今天到期”“逾期 2 天”，做完的写“11/13 到期” */
+    dueIn: (days: number) =>
+      days > 0
+        ? `还有 ${days} 天到期`
+        : days === 0
+          ? "今天到期"
+          : `逾期 ${-days} 天`,
+    dueOn: (date: string) => `${date} 到期`,
+    /** 完成、跳过这一期后的提示 */
+    nextPeriod: (date: string) => `下一期 ${date} 到期`,
+    skipped: (date: string) => `已跳过这一期，下一期 ${date} 到期`,
     separator: " · ",
     complete: "完成",
     uncomplete: "取消完成",
@@ -120,12 +132,13 @@ export const copy = {
   move: {
     title: "挪到哪天",
     adjustHint: "还没到原定日期，算调整计划：原定日期跟着变，不用选标签。",
+    adjustRecurringHint:
+      "还没到期，算调整计划：只改哪天做，到期日不变，过了到期日照样算拖延。不用选标签。",
     rescheduleHint: "已经到了原定日期，算改期：改期次数 +1，要选一个标签。",
     confirm: "确定",
     next: "下一步",
     done: (date: string) => `已挪到 ${date}`,
   },
-  /** 事项池 */
   /** 周期事项（v0.2）：事项池看板的一列、手机上池子标签的最后一个 */
   recurring: {
     name: "周期事项",
@@ -190,6 +203,7 @@ export const copy = {
     stopped: (name: string) => `已停用「${name}」`,
     resumed: (name: string) => `已恢复「${name}」`,
   },
+  /** 事项池 */
   pools: {
     title: POOLS_NAME,
     names: {
@@ -494,6 +508,7 @@ export const copy = {
     stale: "这条在别处改过了，已刷新，请再操作一次",
     unknown: (message: string) => `没有保存：${message}`,
     authExpired: "登录已过期，请重新登录",
+    recurringActive: "这个周期事项的下一期已经在日程里了，已刷新",
   },
   /** domain 拒绝动作的原因 */
   rejections: {

@@ -3,6 +3,7 @@
 // - stale：别处已经改过（版本冲突、记录不在了）。不重试，刷新后让用户重新操作。
 // - day_full：服务器复核时发现那天满了。刷新后提示。
 // - pool_full：服务器复核时发现池子满了。刷新后提示。
+// - recurring_active：周期事项已经有一期在日程里，不能再有一期（v0.2，取消完成上一期时会碰到）。刷新后提示。
 // - already_saved：重试时服务器说 id 已存在，说明上一次其实存上了，按成功处理。
 // - auth：登录失效，回到登录页。
 // - unknown：其他错误，带上服务器的说明，可以重试。
@@ -13,6 +14,7 @@ export type Failure =
   | { kind: "stale" }
   | { kind: "day_full" }
   | { kind: "pool_full" }
+  | { kind: "recurring_active" }
   | { kind: "already_saved" }
   | { kind: "auth" }
   | { kind: "unknown"; message: string };
@@ -47,6 +49,7 @@ export function classifyError(error: unknown): Failure {
   }
   if (has("planned_date", "day_full")) return { kind: "day_full" };
   if (has("pool", "pool_full")) return { kind: "pool_full" };
+  if (has("recurring", "recurring_active")) return { kind: "recurring_active" };
   if (statuses.includes(401)) return { kind: "auth" };
   return { kind: "unknown", message: error.message };
 }

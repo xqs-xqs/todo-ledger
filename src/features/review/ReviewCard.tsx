@@ -3,6 +3,7 @@ import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { copy } from "@/copy";
+import { useRecurring } from "@/data/queries";
 import { savedItem } from "@/data/writes";
 import type { DateString } from "@/domain/dates";
 import { taskDelayDays } from "@/domain/delay";
@@ -16,6 +17,8 @@ import type { Item, RejectReason, Settings } from "@/domain/types";
 import { useSubmit } from "@/hooks/useSubmit";
 import { TaskActions, type Step } from "@/features/today/TaskActions";
 import { TaskMeta } from "@/features/today/TaskMeta";
+import { formatShortDate } from "@/lib/format";
+import { cn } from "@/lib/utils";
 
 interface Props {
   item: Item;
@@ -28,11 +31,14 @@ interface Props {
  * 收尾里的一条：动作按钮直接摆在任务上，选动作、选标签两次点击处理完。
  * 完成一点就提交，提示里可以撤销；顺延、放回、放弃接着选标签；改期先选日子、拆分先写子任务，再选标签。
  * 不能顺延时按钮置灰，下面写原因。
+ * 周期事项的那一期没有拆分、放回，只剩四个按钮；完成后提示下一期哪天到期。
  */
 export function ReviewCard({ item, today, settings, items }: Props) {
   const { run, busy } = useSubmit();
   const [step, setStep] = useState<Step | null>(null);
-  const ctx = () => ({ now: new Date(), settings, items });
+  const recurring = useRecurring().data;
+  const ctx = () => ({ now: new Date(), settings, items, recurring });
+  const isRecurring = item.recurring !== "";
   const blocker = deferBlocker(item, ctx());
 
   async function complete() {
@@ -40,8 +46,12 @@ export function ReviewCard({ item, today, settings, items }: Props) {
     if (!(await run(result, { retry: () => void complete() }))) return;
     const update = result.ok ? result.updates[0] : undefined;
     if (!update) return;
+    const next = result.ok && result.recurringUpdates?.[0]?.changes.next_due;
     // 补做里完成的不在今天的“已完成”里，撤销只能从这里点
     toast.success(copy.review.completed, {
+      description: next
+        ? copy.task.nextPeriod(formatShortDate(next, today))
+        : undefined,
       action: {
         label: copy.review.undo,
         onClick: () => void undo(savedItem(item, update)),
@@ -59,7 +69,14 @@ export function ReviewCard({ item, today, settings, items }: Props) {
         <p className="break-words">{item.title}</p>
         <TaskMeta item={item} today={today} settings={settings} />
       </div>
-      <div className="grid grid-cols-3 gap-1.5 sm:grid-cols-6">
+      <div
+        className={cn(
+          "grid gap-1.5",
+          isRecurring
+            ? "grid-cols-2 sm:grid-cols-4"
+            : "grid-cols-3 sm:grid-cols-6",
+        )}
+      >
         <Button
           size="sm"
           variant="secondary"
@@ -84,22 +101,26 @@ export function ReviewCard({ item, today, settings, items }: Props) {
         >
           {copy.review.reschedule}
         </Button>
-        <Button
-          size="sm"
-          variant="secondary"
-          disabled={busy}
-          onClick={() => setStep({ kind: "split" })}
-        >
-          {copy.review.split}
-        </Button>
-        <Button
-          size="sm"
-          variant="secondary"
-          disabled={busy}
-          onClick={() => setStep({ kind: "tag", action: "return" })}
-        >
-          {copy.review.return}
-        </Button>
+        {!isRecurring && (
+          <>
+            <Button
+              size="sm"
+              variant="secondary"
+              disabled={busy}
+              onClick={() => setStep({ kind: "split" })}
+            >
+              {copy.review.split}
+            </Button>
+            <Button
+              size="sm"
+              variant="secondary"
+              disabled={busy}
+              onClick={() => setStep({ kind: "tag", action: "return" })}
+            >
+              {copy.review.return}
+            </Button>
+          </>
+        )}
         <Button
           size="sm"
           variant="secondary"
