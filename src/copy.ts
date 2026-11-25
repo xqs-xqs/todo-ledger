@@ -586,6 +586,35 @@ export const copy = {
     empty: "还没有标签，在上面输入一个",
     loadFailed: "标签没加载出来",
     back: "返回",
+    /** 合并（v0.2，M40）：设置页里的一块 */
+    merge: {
+      title: "标签",
+      hint: "把一个标签并进另一个（比如「时间不够」并进「没时间」）：历史记录一起改过去，周报的原因排行合在一起。点了马上生效，不用保存。",
+      uses: (count: number) => `用过 ${count} 次`,
+      button: "合并到…",
+      dialogTitle: (name: string) => `把「${name}」合并到`,
+      dialogHint: (name: string, count: number) =>
+        `「${name}」的 ${count} 条记录都会改成选中的标签，改过去的不能改回。合并后选择器里不再有「${name}」，再输入这个名字会选中合并进去的那个；以后要单独用，可以在“已合并的”里恢复。`,
+      confirm: (from: string, into: string) => `把「${from}」合并进「${into}」`,
+      merging: "合并中…",
+      cancel: "取消",
+      done: (from: string, into: string, count: number) =>
+        `已把「${from}」合并进「${into}」，改了 ${count} 条记录`,
+      noTarget: "只有这一个标签，没有能合并进去的",
+      /** 被合并了的，能恢复成独立的 */
+      merged: {
+        title: "已合并的",
+        hint: "恢复后它重新出现在选择器里，以后能单独选；合并时改过去的记录不会回来，仍算在合并进去的那个。",
+        into: (name: string) => `→「${name}」`,
+        restore: "恢复",
+        restored: (name: string, into: string) =>
+          `已恢复「${name}」，之前的记录仍算在「${into}」`,
+      },
+      rejections: {
+        same_tag: "不能合并进自己",
+        tag_merged: "这个标签刚在别处合并过，已刷新",
+      },
+    },
   },
   /** 写入失败的提示，见 src/hooks/useSubmit.ts */
   errors: {

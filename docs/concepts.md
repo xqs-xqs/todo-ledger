@@ -36,7 +36,7 @@
 | 概念（通用叫法） | 防的是什么问题 | 在项目里的位置 |
 | --- | --- | --- |
 | 只增不改的迁移（schema migration） | 已经有数据的库，表结构和新代码对不上 | `pb_migrations/` 下按编号排的文件；`1794312003_items_done_date.js` 和 `1794312005_events_pools.js` 是给已有的表加字段的例子 |
-| 只增的操作记录（append-only log、audit log） | 统计功能后加时没有历史数据；记录能被改就不可信 | `pb_migrations/1794312000_create_collections.js` 里 `events` 表的 `updateRule: null`、`deleteRule: null`；`1794312005_events_pools.js` 在写入时就记下原池和新池，统计时直接数，不用回放历史；周报不另外存，每次从这张表现算（`src/domain/weekly.ts` 的 `weeklyReport`），所以以前的周也能翻 |
+| 只增的操作记录（append-only log、audit log） | 统计功能后加时没有历史数据；记录能被改就不可信 | `pb_migrations/1794312000_create_collections.js` 里 `events` 表的 `updateRule: null`、`deleteRule: null`；唯一的例外是标签合并，只能经服务器的一个接口、在一个事务里改（`pb_hooks/tags.pb.js`）；`1794312005_events_pools.js` 在写入时就记下原池和新池，统计时直接数，不用回放历史；周报不另外存，每次从这张表现算（`src/domain/weekly.ts` 的 `weeklyReport`），所以以前的周也能翻 |
 | 用计算代替定时任务（derived state） | 定时任务漏跑，或者两台设备各跑一次 | `src/domain/today.ts` 的 `isPendingToday`、`todayList`：顺延不改数据，今天列表是按日期算出来的 |
 | 定时备份、异地副本（scheduled backup、off-site copy） | 硬盘坏了，数据全丢；数据和备份在同一块硬盘上，一起丢 | `pb_migrations/1794312004_scheduled_backups.js`、`1794312006_backup_check_every_10min.js`；`pb_hooks/backups.js` 的 `alreadyBackedUpToday`（一天一份）、`copyToBackupDir`（拷到网盘文件夹）；测试 `tests/pb/backups.test.ts` |
 | 顺序值取中间值（fractional indexing） | 拖动一条就要把整个列表的序号重写一遍：写得多，还会和另一台设备同时改的条目撞版本号 | `src/domain/order.ts` 的 `entryRank`、`moveWithin`（间隔用尽才整列重新编号）；测试 `src/domain/order.test.ts` 的“一直往同一个地方插也不会乱” |

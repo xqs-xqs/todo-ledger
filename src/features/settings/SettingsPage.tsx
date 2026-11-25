@@ -28,6 +28,7 @@ import { useTheme } from "@/hooks/useTheme";
 import { setTheme, THEMES } from "@/lib/theme";
 import { cn } from "@/lib/utils";
 
+import { TagMergeSection } from "./TagMergeSection";
 import { useSaveSettings } from "./useSaveSettings";
 
 const DEFER_BASES = ["delay_days", "defer_streak"] as const;
@@ -294,6 +295,11 @@ export function SettingsPage({ settings, onBack }: Props) {
           </Button>
         </div>
       </form>
+
+      {/* 标签合并点了马上生效，不经过上面的“保存” */}
+      <Section title={copy.tags.merge.title}>
+        <TagMergeSection />
+      </Section>
     </Page>
   );
 }
