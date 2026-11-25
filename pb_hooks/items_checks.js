@@ -53,6 +53,18 @@ module.exports = {
     e.record.set("version", stored + 1);
   },
 
+  /** 新建时带的 id 在库里已经有了（重试）。没带 id 的由 PocketBase 生成，不会重复。 */
+  alreadyExists(e) {
+    const id = e.record.id;
+    if (!id) return false;
+    try {
+      e.app.findRecordById(e.record.collection().name, id);
+      return true;
+    } catch {
+      return false;
+    }
+  },
+
   /**
    * 每日上限：只算计划日期正好是那天、状态是已排期的条目。
    * 只在“新排进这一天”时检查（新建，或计划日期变了）；取消完成不改日期，所以不拦。

@@ -228,6 +228,21 @@ test("每日上限：那天满了就不能再新建，别的日子不受影响",
   await create({ planned_date: "2027-03-01" });
 });
 
+test("同一条新建重试（上一次其实存上了），那天后来满了：仍报 id 重复，不报满了，应用才认得出已经存上", async () => {
+  await setDailyLimit(2);
+  const first = await create({ id: "retrytest000001" });
+  await create();
+
+  const retry = await pb.user<Rejection>(
+    "POST",
+    records("items"),
+    newItem({ id: first.id }),
+  );
+  expect(retry.status).toBe(400);
+  expect(retry.body.data.id?.code).toBe("validation_not_unique");
+  expect(retry.body.data.planned_date).toBeUndefined();
+});
+
 test("每日上限：做完一条就空出一个名额", async () => {
   await setDailyLimit(2);
   const first = await create();

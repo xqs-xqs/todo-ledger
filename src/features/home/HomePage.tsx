@@ -26,6 +26,7 @@ import { WeekList } from "@/features/today/WeekList";
 import { WeekPage } from "@/features/today/WeekPage";
 import { useDevicePref } from "@/hooks/useDevicePref";
 import { useLogicalToday } from "@/hooks/useLogicalToday";
+import { useOutboxUpload } from "@/hooks/useOutboxUpload";
 import { useRecurringEntry } from "@/hooks/useRecurringEntry";
 import { useRestoredState } from "@/hooks/useRestoredState";
 import { useReviewReminder } from "@/hooks/useReviewReminder";
@@ -39,6 +40,8 @@ import { ViewSwitch } from "./ViewSwitch";
 /** 登录后的主页。先读设置，日界线和上限都从设置来。别的设备改了数据，经推送马上重新取。 */
 export function HomePage() {
   useAuthRefresh();
+  // 离线时加的，连上后自动补传（v0.2 M42）
+  useOutboxUpload();
   // 登录着就接收推送：别的设备改了什么，这里一秒左右跟着变；退出登录时这一页卸载，推送跟着停
   useEffect(() => startRealtime(), []);
   const settings = useSettings();

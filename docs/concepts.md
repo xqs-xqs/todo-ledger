@@ -25,7 +25,7 @@
 | 乐观锁（optimistic locking） | 两台设备改同一条，后写的悄悄盖掉先写的 | `pb_hooks/items_checks.js` 里的 `version_required`、`version_conflict`；测试 `tests/pb/items-hooks.test.ts` 里以“乐观锁：”开头的四条。另一个用法：新建一条记录时让它的“上级”（周期事项）的版本号 +1，同一个上级下同时只能建成一条，`src/domain/recurring.ts` 的 `enterSchedule`；测试 `tests/pb/recurring.test.ts` 的“拿着旧的周期事项（这一期已经完成）去建：版本冲突……” |
 | 检查和写入放进同一个事务（transaction；防的那类问题叫 check-then-act 竞态） | 两个请求同时检查“还没满”，然后都写进去，结果超出上限 | `pb_hooks/items_checks.js` 的 `runInTransaction`；测试“两台设备同时往同一天加：不会超出上限”（`tests/pb/items-hooks.test.ts`）、“两台设备同时往同一个池子加：不会超出上限”（`tests/pb/pool-hooks.test.ts`） |
 | 原子提交（atomic batch） | 条目改了，操作记录没写上，或者反过来 | `src/data/writes.ts` 的 `batchSteps`；测试“batch 里版本号旧了：整批失败，操作记录也不落库”；同一批里的先后也有讲究，见 `tests/pb/pool-hooks.test.ts` 的“一进一出：同一个 batch 里先关掉一条再进新的，成功；顺序反了整批失败” |
-| 幂等重试（idempotency） | 请求其实存上了但回复丢了，重试后存出两份 | `src/data/ids.ts` 的 `newRecordId`（设备先生成 id）；`src/data/errors.ts` 的 `already_saved`；`src/hooks/useSubmit.ts` |
+| 幂等重试（idempotency） | 请求其实存上了但回复丢了，重试后存出两份 | `src/data/ids.ts` 的 `newRecordId`（设备先生成 id）；`src/data/errors.ts` 的 `already_saved`；`src/hooks/useSubmit.ts`；`pb_hooks/items_checks.js` 的 `alreadyExists`（重试时先认出是同一条，名额检查才不会把“重复”掩盖成“满了”）。离线新增的待传队列也靠它不重复：`src/data/outbox.ts` |
 | 服务端复核（server-side validation，不信任客户端） | 绕过界面，或两台设备同时操作，突破每日上限和池子名额 | `pb_hooks/items_checks.js` 的 `day_full`、`pool_full` |
 | 按字段比对旧值再合并（three-way merge；防的那类问题叫丢失更新 lost update） | 两台设备各改了一个池子的上限，后保存的把整份上限写回去，先保存的那个改动悄悄没了 | `src/domain/settings.ts` 的 `saveSettings`（草稿记着每一格开始改时的值）；测试 `tests/pb/settings.test.ts` 的“别处改了别的格子：合并；别处改了同一格：拒绝，什么都不写”。设置表没有版本号，比对和写入不在一个事务里，和乐观锁比是弱一档的做法 |
 | 两处实现保持一致 | 界面数名额和服务器数名额的方法不一样，界面说能加、服务器拒绝 | 测试“钩子和 domain 数名额的方法一致”（`tests/pb/items-hooks.test.ts`、`tests/pb/pool-hooks.test.ts` 各一条） |

@@ -7,6 +7,10 @@
 
 onRecordCreateRequest((e) => {
   require(`${__hooks}/items_checks.js`).inTransaction(e, (checks) => {
+    // 同一个 id 已经存过：是重试（上一次其实存上了，回复丢了；或者离线新增补传了两遍）。
+    // 不再数名额，交给 PocketBase 报 id 重复，应用认作已经存上；不然那天后来满了，会报“满了”，
+    // 应用以为没存上（见 hard-problems.md）
+    if (checks.alreadyExists(e)) return;
     checks.checkDailyLimit(e);
     checks.checkPoolLimit(e);
     checks.checkOneActivePeriod(e);
