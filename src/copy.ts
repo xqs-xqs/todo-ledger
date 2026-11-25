@@ -70,6 +70,18 @@ export const copy = {
     },
     add: (pool: string) => `往${pool}里添加`,
     closeAdd: "收起添加",
+    /** 隐藏列、调整列的顺序（v0.2），每台设备各记各的 */
+    columns: {
+      open: "调整列",
+      title: "调整看板的列",
+      hint: "只改这台设备，马上生效。隐藏的列里的条目还在，搜索、收尾里照常出现；手机上的池子标签不受影响。",
+      show: (column: string) => `显示${column}`,
+      moveUp: (column: string) => `${column}往前挪`,
+      moveDown: (column: string) => `${column}往后挪`,
+      ideaFixed: "固定在最左边",
+      lastVisible: "至少留一列",
+      reset: "恢复默认",
+    },
   },
   dates: {
     weekdays: ["周日", "周一", "周二", "周三", "周四", "周五", "周六"],
