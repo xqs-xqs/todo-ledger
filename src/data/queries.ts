@@ -13,6 +13,7 @@ import { onMinuteTick } from "../lib/desktop";
 import { refreshAuth, requireAuth } from "./auth";
 import { pb } from "./client";
 import { fetchActiveItems, fetchPoolItems } from "./items";
+import { fetchRecurring } from "./recurring";
 import { searchItems } from "./search";
 import { fetchSettings } from "./settings";
 import { fetchTagUses, fetchTags } from "./tags";
@@ -99,6 +100,17 @@ export function poolItemsQuery() {
 /** 池子里的全部条目。写入后和别的查询一起重新拉取（useSubmit 让全部查询失效）。 */
 export function usePoolItems() {
   return useQuery(poolItemsQuery());
+}
+
+/** 全部周期事项（v0.2）：周期事项那一列、进日程、完成那一期都用它。写入后和别的查询一起重新拉取。 */
+export function useRecurring() {
+  return useQuery({
+    queryKey: ["recurring"],
+    queryFn: () => {
+      requireAuth();
+      return fetchRecurring(pb);
+    },
+  });
 }
 
 /** 全局搜索。没有词时不查；换了词先接着显示上一次的结果，不闪“搜索中”。 */

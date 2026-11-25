@@ -229,6 +229,17 @@ export function SettingsPage({ settings, onBack }: Props) {
               {...field("renew_limit")}
             />
           </Section>
+
+          <Section title={copy.settings.sections.recurring}>
+            <TextRow
+              label={copy.settings.recurringRemind.label}
+              unit={copy.settings.recurringRemind.unit}
+              hint={copy.settings.recurringRemind.hint}
+              placeholder={copy.settings.recurringRemind.placeholder}
+              inputMode="numeric"
+              {...field("recurring_remind_days")}
+            />
+          </Section>
         </fieldset>
 
         {/* 保存按钮贴在窗口底部，改了下面的格子不用滚回去 */}
@@ -353,6 +364,41 @@ function TimeRow({ value, onChange, problem, ...row }: InputRowProps) {
         // 12 小时制的系统上写成“10:30 PM”，留够宽度（手机上字号大一号，再宽一点）
         className="w-36 md:w-32"
       />
+    </Row>
+  );
+}
+
+function TextRow({
+  value,
+  onChange,
+  problem,
+  unit,
+  placeholder,
+  inputMode,
+  type = "text",
+  ...row
+}: InputRowProps & {
+  unit?: string;
+  placeholder?: string;
+  inputMode?: "numeric" | "email";
+  type?: "text" | "email";
+}) {
+  const id = useId();
+  return (
+    <Row id={id} problem={problem} {...row}>
+      <Input
+        id={id}
+        type={type}
+        inputMode={inputMode}
+        autoCapitalize="off"
+        autoCorrect="off"
+        placeholder={placeholder}
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+        aria-invalid={problem !== undefined}
+        className="w-40 text-right"
+      />
+      {unit && <span className="text-muted-foreground">{unit}</span>}
     </Row>
   );
 }

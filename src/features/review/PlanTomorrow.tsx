@@ -70,7 +70,12 @@ export function PlanTomorrow({ settings, today, items, onFinish }: Props) {
         )}
       </div>
 
-      <PoolTabs pool={pool} onChange={setPool} items={pooled.data ?? []} />
+      <PoolTabs
+        pool={pool}
+        // 这里没有周期事项的标签，选到的都是池子
+        onChange={(tab) => isPool(tab) && setPool(tab)}
+        items={pooled.data ?? []}
+      />
 
       {pooled.isPending ? (
         <StatusMessage text={copy.common.loading} />

@@ -22,7 +22,8 @@ test("没断开过（第一次连上）：不重取，数据刚取过", () => {
   expect(shouldRefetchOnReconnect(null, 10 * 60_000)).toBe(false);
 });
 
-test("条目变了：日程、池子、搜索和标签的使用次数都重新取；设置变了只取设置", () => {
+test("条目变了：日程、池子、搜索和标签的使用次数都重新取；设置、周期事项变了只取它自己", () => {
   expect(REFETCH_ON_CHANGE.items).toEqual([["items"], ["tags"], ["tag-uses"]]);
   expect(REFETCH_ON_CHANGE.settings).toEqual([["settings"]]);
+  expect(REFETCH_ON_CHANGE.recurring).toEqual([["recurring"]]);
 });
