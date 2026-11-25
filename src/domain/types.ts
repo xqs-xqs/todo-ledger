@@ -121,6 +121,8 @@ export interface Settings {
   recurring_email_to: string;
   /** 服务器每天几点检查、发信，"HH:MM" */
   recurring_email_time: string;
+  /** 周报在星期几（v0.2，M39）：0 是星期日。这天晚上的收尾多一步看周报，周报的一周截至这天 */
+  weekly_report_day: number;
 }
 
 /**

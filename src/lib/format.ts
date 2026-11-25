@@ -81,3 +81,8 @@ export function formatPoolMeta(
     .filter(Boolean)
     .join(copy.task.separator);
 }
+
+/** 平均数最多一位小数，整数不带“.0”：“2.5”“3”。 */
+export function formatAverage(value: number): string {
+  return String(Math.round(value * 10) / 10);
+}

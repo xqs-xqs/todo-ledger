@@ -9,6 +9,7 @@ import {
 import { useEffect } from "react";
 
 import type { DateString } from "../domain/dates";
+import { reportFetchRange } from "../domain/weekly";
 import { onMinuteTick } from "../lib/desktop";
 import { refreshAuth, requireAuth } from "./auth";
 import { pb } from "./client";
@@ -17,6 +18,7 @@ import { fetchRecurring } from "./recurring";
 import { searchItems } from "./search";
 import { fetchSettings } from "./settings";
 import { fetchTagUses, fetchTags } from "./tags";
+import { fetchFirstEventDate, fetchWeekData } from "./weekly";
 
 // Windows 外壳的窗口藏在托盘里时没有“切回前台”，可能一连几天都不重新拉取。
 // 外壳每分钟来一次信号（浏览器和手机上没有），借它隔一阵重取一次：
@@ -143,4 +145,36 @@ export function useTags() {
     },
   });
   return { tags, uses };
+}
+
+/**
+ * 周报要的数据（v0.2）：截至 end 的这一周和前四周的操作记录、最早一条记录是哪天。
+ * 写入后和别的查询一起重新拉取（useSubmit 让全部查询失效），收尾第 3 步里看到的是刚处理完的。
+ * 往前翻时先接着显示上一周，不闪“加载中”。
+ */
+export function useWeekData(end: DateString) {
+  const week = useQuery({
+    queryKey: ["events", "week", end],
+    queryFn: () => {
+      requireAuth();
+      // 带上是哪一周：往前翻时先显示的是上一周的，要按它自己的周来算
+      return fetchWeekData(pb, reportFetchRange(end)).then((data) => ({
+        end,
+        ...data,
+      }));
+    },
+    placeholderData: keepPreviousData,
+  });
+  return { week, first: useFirstEventDate() };
+}
+
+/** 最早一条操作记录是哪天：周报最早能翻到它那一周。 */
+export function useFirstEventDate() {
+  return useQuery({
+    queryKey: ["events", "first"],
+    queryFn: () => {
+      requireAuth();
+      return fetchFirstEventDate(pb);
+    },
+  });
 }

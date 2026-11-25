@@ -6,8 +6,12 @@ import type { DateString } from "@/domain/dates";
 import { expiredQueue } from "@/domain/expiry";
 import { reviewQueue } from "@/domain/review";
 import type { Item, Settings } from "@/domain/types";
+import { isReportDay } from "@/domain/weekly";
 import { NewTaskForm } from "@/features/today/NewTaskForm";
+import { WeeklyReport } from "@/features/weekly/WeeklyReport";
+import { useRestoredState } from "@/hooks/useRestoredState";
 import { useRestoredWindowScroll } from "@/hooks/useRestoredScroll";
+import { isDayOrNull } from "@/lib/devicePrefs";
 
 import { ExpiredStep } from "./ExpiredStep";
 import { PlanTomorrow } from "./PlanTomorrow";
@@ -27,7 +31,8 @@ interface Props {
  * 收尾：逐条处理没做完的任务，顶部写“还剩 N 条”。处理过的任务重新拉取后自己从队列里消失。
  * 补做时上面照样能新增任务。
  * 晚上的收尾处理完（或者本来就没有要处理的）接着第 2 步：事项池里放太久的，逐条处理；
- * 再接着第 4 步计划明天，可以跳过。第 3 步（周报）是阶段 13 的。哪一步看数据：前一步的队列空了就到下一步。
+ * 周报那天（“周报在星期几”）接着第 3 步看周报，点“下一步”才往下走（记在本机，关掉再打开不再出现）；
+ * 再接着第 4 步计划明天，可以跳过。哪一步看数据：前一步的队列空了就到下一步。
  * 补做只有第 1 步：处理完自动回到今天，要排什么在今天页加，过期的留到晚上的收尾。
  */
 export function ReviewPage({ mode, settings, today, items, onExit }: Props) {
@@ -36,6 +41,16 @@ export function ReviewPage({ mode, settings, today, items, onExit }: Props) {
   const makeup = mode === "makeup";
   const evening = !makeup && onExit !== undefined;
   const pooled = usePoolItems();
+  // 第 3 步看过了没有：记的是哪天看的，第二天自然又是没看过
+  const [weeklySeen, setWeeklySeen] = useRestoredState<DateString | null>(
+    "review-weekly-seen",
+    null,
+    isDayOrNull,
+  );
+  const weeklyDue =
+    evening &&
+    isReportDay(today, settings.weekly_report_day) &&
+    weeklySeen !== today;
   const expired = evening
     ? expiredQueue(pooled.data ?? [], today, settings)
     : [];
@@ -50,7 +65,9 @@ export function ReviewPage({ mode, settings, today, items, onExit }: Props) {
             : "loading"
           : expired.length > 0
             ? "expired"
-            : "plan";
+            : weeklyDue
+              ? "weekly"
+              : "plan";
   const remaining =
     step === "tasks" ? queue.length : step === "expired" ? expired.length : 0;
   const exit = onExit && (
@@ -90,6 +107,21 @@ export function ReviewPage({ mode, settings, today, items, onExit }: Props) {
           settings={settings}
           scheduleItems={items}
         />
+      ) : step === "weekly" ? (
+        <section className="space-y-3">
+          <div className="space-y-0.5 px-1">
+            <h2 className="text-lg font-semibold">{copy.weekly.title}</h2>
+            <p className="text-muted-foreground text-sm">
+              {copy.review.weekly.hint}
+            </p>
+          </div>
+          <WeeklyReport end={today} today={today} />
+          <div className="flex justify-end">
+            <Button onClick={() => setWeeklySeen(today)}>
+              {copy.review.weekly.next}
+            </Button>
+          </div>
+        </section>
       ) : step === "loading" ? (
         <StatusMessage text={copy.common.loading} />
       ) : step === "poolError" ? (

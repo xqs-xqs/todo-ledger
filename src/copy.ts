@@ -1,5 +1,10 @@
 /** 界面文案集中在这里。改名、改措辞只动这个文件，组件里不写中文。 */
-import type { Pool, RecurringRule, RejectReason } from "@/domain/types";
+import type {
+  EventAction,
+  Pool,
+  RecurringRule,
+  RejectReason,
+} from "@/domain/types";
 
 /** “事项池”的叫法（PRD 备注里的候选：苗圃、拾遗、后备箱、库存），改名只改这里 */
 const POOLS_NAME = "事项池";
@@ -327,6 +332,11 @@ export const copy = {
       renewBlocked: (count: number) => `已续期 ${count} 次，到了上限，不能再续`,
       loadFailed: "事项池没加载出来，过期的条目要等加载出来再处理",
     },
+    /** 第 3 步：周报（只在“周报在星期几”那天晚上的收尾里） */
+    weekly: {
+      hint: "今天是周报日。看完这一周，接着计划明天。",
+      next: "下一步：计划明天",
+    },
     /** 第 4 步：计划明天（只在晚上的收尾里，补做没有） */
     plan: {
       title: "计划明天",
@@ -368,6 +378,67 @@ export const copy = {
       archived: "已归档",
     },
   },
+  /** 周报（v0.2）：顶栏的固定入口和收尾第 3 步共用 */
+  weekly: {
+    open: "周报",
+    title: "周报",
+    back: "返回",
+    range: (start: string, end: string) => `${start} – ${end}`,
+    previous: "上一周",
+    next: "下一周",
+    thisWeek: "回到本周",
+    loadFailed: "周报没加载出来",
+    summary: {
+      leftovers: "到期没做成",
+      completed: "完成",
+      unit: "条",
+    },
+    /** 和过去几周的平均比 */
+    average: (weeks: number, value: string) => `过去 ${weeks} 周平均 ${value}`,
+    noBaseline: "还没有能比的周（从开始用的第二周起才有）",
+    days: {
+      title: "每天剩几条",
+      hint: "计划在那天、没做成的：顺延、改期、拆分、放回、放弃的都算，第二天补做的也算在那天。",
+      count: (count: number) => `${count} 条`,
+      none: "没有",
+    },
+    actions: {
+      defer: "顺延",
+      reschedule: "改期",
+      split: "拆分",
+      return: "放回",
+      abandon: "放弃",
+    } as Partial<Record<EventAction, string>>,
+    /** 标签不在了（不该发生）时原因那里写什么 */
+    noTag: "没写原因",
+    reasons: {
+      title: "原因排行",
+      none: "本周没有选过标签",
+      count: (count: number) => `${count} 次`,
+    },
+    longest: {
+      title: "拖延最久的几条",
+      none: "本周没有到期没做成的",
+      delay: (days: number) => (days > 0 ? `已拖 ${days} 天` : "当天"),
+      days: (days: number) => `${days} 天没做成`,
+      states: {
+        scheduled: "还在日程里",
+        pooled: "回了池子",
+        done: "已完成",
+        abandoned: "已放弃",
+        split: "已拆分",
+        archived: "已归档",
+      },
+    },
+    pools: {
+      title: "各池新进和消化",
+      hint: "消化是真正处理掉的：完成、放弃、归档、换到别的池子；排进日程不算。",
+      added: "新进",
+      digested: "消化",
+      averageNote: (weeks: number) => `括号里是过去 ${weeks} 周的平均。`,
+      none: "本周各池都没有进出",
+    },
+  },
   /** 设置页：阈值、上限、提醒时间、过期天数 */
   settings: {
     open: "设置",
@@ -400,6 +471,10 @@ export const copy = {
     reminder: {
       label: "收尾提醒",
       hint: "到了这个时间，今天还有没处理的任务就弹通知（只在 Windows 程序里）。",
+    },
+    weeklyDay: {
+      label: "周报在星期几",
+      hint: "这天晚上的收尾多一步看周报，周报的一周截至这天。",
     },
     dailyLimit: {
       label: "每日上限",

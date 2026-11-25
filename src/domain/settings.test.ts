@@ -54,6 +54,7 @@ const SETTINGS: Settings = {
   recurring_email_enabled: true,
   recurring_email_to: "",
   recurring_email_time: "09:00",
+  weekly_report_day: 0,
 };
 
 /** 按顺序改几格 */
@@ -68,7 +69,7 @@ const edits = (
 
 describe("格子和草稿", () => {
   test("每一项设置都有格子：拖延变色三档、池子上限和过期天数每池一格", () => {
-    expect(SETTING_FIELDS).toHaveLength(11 + 3 + 10 + 10);
+    expect(SETTING_FIELDS).toHaveLength(12 + 3 + 10 + 10);
     expect(fieldText(SETTINGS, "delay_levels.1")).toBe("3");
     expect(fieldText(SETTINGS, poolLimitField("buy"))).toBe("15");
     expect(fieldText(SETTINGS, poolExpiryField("buy"))).toBe("30");
@@ -128,6 +129,16 @@ describe("格子和草稿", () => {
       recurring_email_time: { code: "time" },
       recurring_email_enabled: { code: "choice" },
     });
+  });
+
+  test("周报在星期几：0（星期日）到 6（星期六），存成数", () => {
+    expect(fieldText(SETTINGS, "weekly_report_day")).toBe("0");
+    expect(saveSettings(edits([["weekly_report_day", "5"]]), SETTINGS)).toEqual(
+      { ok: true, changes: [{ key: "weekly_report_day", value: 5 }] },
+    );
+    expect(
+      settingProblems(edits([["weekly_report_day", "7"]]), SETTINGS),
+    ).toEqual({ weekly_report_day: { code: "choice" } });
   });
 
   test("续期上限：不限（null）的格子是空的", () => {
