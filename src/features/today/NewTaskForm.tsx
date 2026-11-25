@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { copy } from "@/copy";
 import { newRecordId } from "@/data/ids";
+import { pendingItems, useOutbox } from "@/data/outbox";
 import type { DateString } from "@/domain/dates";
 import { createTask } from "@/domain/schedule";
 import type { Item, Settings } from "@/domain/types";
@@ -31,7 +32,7 @@ interface Props {
 const newDraft = () => ({ id: newRecordId(), title: "", date: "" });
 const isDraft = (value: unknown) => hasStrings(value, ["id", "title", "date"]);
 
-/** 直接新建一条任务：默认今天，可以选今天及以后的日期。 */
+/** 直接新建一条任务：默认今天，可以选今天及以后的日期。离线时也能加，先存在本机（v0.2 M42）。 */
 export function NewTaskForm({
   today,
   settings,
@@ -47,20 +48,24 @@ export function NewTaskForm({
     setDraft((current) => ({ ...current, title: value }));
   const setPickedDate = (value: string) =>
     setDraft((current) => ({ ...current, date: value }));
-  const { run, busy } = useSubmit();
+  const { add, submitting } = useSubmit();
+  // 离线时加了还没传上的也占名额（v0.2 M42）
+  const pending = pendingItems(useOutbox());
   const date = pickedDate || today;
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
     const result = createTask(
       { id, title, date },
-      { now: new Date(), settings, items },
+      { now: new Date(), settings, items: [...items, ...pending] },
     );
-    // 失败时什么都不清，输入框里的内容留着，再点一次就是重试
-    if (!(await run(result))) return;
+    // 失败时什么都不清，输入框里的内容留着，再点一次就是重试；
+    // 离线时（或者没连上）先存在本机，等连上后自动上传（v0.2 M42），算加好了
+    const outcome = await add(result);
+    if (!outcome) return;
 
     setDraft(newDraft());
-    if (date !== today) {
+    if (outcome === "saved" && date !== today) {
       toast.success(copy.today.addedTo(formatShortDate(date, today)));
     }
   }
@@ -94,7 +99,7 @@ export function NewTaskForm({
             )
           }
         />
-        <Button type="submit" className="ml-auto" disabled={busy}>
+        <Button type="submit" className="ml-auto" disabled={submitting}>
           {copy.today.add}
         </Button>
       </div>

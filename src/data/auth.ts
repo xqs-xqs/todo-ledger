@@ -4,6 +4,7 @@ import { useSyncExternalStore } from "react";
 
 import { pb } from "./client";
 import { AuthExpiredError } from "./errors";
+import { snapshots } from "./snapshot";
 
 const subscribe = (onChange: () => void) => pb.authStore.onChange(onChange);
 
@@ -20,8 +21,10 @@ export async function login(email: string, password: string): Promise<void> {
   await pb.collection("users").authWithPassword(email, password);
 }
 
+/** 退出登录：本机的数据快照（离线时看的）一起清掉。 */
 export function logout(): void {
   pb.authStore.clear();
+  snapshots.clear();
 }
 
 /**

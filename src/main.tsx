@@ -8,12 +8,14 @@ import { Toaster } from "@/components/ui/sonner";
 import { copy } from "@/copy";
 import { queryClient } from "@/data/queryClient";
 import { announcePageLoaded, openLinksInBrowser } from "@/lib/desktop";
+import { registerServiceWorker } from "@/lib/serviceWorker";
 import { watchTheme } from "@/lib/theme";
 import { watchVisualViewport } from "@/lib/viewport";
 import "@/styles/index.css";
 
 watchTheme();
 watchVisualViewport();
+registerServiceWorker();
 
 const root = document.getElementById("root");
 if (!root) throw new Error("index.html 里缺少 #root");

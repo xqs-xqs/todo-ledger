@@ -565,6 +565,35 @@ export const copy = {
         .filter(Boolean)
         .join("，"),
   },
+  /** 离线（v0.2）：没连上服务器时显示本机存的快照，只能看，见 src/data/offline.ts */
+  offline: {
+    label: "离线",
+    badge: (time: string) => `离线 · 数据截至 ${time}`,
+    /** 修改类的按钮置灰时，鼠标移上去的说明 */
+    readOnly: "离线时只能看，连上服务器后才能修改",
+  },
+  /** 离线新增（v0.2 M42）：先存在本机，连上后自动补传，见 src/data/outbox.ts */
+  outbox: {
+    queued: "没连上服务器，先存在这台设备上，连上后自动上传",
+    poolFullOffline: "池子满了，要先腾出一条，连上服务器后再加",
+    uploaded: (count: number) => `离线时加的 ${count} 条已上传`,
+    /** 标题下面的一行，点了打开列表 */
+    waiting: (count: number) => `${count} 条等连上后上传`,
+    failed: (count: number) => `${count} 条没能上传`,
+    dialogTitle: "离线时加的",
+    dialogHint:
+      "这些是没连上服务器时加的，存在这台设备上，连上后自动上传。没能上传的是服务器那边满了：腾出名额后点“重试”，或者“丢弃”后重新加。",
+    waitingTag: "等待上传",
+    reasons: {
+      day_full: (date: string) => `${date} 已经排满了`,
+      pool_full: (pool: string) => `${pool}满了`,
+      unknown: (message: string) => `没能上传：${message}`,
+    },
+    retry: "重试",
+    discard: "丢弃",
+    discardConfirm: "再点一次丢弃",
+    addedAt: (time: string) => `${time} 加的`,
+  },
   /** 发布了新版本时的提示，见 src/lib/newVersion.ts */
   newVersion: {
     ready: "已发布新版本，刷新后生效",

@@ -3,6 +3,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { LogOut } from "lucide-react";
 import type { ReactNode } from "react";
 
+import { ConnectionStatus } from "@/components/connection-status";
 import { Button } from "@/components/ui/button";
 import { copy } from "@/copy";
 import { logout } from "@/data/auth";
@@ -55,6 +56,7 @@ export function PageHeader({
         {subtitle && (
           <p className="text-muted-foreground text-sm">{subtitle}</p>
         )}
+        <ConnectionStatus />
       </div>
       <div className="flex shrink-0 items-center gap-1">
         {actions}

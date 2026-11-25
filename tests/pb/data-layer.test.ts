@@ -4,6 +4,7 @@ import { afterAll, beforeAll, expect, test } from "vitest";
 
 import { classifyError } from "../../src/data/errors.ts";
 import { newRecordId } from "../../src/data/ids.ts";
+import { createOutbox } from "../../src/data/outbox.ts";
 import { fetchActiveItems, fetchPoolItems } from "../../src/data/items.ts";
 import { fetchSettings } from "../../src/data/settings.ts";
 import { fetchTagUses, fetchTags } from "../../src/data/tags.ts";
@@ -105,6 +106,65 @@ test("同一份写入重试：服务器说 id 已存在，认作已经存上了�
     filter: pb.filter("item = {:id}", { id: writes.creates[0]!.id }),
   });
   expect(events).toHaveLength(1);
+});
+
+test("离线新增补传（M42）：按顺序传上；那天满了的留在队列里标上原因；再传一遍不会多出一条", async () => {
+  const day = "2027-08-17";
+  // 那天原有 6 条；离线时这台设备往那天加了三条（本机的检查这里不管，只看服务器怎么判）
+  const existing = Array.from({ length: 6 }, () => newTask(day, "原有的"));
+  for (const writes of existing) await submitWrites(pb, writes);
+  const map = new Map<string, string>();
+  const storage = () => ({
+    getItem: (key: string) => map.get(key) ?? null,
+    setItem: (key: string, value: string) => void map.set(key, value),
+  });
+  const queue = createOutbox(storage);
+  const queued = ["离线一", "离线二", "离线三"].map((title) =>
+    newTask(day, title),
+  );
+  queued.forEach((writes, index) => queue.add(writes, index));
+  // 离线期间另一台设备往那天加了一条：只剩一个名额
+  await submitWrites(pb, newTask(day, "另一台设备加的"));
+
+  // 关掉再打开（从存储里重新读），连上后补传
+  const reopened = createOutbox(storage);
+  const submit = (writes: Writes) => submitWrites(pb, writes);
+  expect(await reopened.upload(submit, classifyError)).toEqual({
+    uploaded: 1,
+    stoppedBy: null,
+  });
+  expect(reopened.read().map((entry) => [entry.id, entry.failure])).toEqual([
+    [queued[1]!.creates[0]!.id, { kind: "day_full" }],
+    [queued[2]!.creates[0]!.id, { kind: "day_full" }],
+  ]);
+
+  // 腾出一个名额后重试：传上；同一份第一条再传一遍（另一个标签页、或者回复丢了）认作已经存上
+  const first = queued[0]!.creates[0]!;
+  const item = await pb.collection("items").getOne<Item>(first.id);
+  expect(item).toMatchObject({ title: "离线一", planned_date: day });
+  const tag = { id: newRecordId(), name: "腾名额" };
+  await submitWrites(pb, {
+    ...writesOf(abandonTask(item, { tag: tag.id }, ctx())),
+    tags: [tag],
+  });
+  reopened.setFailure(queued[1]!.creates[0]!.id, undefined);
+  reopened.add(queued[0]!, 9);
+  expect(await reopened.upload(submit, classifyError)).toEqual({
+    uploaded: 2,
+    stoppedBy: null,
+  });
+
+  const titles = (
+    await pb.collection("items").getFullList<Item>({
+      filter: pb.filter("planned_date = {:day} && title ~ '离线'", { day }),
+      sort: "created",
+    })
+  ).map((saved) => saved.title);
+  expect(titles).toEqual(["离线一", "离线二"]);
+  const events = await pb.collection("events").getFullList({
+    filter: pb.filter("item = {:id}", { id: first.id }),
+  });
+  expect(events).toHaveLength(2); // 新建一次、放弃一次，没有重复的新建
 });
 
 test("拿旧版本号提交：认作别处改过", async () => {

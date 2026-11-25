@@ -24,7 +24,11 @@ export default defineConfig([
     languageOptions: {
       parserOptions: {
         // 带类型信息的规则（比如漏掉 await 的 Promise）需要读 tsconfig
-        project: ["./tsconfig.json", "./tsconfig.node.json"],
+        project: [
+          "./tsconfig.json",
+          "./tsconfig.node.json",
+          "./tsconfig.sw.json",
+        ],
         tsconfigRootDir: import.meta.dirname,
       },
     },

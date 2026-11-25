@@ -21,5 +21,7 @@
     "noEmit": true,
     "skipLibCheck": true
   },
-  "include": ["src", "vite.config.ts"]
+  "include": ["src", "vite.config.ts"],
+  // service worker 的全局变量和页面不一样，由 tsconfig.sw.json 检查
+  "exclude": ["src/sw/worker.ts"]
 }

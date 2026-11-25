@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { PageHeader } from "@/components/page";
 import { Button } from "@/components/ui/button";
 import { copy } from "@/copy";
+import { useOffline } from "@/data/offline";
 import { usePoolItems } from "@/data/queries";
 import type { DateString } from "@/domain/dates";
 import { reviewRemaining } from "@/domain/review";
@@ -22,7 +23,7 @@ interface Props {
 
 /**
  * 日程相关页面的标题：今天的日期、今天已排几条，右边是收尾的入口，
- * 写着还剩几条（今天没处理的任务，加上事项池里放太久的）。
+ * 写着还剩几条（今天没处理的任务，加上事项池里放太久的）。离线时不能点。
  */
 export function ScheduleHeader({
   nav,
@@ -32,6 +33,8 @@ export function ScheduleHeader({
   onStartReview,
 }: Props) {
   const pooled = usePoolItems().data ?? [];
+  // 离线时不能收尾（v0.2）：收尾全是修改
+  const offline = useOffline();
   return (
     <PageHeader
       nav={nav}
@@ -42,7 +45,12 @@ export function ScheduleHeader({
       )}
       actions={
         items && (
-          <Button variant="outline" size="sm" onClick={onStartReview}>
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={offline}
+            onClick={onStartReview}
+          >
             {copy.today.startReview(
               reviewRemaining(items, pooled, today, settings),
             )}

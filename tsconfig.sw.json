@@ -1,0 +1,10 @@
+{
+  // service worker 跑在没有页面的环境里，全局变量和页面不一样（self、caches、FetchEvent），单独检查
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "lib": ["ES2022", "WebWorker"],
+    "types": []
+  },
+  "include": ["src/sw/worker.ts"],
+  "exclude": []
+}

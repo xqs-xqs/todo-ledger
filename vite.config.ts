@@ -52,8 +52,25 @@ const webManifest: Plugin = {
   },
 };
 
+// 网页离线缓存（v0.2 M41）：src/sw/worker.ts 单独打成 dist/sw.js。
+// 它要放在网站根目录、名字固定，才管得到整个网站；只在打包时有，开发时不注册（src/lib/serviceWorker.ts）。
+const serviceWorker: Plugin = {
+  name: "service-worker",
+  apply: "build",
+  buildStart() {
+    this.emitFile({ type: "chunk", id: "src/sw/worker.ts", fileName: "sw.js" });
+  },
+};
+
 export default defineConfig({
-  plugins: [react(), tailwindcss(), appNameInHtml, themeInHtml, webManifest],
+  plugins: [
+    react(),
+    tailwindcss(),
+    appNameInHtml,
+    themeInHtml,
+    webManifest,
+    serviceWorker,
+  ],
   server: {
     // 前端用同源地址访问 PocketBase；开发时把接口转给 `npm run pb` 起的本机服务
     proxy: { "/api": "http://127.0.0.1:8090" },

@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { CheckButton } from "@/components/check-button";
 import { Button } from "@/components/ui/button";
 import { copy } from "@/copy";
+import { useOffline } from "@/data/offline";
 import { useRecurring } from "@/data/queries";
 import type { DateString } from "@/domain/dates";
 import { completeTask, uncompleteTask } from "@/domain/schedule";
@@ -36,6 +37,7 @@ export function TaskCard({ item, today, settings, items, drag }: Props) {
   const { run, busy } = useSubmit();
   const [actionsOpen, setActionsOpen] = useState(false);
   const recurring = useRecurring().data;
+  const offline = useOffline();
   const done = item.state === "done";
 
   async function toggle() {
@@ -102,6 +104,7 @@ export function TaskCard({ item, today, settings, items, drag }: Props) {
           className="text-muted-foreground -my-1.5 -mr-1.5"
           aria-label={copy.task.more}
           title={copy.task.more}
+          disabled={offline}
           onClick={() => setActionsOpen(true)}
         >
           <Ellipsis />

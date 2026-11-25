@@ -3,6 +3,7 @@ import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { copy } from "@/copy";
+import { useOffline } from "@/data/offline";
 import type { DateString } from "@/domain/dates";
 import type { Item, Settings } from "@/domain/types";
 
@@ -32,6 +33,8 @@ export function ItemButtons({
 }: Props) {
   const [actionsOpen, setActionsOpen] = useState(false);
   const [scheduling, setScheduling] = useState(false);
+  // 离线时只能看（v0.2）
+  const offline = useOffline();
 
   return (
     <>
@@ -41,7 +44,7 @@ export function ItemButtons({
         className="text-muted-foreground -my-1.5"
         aria-label={copy.schedule.button}
         title={copy.schedule.button}
-        disabled={!scheduleItems}
+        disabled={!scheduleItems || offline}
         onClick={() => setScheduling(true)}
       >
         <CalendarPlus />
@@ -52,6 +55,7 @@ export function ItemButtons({
         className="text-muted-foreground -my-1.5 -mr-1.5"
         aria-label={copy.pools.more}
         title={copy.pools.more}
+        disabled={offline}
         onClick={() => setActionsOpen(true)}
       >
         <Ellipsis />
