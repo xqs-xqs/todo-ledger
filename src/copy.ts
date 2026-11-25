@@ -1,5 +1,5 @@
 /** 界面文案集中在这里。改名、改措辞只动这个文件，组件里不写中文。 */
-import type { Pool, RejectReason } from "@/domain/types";
+import type { Pool, RecurringRule, RejectReason } from "@/domain/types";
 
 /** “事项池”的叫法（PRD 备注里的候选：苗圃、拾遗、后备箱、库存），改名只改这里 */
 const POOLS_NAME = "事项池";
@@ -77,6 +77,7 @@ export const copy = {
   today: {
     quota: (count: number, limit: number) => `今天已排 ${count}/${limit}`,
     empty: "今天没有要做的事",
+    /** 周期事项进了日程、还没到期的（v0.2） */ dueSoonHeading: "快到期",
     doneHeading: "已完成",
     upcoming: (count: number) => `以后 · ${count} 条`,
     dayQuota: (count: number, limit: number) => `已排 ${count}/${limit}`,
@@ -95,6 +96,17 @@ export const copy = {
     delayed: (days: number) => `已拖 ${days} 天`,
     rescheduled: (count: number) => `改期 ${count} 次`,
     returnedCount: (count: number) => `曾放回 ${count} 次`,
+    /** 周期事项的那一期（v0.2）：没做完的写“还有 3 天到期”“今天到期”“逾期 2 天”，做完的写“11/13 到期” */
+    dueIn: (days: number) =>
+      days > 0
+        ? `还有 ${days} 天到期`
+        : days === 0
+          ? "今天到期"
+          : `逾期 ${-days} 天`,
+    dueOn: (date: string) => `${date} 到期`,
+    /** 完成、跳过这一期后的提示 */
+    nextPeriod: (date: string) => `下一期 ${date} 到期`,
+    skipped: (date: string) => `已跳过这一期，下一期 ${date} 到期`,
     separator: " · ",
     complete: "完成",
     uncomplete: "取消完成",
@@ -120,10 +132,76 @@ export const copy = {
   move: {
     title: "挪到哪天",
     adjustHint: "还没到原定日期，算调整计划：原定日期跟着变，不用选标签。",
+    adjustRecurringHint:
+      "还没到期，算调整计划：只改哪天做，到期日不变，过了到期日照样算拖延。不用选标签。",
     rescheduleHint: "已经到了原定日期，算改期：改期次数 +1，要选一个标签。",
     confirm: "确定",
     next: "下一步",
     done: (date: string) => `已挪到 ${date}`,
+  },
+  /** 周期事项（v0.2）：事项池看板的一列、手机上池子标签的最后一个 */
+  recurring: {
+    name: "周期事项",
+    /** 页面顶部、手机标签上：在用的有几条 */
+    count: (count: number) => `${count} 条`,
+    empty: "还没有周期事项",
+    loadFailed: "周期事项没加载出来",
+    kinds: {
+      monthly: "每月",
+      yearly: "每年",
+      every_days: "每 N 天",
+    } satisfies Record<RecurringRule["kind"], string>,
+    /** 规则写成一句话 */
+    rule: (rule: RecurringRule): string => {
+      switch (rule.kind) {
+        case "monthly":
+          return `每月 ${rule.day} 号`;
+        case "yearly":
+          return `每年 ${rule.month} 月 ${rule.day} 号`;
+        case "every_days":
+          return `每 ${rule.days} 天`;
+      }
+    },
+    /** 倒计时：“还有 3 天”“今天到期”“逾期 2 天” */
+    countdown: (days: number) =>
+      days > 0
+        ? `还有 ${days} 天`
+        : days === 0
+          ? "今天到期"
+          : `逾期 ${-days} 天`,
+    due: (date: string) => `${date} 到期`,
+    remind: (days: readonly number[]) =>
+      days.length === 0 ? "到期那天才进日程" : `提前 ${days.join("、")} 天提醒`,
+    /** 这一期已经进了日程 */
+    inSchedule: "已在日程里",
+    stoppedTitle: "已停用",
+    form: {
+      name: "名称",
+      kind: "周期",
+      monthlyBefore: "每月",
+      monthlyAfter: "号",
+      yearlyMonth: "月",
+      yearlyDay: "号",
+      everyBefore: "每",
+      everyAfter: "天",
+      shortMonthHint: "小月没有的日子算那个月的最后一天",
+      nextDue: "下次到期",
+      nextDueLocked: "这一期已经在日程里，处理完再改；要挪就在日程里挪",
+      remind: "提前几天提醒",
+      remindHint:
+        "写天数，用逗号分开，比如 7, 3, 1；第一个提醒日进日程。空着是到期那天才进",
+      note: "备注（比如怎么取消自动续费）",
+      add: "添加",
+      added: (name: string) => `已添加「${name}」`,
+    },
+    edit: "编辑周期事项",
+    save: "保存",
+    stop: "停用",
+    stopHint:
+      "停用后不再进日程、不发邮件，可以恢复；已经在日程里的这一期不受影响",
+    resume: "恢复",
+    stopped: (name: string) => `已停用「${name}」`,
+    resumed: (name: string) => `已恢复「${name}」`,
   },
   /** 事项池 */
   pools: {
@@ -307,6 +385,7 @@ export const copy = {
       day: "一天",
       schedule: "日程",
       pools: POOLS_NAME,
+      recurring: "周期事项",
     },
     theme: {
       label: "日夜模式",
@@ -373,6 +452,22 @@ export const copy = {
       placeholder: "不限",
       hint: "每条最多续期几次，空着是不限。到了上限的只能排进日程、完成或放弃。",
     },
+    recurringRemind: {
+      label: "默认提前提醒",
+      placeholder: "不提前",
+      unit: "天",
+      hint: "新建周期事项时默认提前几天提醒，用逗号分开，比如 3, 1。已有的不变，每条在自己的编辑里改。",
+    },
+    recurringEmail: {
+      label: "邮件提醒",
+      options: { true: "开", false: "关" },
+      hint: "服务器每天到点把当天是提醒日的周期事项发到下面的邮箱，电脑关着也能收到。不想收时关掉。发信用的邮箱在服务器后台配。",
+      to: "收件邮箱",
+      toPlaceholder: "空着不发",
+      time: "每天几点发",
+      timeHint:
+        "只发当天正好是提醒日的（比如提前 3 天、1 天的那两天）；没有就不发。",
+    },
     /** 格子填得不对，见 src/domain/settings.ts 的 SettingProblem */
     problems: {
       range: (min: number, max: number) => `填 ${min}–${max} 的整数`,
@@ -380,6 +475,8 @@ export const copy = {
       late_boundary: (latest: string) => `最晚设到 ${latest}`,
       level_order: "要比前一档晚",
       choice: "选一个",
+      remind_days: "写 0–365 的天数，用逗号分开，最多 10 个",
+      email: "不像邮箱地址",
     },
   },
   /** 收尾提醒的系统通知（只在 Windows 外壳里弹） */
@@ -422,6 +519,7 @@ export const copy = {
     stale: "这条在别处改过了，已刷新，请再操作一次",
     unknown: (message: string) => `没有保存：${message}`,
     authExpired: "登录已过期，请重新登录",
+    recurringActive: "这个周期事项的下一期已经在日程里了，已刷新",
   },
   /** domain 拒绝动作的原因 */
   rejections: {
@@ -441,5 +539,10 @@ export const copy = {
     not_expired: "还没过期，不用续期",
     renew_limit: "到了续期次数的上限，不能再续期",
     not_idea: "只有灵感能归档",
+    invalid_rule: "周期没填对",
+    invalid_remind_days: "提前提醒写 0–365 的天数，用逗号分开，最多 10 个",
+    recurring_item: "周期事项不能拆分，也不能放回事项池",
+    recurring_unknown: "周期事项还没加载出来，稍后再试",
+    recurring_active: "这一期已经在日程里，处理完再改到期日；要挪就在日程里挪",
   } satisfies Record<RejectReason, string>,
 } as const;

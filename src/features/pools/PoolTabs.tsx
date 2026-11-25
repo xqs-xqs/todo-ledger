@@ -2,18 +2,28 @@ import { useEffect, useRef } from "react";
 
 import { copy } from "@/copy";
 import { countInPool } from "@/domain/pools";
-import { POOLS, type Item, type Pool } from "@/domain/types";
+import { POOLS, type Item } from "@/domain/types";
 import { cn } from "@/lib/utils";
 
+import { RECURRING_TAB, type PoolTab } from "./poolTab";
+
 interface Props {
-  pool: Pool;
-  onChange: (pool: Pool) => void;
+  pool: PoolTab;
+  onChange: (pool: PoolTab) => void;
   /** 池子里的条目，标签上写每个池子有几条 */
   items: readonly Item[];
+  /**
+   * 要不要最后一个“周期事项”标签（事项池页要，收尾的计划明天不要）：要的话给在用的有几条，
+   * 还没取到是 undefined
+   */
+  recurring?: { count: number | undefined };
 }
 
-/** 按池子分页：一排可以横着滑的标签，每个写上池子里有几条。 */
-export function PoolTabs({ pool, onChange, items }: Props) {
+/** 按池子分页：一排可以横着滑的标签，每个写上池子里有几条；事项池页最后还有一个周期事项。 */
+export function PoolTabs({ pool, onChange, items, recurring }: Props) {
+  const tabs: readonly PoolTab[] = recurring
+    ? [...POOLS, RECURRING_TAB]
+    : POOLS;
   // 回到这一页时选中的是后面的池子（比如灵感），把它滑进来
   const selected = useRef<HTMLButtonElement>(null);
   useEffect(() => {
@@ -23,7 +33,7 @@ export function PoolTabs({ pool, onChange, items }: Props) {
   return (
     <div role="tablist" className="-mx-4 overflow-x-auto px-4 pb-1">
       <div className="flex w-max gap-1.5">
-        {POOLS.map((option) => (
+        {tabs.map((option) => (
           <button
             key={option}
             ref={option === pool ? selected : undefined}
@@ -39,9 +49,13 @@ export function PoolTabs({ pool, onChange, items }: Props) {
                 : "bg-secondary text-secondary-foreground hover:bg-secondary/80",
             )}
           >
-            {copy.pools.names[option]}
+            {option === RECURRING_TAB
+              ? copy.recurring.name
+              : copy.pools.names[option]}
             <span className="tabular-nums opacity-70">
-              {countInPool(items, option)}
+              {option === RECURRING_TAB
+                ? recurring?.count
+                : countInPool(items, option)}
             </span>
           </button>
         ))}

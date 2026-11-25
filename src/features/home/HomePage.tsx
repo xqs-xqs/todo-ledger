@@ -11,9 +11,10 @@ import { useActiveItems, useAuthRefresh, useSettings } from "@/data/queries";
 import { startRealtime } from "@/data/realtime";
 import { isValidDate, type DateString } from "@/domain/dates";
 import { needsMakeup } from "@/domain/review";
-import { isPool, type Pool, type Settings } from "@/domain/types";
+import type { Settings } from "@/domain/types";
 import { ComboPage } from "@/features/combo/ComboPage";
 import { PoolBoardPage } from "@/features/pools/PoolBoardPage";
+import { isPoolTab, type PoolTab } from "@/features/pools/poolTab";
 import { PoolsPage } from "@/features/pools/PoolsPage";
 import { ReviewPage } from "@/features/review/ReviewPage";
 import { SearchButton } from "@/features/search/SearchButton";
@@ -23,6 +24,7 @@ import { WeekList } from "@/features/today/WeekList";
 import { WeekPage } from "@/features/today/WeekPage";
 import { useDevicePref } from "@/hooks/useDevicePref";
 import { useLogicalToday } from "@/hooks/useLogicalToday";
+import { useRecurringEntry } from "@/hooks/useRecurringEntry";
 import { useRestoredState } from "@/hooks/useRestoredState";
 import { useReviewReminder } from "@/hooks/useReviewReminder";
 import { useWideScreen } from "@/hooks/useWideScreen";
@@ -71,6 +73,8 @@ function Home({ settings }: { settings: Settings }) {
   const today = useLogicalToday(settings.day_boundary);
   const query = useActiveItems(today);
   useReviewReminder(settings);
+  // 周期事项到了提醒日自动进日程
+  useRecurringEntry(settings, today, query.data);
   const wide = useWideScreen();
   const [reviewDay, setReviewDay] = useRestoredState<DateString | null>(
     "review-day",
@@ -91,7 +95,7 @@ function Home({ settings }: { settings: Settings }) {
     isBoolean,
   );
   // 切到日程再切回来，还停在原来那个池子（手机上按池子分页时）；第一次打开是灵感，打开就能写
-  const [pool, setPool] = useRestoredState<Pool>("pool", "idea", isPool);
+  const [pool, setPool] = useRestoredState<PoolTab>("pool", "idea", isPoolTab);
   const items = query.data;
   const makeup = items !== undefined && needsMakeup(items, today);
   useMakeupDoneToast(makeup);

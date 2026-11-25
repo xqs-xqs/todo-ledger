@@ -25,16 +25,21 @@ module.exports = {
     });
   },
 
-  /** 乐观锁：请求必须带上读到的 version，和库里一致才放行，放行后 +1。 */
+  /**
+   * 乐观锁：请求必须带上读到的 version，和库里一致才放行，放行后 +1。
+   * items 和 recurring（M34）都用它。
+   */
   checkVersion(e) {
     // 重新从库里读，不用请求开始时读到的那份
-    const stored = e.app.findRecordById("items", e.record.id).getInt("version");
+    const stored = e.app
+      .findRecordById(e.record.collection().name, e.record.id)
+      .getInt("version");
     if (e.requestInfo().body.version === undefined) {
       throw fieldError(
         400,
         "version",
         "version_required",
-        "Updating an item requires the version it was read at.",
+        "Updating a record requires the version it was read at.",
       );
     }
     if (e.record.getInt("version") !== stored) {
@@ -42,7 +47,7 @@ module.exports = {
         409,
         "version",
         "version_conflict",
-        "The item was changed elsewhere.",
+        "The record was changed elsewhere.",
       );
     }
     e.record.set("version", stored + 1);
@@ -57,6 +62,8 @@ module.exports = {
     const record = e.record;
     const date = record.getString("planned_date");
     if (record.getString("state") !== "scheduled" || date === "") return;
+    // 周期事项到了提醒日自动进日程（M36）：不拦，但计入那天的数量（PRD）
+    if (record.isNew() && record.getString("recurring") !== "") return;
     if (
       !record.isNew() &&
       record.original().getString("planned_date") === date
@@ -83,6 +90,41 @@ module.exports = {
         "planned_date",
         "day_full",
         "That day has reached the daily limit.",
+      );
+    }
+  },
+
+  /**
+   * 同一个周期事项同时只有一期在日程里（v0.2，M36）：一条带 recurring 的条目要变成已排期时
+   * （新建、取消完成），那个周期事项已经有一条还没处理的就拒绝。
+   * 两台设备同时建同一期另有周期事项的版本号防着（见 src/domain/recurring.ts），这里兜住取消完成。
+   */
+  checkOneActivePeriod(e) {
+    const record = e.record;
+    const recurring = record.getString("recurring");
+    if (recurring === "" || record.getString("state") !== "scheduled") return;
+    if (!record.isNew()) {
+      const original = record.original();
+      if (
+        original.getString("state") === "scheduled" &&
+        original.getString("recurring") === recurring
+      ) {
+        return;
+      }
+    }
+    const count = e.app.countRecords(
+      "items",
+      $dbx.exp(
+        "state = 'scheduled' AND recurring = {:recurring} AND id != {:id}",
+        { recurring, id: record.id },
+      ),
+    );
+    if (count > 0) {
+      throw fieldError(
+        400,
+        "recurring",
+        "recurring_active",
+        "This recurring item already has a period in the schedule.",
       );
     }
   },

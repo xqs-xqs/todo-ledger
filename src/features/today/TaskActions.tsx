@@ -11,7 +11,7 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { copy } from "@/copy";
-import { usePoolItems } from "@/data/queries";
+import { usePoolItems, useRecurring } from "@/data/queries";
 import { addDays, type DateString } from "@/domain/dates";
 import {
   countInPool,
@@ -74,6 +74,7 @@ const MENU: Step = { kind: "menu" };
  * 挪日期先选日子：到期前算调整计划，直接提交；到期后算改期，再选标签。
  * 拆分先写子任务再选标签。顺延、放回、放弃直接选标签；放回时池子满了，再在池子里完成或放弃一条，一起提交。
  * 选中标签就提交。失败时对话框不关，选好的日期、写好的子任务都留着。
+ * 周期事项的那一期没有拆分、放回（domain 也拒绝）；放弃就是跳过这一期，提示下一期哪天到期。
  */
 export function TaskActions({
   item,
@@ -105,7 +106,9 @@ export function TaskActions({
   }));
   const { run, busy } = useSubmit();
   const pooled = usePoolItems();
-  const ctx = () => ({ now: new Date(), settings, items });
+  const recurring = useRecurring().data;
+  const ctx = () => ({ now: new Date(), settings, items, recurring });
+  const isRecurring = item.recurring !== "";
   const poolCtx = () => ({
     now: new Date(),
     settings,
@@ -211,8 +214,13 @@ export function TaskActions({
         );
       case "return":
         return copy.task.returned(poolName);
-      case "abandon":
-        return undefined;
+      case "abandon": {
+        const next =
+          result.ok && result.recurringUpdates?.[0]?.changes.next_due;
+        return next
+          ? copy.task.skipped(formatShortDate(next, today))
+          : undefined;
+      }
     }
   }
 
@@ -236,7 +244,11 @@ export function TaskActions({
     const beforeDue = moveKind(item, today) === "adjust";
     switch (step.kind) {
       case "move":
-        return beforeDue ? copy.move.adjustHint : copy.move.rescheduleHint;
+        return !beforeDue
+          ? copy.move.rescheduleHint
+          : isRecurring
+            ? copy.move.adjustRecurringHint
+            : copy.move.adjustHint;
       case "split":
         return beforeDue ? copy.split.adjustHint : copy.split.carryHint;
       case "tag":
@@ -303,18 +315,22 @@ export function TaskActions({
             >
               {copy.task.move}
             </Button>
-            <Button
-              variant="secondary"
-              onClick={() => setStep({ kind: "split" })}
-            >
-              {copy.task.split}
-            </Button>
-            <Button
-              variant="secondary"
-              onClick={() => setStep({ kind: "tag", action: "return" })}
-            >
-              {copy.task.return}
-            </Button>
+            {!isRecurring && (
+              <>
+                <Button
+                  variant="secondary"
+                  onClick={() => setStep({ kind: "split" })}
+                >
+                  {copy.task.split}
+                </Button>
+                <Button
+                  variant="secondary"
+                  onClick={() => setStep({ kind: "tag", action: "return" })}
+                >
+                  {copy.task.return}
+                </Button>
+              </>
+            )}
             <Button
               variant="secondary"
               className="text-destructive"

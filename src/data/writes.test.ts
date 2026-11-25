@@ -73,6 +73,57 @@ test("当场新建的标签排在最前面，操作记录才能指向它", () =>
   ]);
 });
 
+test("周期事项：新建排在条目前面（条目要指向它），改动排在条目后面、操作记录前面，带版本号", () => {
+  const steps = batchSteps({
+    creates: [
+      {
+        id: "inst1",
+        pool: "unscheduled",
+        state: "scheduled",
+        title: "房租",
+        planned_date: "2026-11-13",
+        original_date: "2026-11-13",
+        rank: 0,
+        recurring: "rent1",
+      },
+    ],
+    updates: [],
+    events: [
+      {
+        item: "inst1",
+        action: "create",
+        at: "2026-11-10T04:00:00.000Z",
+        logical_date: "2026-11-10",
+      },
+    ],
+    recurringCreates: [
+      {
+        id: "rent2",
+        name: "宽带",
+        rule: { kind: "monthly", day: 1 },
+        next_due: "2026-12-01",
+        remind_days: [3],
+        note: "",
+        stopped: false,
+      },
+    ],
+    recurringUpdates: [{ id: "rent1", version: 2, changes: {} }],
+  });
+
+  expect(steps.map((step) => [step.collection, step.method])).toEqual([
+    ["recurring", "create"],
+    ["items", "create"],
+    ["recurring", "update"],
+    ["events", "create"],
+  ]);
+  expect(steps[2]).toEqual({
+    collection: "recurring",
+    method: "update",
+    id: "rent1",
+    body: { version: 2 },
+  });
+});
+
 test("savedItem：改动生效，版本号 +1，其余字段不动", () => {
   const item = {
     id: "old1",
@@ -92,6 +143,7 @@ test("savedItem：改动生效，版本号 +1，其余字段不动", () => {
     defer_streak: 0,
     rank: 0,
     parent: "",
+    recurring: "",
     version: 3,
   };
 

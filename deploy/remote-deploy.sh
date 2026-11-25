@@ -22,8 +22,8 @@ mkdir -p "releases/$release_id"
 tar -xzf "incoming/$release_id.tar.gz" -C "releases/$release_id"
 rm "incoming/$release_id.tar.gz"
 
-# 2. 域名写进服务读的环境文件
-printf 'APP_DOMAIN=%s\n' "$domain" > app.env
+# 2. 域名写进服务读的环境文件；时区固定成东八区：周期事项的邮件提醒（M37）按服务器的本机时间算“今天”和几点
+printf 'APP_DOMAIN=%s\nTZ=Asia/Shanghai\n' "$domain" > app.env
 
 # 3. 停服务，备份数据。从这里起不管怎么退出，都要把服务启动回来（没切换成功的话还是旧版本）：
 #    出错退出时由 EXIT 这一行启动；连接中途断开也不停下，接着做完

@@ -55,6 +55,7 @@ const pooled = (overrides: Partial<Item> = {}): Item => ({
   defer_streak: 0,
   rank: 0,
   parent: "",
+  recurring: "",
   version: 2,
   ...overrides,
 });
@@ -326,6 +327,12 @@ describe("returnToPool：放回事项池", () => {
     pooled_at: "2026-10-01 09:00:00.000Z",
     renew_count: 2,
     renewed_date: "2026-10-20",
+  });
+
+  test("周期事项的那一期不能放回（没有来的池子）", () => {
+    expect(
+      returnToPool({ ...task, recurring: "rent1" }, { tag: "tag1" }, ctx()),
+    ).toEqual({ ok: false, reason: "recurring_item" });
   });
 
   test("回到它来的池子：清掉计划日期，入池时间重新记，曾放回次数 +1，续期清零；记一条放回，带标签", () => {

@@ -2,6 +2,7 @@
 import type PocketBase from "pocketbase";
 
 import { parseTimeOfDay } from "../domain/dates";
+import { isRemindDays } from "../domain/recurring";
 import type { SettingChange } from "../domain/settings";
 import { POOLS, type Settings } from "../domain/types";
 
@@ -79,6 +80,16 @@ export function parseSettings(rows: readonly SettingRow[]): Settings {
       "renew_limit",
       (value) => value === null || isCount(value),
     ),
+    recurring_remind_days: read("recurring_remind_days", isRemindDays),
+    recurring_email_enabled: read(
+      "recurring_email_enabled",
+      (value) => typeof value === "boolean",
+    ),
+    recurring_email_to: read(
+      "recurring_email_to",
+      (value) => typeof value === "string",
+    ),
+    recurring_email_time: read("recurring_email_time", isTimeOfDay),
   };
 }
 

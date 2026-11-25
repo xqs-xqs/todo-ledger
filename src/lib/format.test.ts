@@ -53,6 +53,24 @@ describe("formatTaskMeta", () => {
       ),
     ).toBe("原定 11/10 · 改期 2 次");
   });
+
+  test("周期事项的那一期：没做完的写还有几天到期、今天到期、逾期几天；做完的写哪天到期", () => {
+    const rent = {
+      original_date: "2026-11-13",
+      reschedule_count: 0,
+      return_count: 0,
+      recurring: "r1",
+      state: "scheduled" as const,
+    };
+    expect(formatTaskMeta(rent, 0, TODAY)).toBe("还有 3 天到期");
+    expect(formatTaskMeta(rent, 0, "2026-11-13")).toBe("今天到期");
+    expect(
+      formatTaskMeta({ ...rent, reschedule_count: 1 }, 2, "2026-11-15"),
+    ).toBe("逾期 2 天 · 改期 1 次");
+    expect(formatTaskMeta({ ...rent, state: "done" }, 1, "2026-11-14")).toBe(
+      "11/13 到期 · 已拖 1 天",
+    );
+  });
 });
 
 test("formatTaskMeta：放回过的写上“曾放回 N 次”，排在最后", () => {

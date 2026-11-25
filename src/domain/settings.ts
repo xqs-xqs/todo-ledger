@@ -7,6 +7,7 @@
 // 两台设备在同一瞬间保存同一格，后存的仍会盖掉先存的。只有一个人用，这个窗口可以接受。
 
 import { parseTimeOfDay } from "./dates";
+import { parseRemindDays, remindDaysText } from "./recurring";
 import { POOLS, type Pool, type Settings } from "./types";
 
 type LevelField = `delay_levels.${0 | 1 | 2}`;
@@ -20,7 +21,11 @@ type PlainField =
   | "defer_basis"
   | "defer_threshold"
   | "pool_full_list_size"
-  | "renew_limit";
+  | "renew_limit"
+  | "recurring_remind_days"
+  | "recurring_email_enabled"
+  | "recurring_email_to"
+  | "recurring_email_time";
 
 /** 设置页上的一格。 */
 export type SettingField = PlainField | LevelField | PoolField;
@@ -52,6 +57,10 @@ export const SETTING_FIELDS: readonly SettingField[] = [
   ...POOLS.map(poolLimitField),
   ...POOLS.map(poolExpiryField),
   "renew_limit",
+  "recurring_remind_days",
+  "recurring_email_enabled",
+  "recurring_email_to",
+  "recurring_email_time",
 ];
 
 /**
@@ -75,6 +84,9 @@ export const SETTING_RANGES = {
  */
 export const LATEST_DAY_BOUNDARY = "12:00";
 
+/** 邮箱地址大致的样子：有 @，@ 后面有点。只为挡住手误，真能不能收由发信时说了算。 */
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
 /** 一格填得不对的原因。 */
 export type SettingProblem =
   /** 不是整数，或者不在范围里 */
@@ -86,7 +98,11 @@ export type SettingProblem =
   /** 拖延变色的这一档不比前一档晚 */
   | { code: "level_order" }
   /** 选项里没有这个值（只会出现在存坏了的本机草稿里） */
-  | { code: "choice" };
+  | { code: "choice" }
+  /** 提前提醒的天数写得不对（v0.2） */
+  | { code: "remind_days" }
+  /** 不像邮箱地址（v0.2） */
+  | { code: "email" };
 
 /** 写了一半的修改：改过的格子，各自开始改时看到的值和现在填的。 */
 export type SettingsDraft = Partial<
@@ -106,10 +122,12 @@ export type SettingsSave =
   /** 有格子填得不对（见 settingProblems） */
   | { ok: false; reason: "invalid" };
 
-/** 一格现在的值，写成输入框里的样子。续期上限不限（null）是空的。 */
+/** 一格现在的值，写成输入框里的样子。续期上限不限（null）是空的，提前提醒写成“3, 1”。 */
 export function fieldText(settings: Settings, field: SettingField): string {
   const value = readField(settings, field);
-  return value === null ? "" : String(value);
+  if (value === null) return "";
+  if (Array.isArray(value)) return remindDaysText(value);
+  return String(value);
 }
 
 /** 格子里显示什么：改过的显示填的，没改的显示现在的设置（别处改了也跟着变）。 */
@@ -233,7 +251,7 @@ function levelIndex(field: SettingField): 0 | 1 | 2 | null {
   return index === -1 ? null : (index as 0 | 1 | 2);
 }
 
-type FieldValue = string | number | null;
+type FieldValue = string | number | boolean | number[] | null;
 
 /** 每个池子一格的设置：哪一项、哪个池子。 */
 function poolOf(field: SettingField): { key: PoolKey; pool: Pool } | null {
@@ -278,7 +296,22 @@ function parseField(
   field: SettingField,
   text: string,
 ): { value: FieldValue } | { problem: SettingProblem } {
-  if (field === "day_boundary" || field === "review_reminder_time") {
+  if (field === "recurring_email_enabled") {
+    return text === "true" || text === "false"
+      ? { value: text === "true" }
+      : { problem: { code: "choice" } };
+  }
+  if (field === "recurring_email_to") {
+    const address = text.trim();
+    return address === "" || EMAIL_PATTERN.test(address)
+      ? { value: address }
+      : { problem: { code: "email" } };
+  }
+  if (
+    field === "day_boundary" ||
+    field === "review_reminder_time" ||
+    field === "recurring_email_time"
+  ) {
     if (!isTimeOfDay(text)) return { problem: { code: "time" } };
     if (
       field === "day_boundary" &&
@@ -289,6 +322,12 @@ function parseField(
       };
     }
     return { value: text };
+  }
+  if (field === "recurring_remind_days") {
+    const days = parseRemindDays(text);
+    return days === null
+      ? { problem: { code: "remind_days" } }
+      : { value: days };
   }
   if (field === "defer_basis") {
     return text === "delay_days" || text === "defer_streak"

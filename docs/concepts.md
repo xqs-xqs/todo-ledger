@@ -22,7 +22,7 @@
 
 | 概念（通用叫法） | 防的是什么问题 | 在项目里的位置 |
 | --- | --- | --- |
-| 乐观锁（optimistic locking） | 两台设备改同一条，后写的悄悄盖掉先写的 | `pb_hooks/items_checks.js` 里的 `version_required`、`version_conflict`；测试 `tests/pb/items-hooks.test.ts` 里以“乐观锁：”开头的四条 |
+| 乐观锁（optimistic locking） | 两台设备改同一条，后写的悄悄盖掉先写的 | `pb_hooks/items_checks.js` 里的 `version_required`、`version_conflict`；测试 `tests/pb/items-hooks.test.ts` 里以“乐观锁：”开头的四条。另一个用法：新建一条记录时让它的“上级”（周期事项）的版本号 +1，同一个上级下同时只能建成一条，`src/domain/recurring.ts` 的 `enterSchedule`；测试 `tests/pb/recurring.test.ts` 的“拿着旧的周期事项（这一期已经完成）去建：版本冲突……” |
 | 检查和写入放进同一个事务（transaction；防的那类问题叫 check-then-act 竞态） | 两个请求同时检查“还没满”，然后都写进去，结果超出上限 | `pb_hooks/items_checks.js` 的 `runInTransaction`；测试“两台设备同时往同一天加：不会超出上限”（`tests/pb/items-hooks.test.ts`）、“两台设备同时往同一个池子加：不会超出上限”（`tests/pb/pool-hooks.test.ts`） |
 | 原子提交（atomic batch） | 条目改了，操作记录没写上，或者反过来 | `src/data/writes.ts` 的 `batchSteps`；测试“batch 里版本号旧了：整批失败，操作记录也不落库”；同一批里的先后也有讲究，见 `tests/pb/pool-hooks.test.ts` 的“一进一出：同一个 batch 里先关掉一条再进新的，成功；顺序反了整批失败” |
 | 幂等重试（idempotency） | 请求其实存上了但回复丢了，重试后存出两份 | `src/data/ids.ts` 的 `newRecordId`（设备先生成 id）；`src/data/errors.ts` 的 `already_saved`；`src/hooks/useSubmit.ts` |
