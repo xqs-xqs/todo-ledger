@@ -21,3 +21,23 @@ routerAdd(
   },
   $apis.requireAuth("users"),
 );
+
+// 整条删除周期事项（v0.3，M54）：POST /api/recurring/delete，请求体 { id }。停用的也能删。
+// 日程里没动过的那一期一起删；以前做完、放弃的几期，和挪过日期的那一期留着，不再算是它的（见 deletion.js）。
+// recurring 在接口上照旧不能删（deleteRule 是 null），只有这里能删。不要求带版本号：
+// 别处刚把一期排进日程、刚改了名字，都不改变“要删掉它”的本意，各期怎么处理在事务里按当时的记录定。
+routerAdd(
+  "POST",
+  "/api/recurring/delete",
+  (e) => {
+    const body = e.requestInfo().body;
+    const id = typeof body.id === "string" ? body.id : "";
+    if (id === "") throw new BadRequestError("id is required.");
+    let result = { removed: 0, kept: 0 };
+    e.app.runInTransaction((txApp) => {
+      result = require(`${__hooks}/deletion.js`).deleteRecurring(txApp, id);
+    });
+    return e.json(200, result);
+  },
+  $apis.requireAuth("users"),
+);

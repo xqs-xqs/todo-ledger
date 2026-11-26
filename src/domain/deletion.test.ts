@@ -1,6 +1,11 @@
 import { describe, expect, test } from "vitest";
 
-import { canDelete, deleteBlocker } from "./deletion";
+import {
+  canDelete,
+  deleteBlocker,
+  isUntouched,
+  recurringDeletion,
+} from "./deletion";
 import type { EventAction, Item } from "./types";
 
 const item = (
@@ -103,4 +108,54 @@ describe("deleteBlocker：状态和记录对不上（后台改过）的不删", 
 test("canDelete 和 deleteBlocker 一致", () => {
   expect(canDelete(item("pooled"), ["create"])).toBe(true);
   expect(canDelete(item("scheduled"), ["create", "adjust"])).toBe(false);
+});
+
+describe("isUntouched：建了以后没处理过", () => {
+  test("只有一条新建、还在池子里或日程里", () => {
+    expect(isUntouched({ state: "scheduled" }, ["create"])).toBe(true);
+    expect(isUntouched({ state: "pooled" }, ["create"])).toBe(true);
+  });
+
+  test("误放弃的不算没处理过", () => {
+    expect(isUntouched({ state: "abandoned" }, ["create", "abandon"])).toBe(
+      false,
+    );
+  });
+
+  test("挪过日期的、完成的不算", () => {
+    expect(isUntouched({ state: "scheduled" }, ["create", "adjust"])).toBe(
+      false,
+    );
+    expect(isUntouched({ state: "done" }, ["create", "complete"])).toBe(false);
+  });
+});
+
+describe("recurringDeletion：删整条周期事项时各期怎么办", () => {
+  test("日程里没动过的那一期删掉；以前做完、放弃的几期留着", () => {
+    expect(
+      recurringDeletion([
+        { item: { id: "p1", state: "done" }, actions: ["create", "complete"] },
+        {
+          item: { id: "p2", state: "abandoned" },
+          actions: ["create", "abandon"],
+        },
+        { item: { id: "p3", state: "scheduled" }, actions: ["create"] },
+      ]),
+    ).toEqual({ remove: ["p3"], detach: ["p1", "p2"] });
+  });
+
+  test("挪过日期的那一期算处理过：留在日程里，变成普通任务", () => {
+    expect(
+      recurringDeletion([
+        {
+          item: { id: "p1", state: "scheduled" },
+          actions: ["create", "adjust"],
+        },
+      ]),
+    ).toEqual({ remove: [], detach: ["p1"] });
+  });
+
+  test("一期都还没进过日程的：什么都不用动", () => {
+    expect(recurringDeletion([])).toEqual({ remove: [], detach: [] });
+  });
 });

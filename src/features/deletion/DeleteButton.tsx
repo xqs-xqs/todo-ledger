@@ -1,11 +1,9 @@
-import { useState } from "react";
-
-import { Button } from "@/components/ui/button";
 import { copy } from "@/copy";
 import { canDelete } from "@/domain/deletion";
 import type { EventAction, Item } from "@/domain/types";
 import { useSubmit } from "@/hooks/useSubmit";
-import { cn } from "@/lib/utils";
+
+import { ConfirmButton } from "./ConfirmButton";
 
 interface Props {
   item: Item;
@@ -19,16 +17,15 @@ interface Props {
 
 /**
  * 删除建错的条目（v0.3 M53）：能删的（domain/deletion.ts，只有一条新建记录、误放弃的）才显示。
- * 点两次确认：第一次变成“再点一次删除”，再点才删。删了找不回来（服务器的备份里还有）。
+ * 点两次确认。删了找不回来（服务器的备份里还有）。
  */
 export function DeleteButton({
   item,
   actions,
   onDeleted,
-  size = "default",
+  size,
   className,
 }: Props) {
-  const [confirming, setConfirming] = useState(false);
   const { remove, busy } = useSubmit();
   if (!actions || !canDelete(item, actions)) return null;
 
@@ -37,16 +34,13 @@ export function DeleteButton({
   }
 
   return (
-    <Button
+    <ConfirmButton
+      label={copy.deletion.delete}
+      confirmLabel={copy.deletion.confirm}
       size={size}
-      variant={confirming ? "destructive" : "secondary"}
-      className={cn(!confirming && "text-destructive", className)}
+      className={className}
       disabled={busy}
-      // 移开焦点（点了别处、按 Tab 走开）就回到第一次，免得之后顺手一点就删了
-      onBlur={() => setConfirming(false)}
-      onClick={() => (confirming ? void confirm() : setConfirming(true))}
-    >
-      {confirming ? copy.deletion.confirm : copy.deletion.delete}
-    </Button>
+      onConfirm={() => void confirm()}
+    />
   );
 }

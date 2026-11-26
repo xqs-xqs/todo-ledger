@@ -44,3 +44,14 @@ export async function fetchActionsByItem(
 export async function deleteItem(pb: PocketBase, id: string): Promise<void> {
   await pb.send("/api/items/delete", { method: "POST", body: { id } });
 }
+
+/**
+ * 整条删掉一个周期事项（v0.3 M54）：日程里没动过的那一期一起删，别的几期留着、不再指向它（pb_hooks/deletion.js）。
+ * 已经删了按“别处改过”（stale）处理。返回删了几期、留下几期。
+ */
+export function deleteRecurring(
+  pb: PocketBase,
+  id: string,
+): Promise<{ removed: number; kept: number }> {
+  return pb.send("/api/recurring/delete", { method: "POST", body: { id } });
+}

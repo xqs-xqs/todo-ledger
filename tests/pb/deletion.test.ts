@@ -3,13 +3,25 @@
 import PocketBase from "pocketbase";
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
 
-import { deleteItem, fetchItemActions } from "../../src/data/deletion.ts";
+import {
+  deleteItem,
+  deleteRecurring,
+  fetchActionsByItem,
+  fetchItemActions,
+} from "../../src/data/deletion.ts";
 import { classifyError } from "../../src/data/errors.ts";
 import { newRecordId } from "../../src/data/ids.ts";
 import { fetchTagUses } from "../../src/data/tags.ts";
 import { submitWrites } from "../../src/data/writes.ts";
-import { canDelete } from "../../src/domain/deletion.ts";
+import { canDelete, recurringDeletion } from "../../src/domain/deletion.ts";
+import { addDays } from "../../src/domain/dates.ts";
 import { addToPool, editItem } from "../../src/domain/pools.ts";
+import {
+  createRecurring,
+  enterSchedule,
+  setStopped,
+  type RecurringInput,
+} from "../../src/domain/recurring.ts";
 import {
   abandonTask,
   completeTask,
@@ -19,7 +31,7 @@ import {
   scheduleItem,
   splitTask,
 } from "../../src/domain/schedule.ts";
-import type { ActionResult, Item } from "../../src/domain/types.ts";
+import type { ActionResult, Item, Recurring } from "../../src/domain/types.ts";
 import { startPocketBase, USER, type TestServer } from "./server.ts";
 
 let server: TestServer;
@@ -289,5 +301,190 @@ describe("接口", () => {
   test("没给 id 是 400", async () => {
     const response = await server.user("POST", "/api/items/delete", {});
     expect(response.status).toBe(400);
+  });
+});
+
+// ---- 整条删除周期事项（M54） ----
+
+/** 第 offset 天中午（DAY 是第 0 天） */
+const on = (offset: number) => {
+  const now = new Date(NOW.getTime() + offset * 86_400_000);
+  return { ...ctx, now };
+};
+
+async function newRecurring(overrides: Partial<RecurringInput> = {}) {
+  const id = newRecordId();
+  await submit(
+    createRecurring(
+      {
+        id,
+        name: "浇花",
+        rule: { kind: "every_days", days: 2 },
+        next_due: DAY,
+        remind_days: [],
+        note: "",
+        ...overrides,
+      },
+      ctx,
+    ),
+  );
+  return readRecurring(id);
+}
+
+const readRecurring = (id: string) =>
+  pb.collection("recurring").getOne<Recurring>(id);
+
+/** 这一期进日程，返回那条任务 */
+async function enter(recurring: Recurring, offset: number): Promise<Item> {
+  const id = newRecordId();
+  const at = { ...on(offset), recurring: [recurring] };
+  await submit(enterSchedule(await readRecurring(recurring.id), { id }, at));
+  return read(id);
+}
+
+const recurringFailure = (id: string) =>
+  deleteRecurring(pb, id).then(
+    () => null,
+    (error: unknown) => classifyError(error),
+  );
+
+describe("整条删除周期事项（M54）", () => {
+  test("日程里没动过的那一期一起删；以前完成、跳过的几期留着，不再指向它", async () => {
+    const tag = await newTag("出差");
+    const water = await newRecurring();
+    // 第 0 天那期完成，第 2 天那期跳过，第 4 天那期进了日程还没动
+    const first = await enter(water, 0);
+    await submit(
+      completeTask(first, {
+        ...on(0),
+        recurring: [await readRecurring(water.id)],
+      }),
+    );
+    const second = await enter(water, 2);
+    await submit(
+      abandonTask(
+        second,
+        { tag },
+        { ...on(2), recurring: [await readRecurring(water.id)] },
+      ),
+    );
+    const third = await enter(water, 4);
+
+    // domain 怎么判断，和服务器怎么做对照
+    const ids = [first.id, second.id, third.id];
+    const actions = await fetchActionsByItem(pb, ids);
+    const instances = await Promise.all(
+      ids.map(async (id) => ({
+        item: await read(id),
+        actions: actions.get(id) ?? [],
+      })),
+    );
+    expect(recurringDeletion(instances)).toEqual({
+      remove: [third.id],
+      detach: [first.id, second.id],
+    });
+
+    expect(await deleteRecurring(pb, water.id)).toEqual({
+      removed: 1,
+      kept: 2,
+    });
+
+    expect(await readRecurring(water.id).catch(() => null)).toBeNull();
+    expect(await exists(third.id)).toBe(false);
+    expect(await eventCount(third.id)).toBe(0);
+    for (const kept of [first, second]) {
+      const now = await read(kept.id);
+      expect(now.recurring).toBe("");
+      expect(now.version).toBe(kept.version + 2); // 完成或跳过时 +1，删周期事项时又 +1
+      expect(await eventCount(kept.id)).toBe(2);
+    }
+    expect((await read(first.id)).state).toBe("done");
+    expect((await read(second.id)).state).toBe("abandoned");
+  });
+
+  test("挪过日期的那一期留在日程里，变成普通任务：完成时不再推下一期", async () => {
+    // 提前 2 天进日程：第 0 天进来，到期是第 2 天
+    const water = await newRecurring({
+      next_due: addDays(DAY, 2),
+      remind_days: [2],
+    });
+    const period = await enter(water, 0);
+    // 到期前挪：调整计划，只改哪天做
+    await submit(moveTask(period, { date: addDays(DAY, 1) }, on(0)));
+
+    expect(await deleteRecurring(pb, water.id)).toEqual({
+      removed: 0,
+      kept: 1,
+    });
+    const kept = await read(period.id);
+    expect(kept).toMatchObject({
+      state: "scheduled",
+      recurring: "",
+      planned_date: addDays(DAY, 1),
+    });
+    // 没有周期事项也能完成，只改它自己
+    const done = completeTask(kept, on(1));
+    expect(done.ok && done.recurringUpdates).toBeFalsy();
+    await submit(done);
+  });
+
+  test("拿着删除前的版本号改留下的那一期：版本冲突，刷新后是普通任务", async () => {
+    // 提前 2 天进日程：第 0 天进来，到期是第 2 天
+    const water = await newRecurring({
+      next_due: addDays(DAY, 2),
+      remind_days: [2],
+    });
+    const period = await enter(water, 0);
+    await submit(moveTask(period, { date: addDays(DAY, 1) }, on(0)));
+    const stale = await read(period.id);
+    await deleteRecurring(pb, water.id);
+
+    const failure = await submitWrites(pb, {
+      creates: [],
+      updates: [
+        { id: stale.id, version: stale.version, changes: { title: "改名" } },
+      ],
+      events: [],
+    }).then(
+      () => null,
+      (error: unknown) => classifyError(error),
+    );
+    expect(failure).toEqual({ kind: "stale" });
+  });
+
+  test("停用的、一期都没进过日程的也能删", async () => {
+    const water = await newRecurring({ next_due: addDays(DAY, 20) });
+    await submit(setStopped(water, true, ctx));
+    expect(await deleteRecurring(pb, water.id)).toEqual({
+      removed: 0,
+      kept: 0,
+    });
+    expect(await readRecurring(water.id).catch(() => null)).toBeNull();
+  });
+
+  test("已经删掉的再删一次：算别处改过", async () => {
+    const water = await newRecurring();
+    await deleteRecurring(pb, water.id);
+    expect(await recurringFailure(water.id)).toEqual({ kind: "stale" });
+  });
+
+  test("要登录；经普通的记录接口照旧删不了周期事项", async () => {
+    const water = await newRecurring();
+    expect(
+      (
+        await server.anonymous("POST", "/api/recurring/delete", {
+          id: water.id,
+        })
+      ).status,
+    ).toBe(401);
+    expect(
+      (
+        await server.user(
+          "DELETE",
+          `/api/collections/recurring/records/${water.id}`,
+        )
+      ).status,
+    ).toBe(403);
+    expect((await readRecurring(water.id)).id).toBe(water.id);
   });
 });

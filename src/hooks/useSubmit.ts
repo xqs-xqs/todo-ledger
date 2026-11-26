@@ -16,13 +16,14 @@ import { requireAuth } from "@/data/auth";
 import { pb } from "@/data/client";
 import { classifyError, type Failure } from "@/data/errors";
 import { markOffline, useOffline } from "@/data/offline";
-import { deleteItem } from "@/data/deletion";
+import { deleteItem, deleteRecurring } from "@/data/deletion";
 import { canQueue, outbox } from "@/data/outbox";
 import { reorderBatches, submitWrites, type Writes } from "@/data/writes";
 import type {
   ActionResult,
   ItemUpdate,
   NewTag,
+  Recurring,
   RejectReason,
 } from "@/domain/types";
 
@@ -118,6 +119,26 @@ export function useSubmit() {
     return outcome === "saved";
   }
 
+  /**
+   * 整条删掉一个周期事项（v0.3 M54），成功返回 true：日程里没动过的那一期一起删，以前的几期留着。
+   * 已经在别处删了，提示后刷新；离线时删不了。
+   */
+  async function removeRecurring(recurring: Pick<Recurring, "id" | "name">) {
+    if (offline) {
+      toast.warning(copy.deletion.offline);
+      return false;
+    }
+    const outcome = await perform(
+      async () => void (await deleteRecurring(pb, recurring.id)),
+      { retry: () => void removeRecurring(recurring) },
+      { staleMessage: copy.deletion.recurring.stale },
+    );
+    if (outcome === "saved") {
+      toast.success(copy.deletion.recurring.done(recurring.name));
+    }
+    return outcome === "saved";
+  }
+
   /** 排顺序（只改 rank）：整列重新编号时可能超过 batch 的上限，分几批依次提交。 */
   async function reorder(
     updates: readonly ItemUpdate[],
@@ -209,6 +230,7 @@ export function useSubmit() {
     run,
     add,
     remove,
+    removeRecurring,
     busy: busy || offline,
     /** 正在提交（不算离线）：新增的按钮看它，离线时照样能加 */
     submitting: busy,
