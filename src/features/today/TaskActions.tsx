@@ -11,8 +11,9 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { copy } from "@/copy";
-import { usePoolItems, useRecurring } from "@/data/queries";
+import { useItemActions, usePoolItems, useRecurring } from "@/data/queries";
 import { addDays, type DateString } from "@/domain/dates";
+import { isUntouched } from "@/domain/deletion";
 import { isPastDeadline } from "@/domain/due";
 import {
   countInPool,
@@ -32,6 +33,8 @@ import {
   type SplitPart,
 } from "@/domain/schedule";
 import type { Item, NewTag, Settings, Tag } from "@/domain/types";
+import { DeleteButton } from "@/features/deletion/DeleteButton";
+import { DeleteRecurringButton } from "@/features/deletion/DeleteRecurringButton";
 import { EditItemForm } from "@/features/pools/EditItemForm";
 import { editValues, type EditValues } from "@/features/pools/editValues";
 import { EvictPicker } from "@/features/pools/EvictPicker";
@@ -77,6 +80,8 @@ const MENU: Step = { kind: "menu" };
  * 拆分先写子任务再选标签。顺延、放回、放弃直接选标签；放回时池子满了，再在池子里完成或放弃一条，一起提交。
  * 选中标签就提交。失败时对话框不关，选好的日期、写好的子任务都留着。
  * 周期事项的那一期没有拆分、放回（domain 也拒绝）；放弃就是跳过这一期，提示下一期哪天到期。
+ * 建了以后没处理过的，菜单最下面有“删除”（v0.3 M53），点两次确认；
+ * 周期事项那一期没动过的，删除是删整条周期事项（M54），确认时写明。
  */
 export function TaskActions({
   item,
@@ -112,6 +117,12 @@ export function TaskActions({
     items: pooled.data ?? [],
   });
   const poolName = copy.pools.names[item.pool];
+  // 能不能删要看操作记录（v0.3 M53）：只在卡片上打开菜单时取
+  const actions = useItemActions(
+    start.kind === "menu" ? [item.id] : [],
+  ).data?.get(item.id);
+  // 周期事项的那一期没动过的，删的是整条周期事项（M54）；挪过日期的算处理过，不要了就放弃
+  const ownRecurring = recurring?.find((entry) => entry.id === item.recurring);
 
   function finish(message?: string) {
     if (message) toast.success(message);
@@ -344,6 +355,14 @@ export function TaskActions({
             >
               {copy.task.abandon}
             </Button>
+            <DeleteButton item={item} actions={actions} onDeleted={onClose} />
+            {ownRecurring && actions && isUntouched(item, actions) && (
+              <DeleteRecurringButton
+                recurring={ownRecurring}
+                hint={copy.deletion.recurring.instanceHint(ownRecurring.name)}
+                onDeleted={onClose}
+              />
+            )}
           </div>
         )}
 

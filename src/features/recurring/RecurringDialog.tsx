@@ -13,6 +13,7 @@ import { copy } from "@/copy";
 import type { DateString } from "@/domain/dates";
 import { activeInstance, editRecurring, setStopped } from "@/domain/recurring";
 import type { Item, Recurring, Settings } from "@/domain/types";
+import { DeleteRecurringButton } from "@/features/deletion/DeleteRecurringButton";
 import { reportRejection, useSubmit } from "@/hooks/useSubmit";
 
 import { RecurringFields } from "./RecurringFields";
@@ -28,7 +29,7 @@ interface Props {
 }
 
 /**
- * 编辑一条周期事项，下面是停用 / 恢复。只提交改了的字段；失败时对话框不关，改到一半的留着。
+ * 编辑一条周期事项，下面是停用 / 恢复和删除（v0.3 M54，点两次确认）。只提交改了的字段；失败时对话框不关，改到一半的留着。
  * 和别的对话框一样，关掉再打开不恢复。
  */
 export function RecurringDialog({
@@ -128,6 +129,12 @@ export function RecurringDialog({
             </p>
           )}
         </div>
+        {/* 停用的也能删 */}
+        <DeleteRecurringButton
+          recurring={recurring}
+          hint={copy.deletion.recurring.hint}
+          onDeleted={onClose}
+        />
       </DialogContent>
     </Dialog>
   );

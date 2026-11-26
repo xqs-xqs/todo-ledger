@@ -108,6 +108,34 @@ test("登录着的连接，别处新建、修改条目后马上收到通知", as
   }
 });
 
+test("经删除接口删掉的条目（v0.3 M52）也推过来，别的设备按“记录不在了”刷新", async () => {
+  const created = await pb.user<{ id: string }>(
+    "POST",
+    "/api/collections/items/records",
+    { pool: "unscheduled", state: "pooled", title: "加错了" },
+  );
+  await pb.user("POST", "/api/collections/events/records", {
+    item: created.body.id,
+    action: "create",
+    at: new Date().toISOString(),
+    logical_date: "2027-03-10",
+  });
+  const stream = await listen(["items"], userToken);
+  try {
+    const deleted = await pb.user("POST", "/api/items/delete", {
+      id: created.body.id,
+    });
+    expect(deleted.status).toBe(200);
+    const event = await stream.next(3_000);
+    expect(JSON.parse(event!.data)).toMatchObject({
+      action: "delete",
+      record: { id: created.body.id },
+    });
+  } finally {
+    stream.close();
+  }
+});
+
 test("推送连接也是压缩的，消息照样一条条到", async () => {
   const stream = await listen(["settings"], userToken);
   try {
