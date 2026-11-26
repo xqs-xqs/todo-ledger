@@ -84,6 +84,7 @@ export function pendingItems(entries: readonly OutboxEntry[]): Item[] {
       return {
         note: "",
         url: "",
+        platform: "",
         pooled_at: "",
         renew_count: 0,
         renewed_date: "",

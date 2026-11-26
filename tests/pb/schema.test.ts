@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, expect, test } from "vitest";
 
+import { AI_SOURCES } from "../../src/domain/links.ts";
 import { startPocketBase, type TestServer } from "./server.ts";
 
 let pb: TestServer;
@@ -161,6 +162,23 @@ test("操作记录的原池、新池只能是池子的标识", async () => {
   const wrong = await event("nope");
   expect(wrong.status).toBe(400);
   expect(Object.keys(wrong.body.data)).toEqual(["to_pool"]);
+});
+
+test("待看回答的来源（M24）：能存三个 AI，别的值不行", async () => {
+  const answer = (platform: string) =>
+    pb.user<{ platform: string; data: Record<string, unknown> }>(
+      "POST",
+      "/api/collections/items/records",
+      { pool: "answer", state: "pooled", title: "回答", platform },
+    );
+  for (const source of AI_SOURCES) {
+    const saved = await answer(source);
+    expect(saved.status, source).toBe(200);
+    expect(saved.body.platform).toBe(source);
+  }
+  const wrong = await answer("deepseek");
+  expect(wrong.status).toBe(400);
+  expect(Object.keys(wrong.body.data)).toEqual(["platform"]);
 });
 
 test("枚举和日期格式由表结构把关", async () => {

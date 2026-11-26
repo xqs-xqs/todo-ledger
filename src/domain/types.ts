@@ -3,6 +3,7 @@
 
 import type { DateString } from "./dates";
 import type { DelayLevels } from "./delay";
+import type { Platform } from "./links";
 
 /**
  * 池子的英文标识（周期事项单独一张表，不在这里）。界面上按这个顺序排：
@@ -61,6 +62,11 @@ export interface Item {
   title: string;
   note: string;
   url: string;
+  /**
+   * 自己选的来源（v0.3：待看回答选是哪个 AI 的，见 links.ts），没选是空字符串。
+   * 标题前的图标没选时按链接现算（sourceOf），认出来的平台不存在这里
+   */
+  platform: Platform | "";
   /** 入池时间（UTC 时间点）。新建进池子、放回时记下；换池不变 */
   pooled_at: string;
   /** 续期次数。放回时清零（见 expiry.ts） */
@@ -174,6 +180,7 @@ export type NewItem = Pick<
       Item,
       | "note"
       | "url"
+      | "platform"
       | "pooled_at"
       | "reschedule_count"
       | "defer_streak"

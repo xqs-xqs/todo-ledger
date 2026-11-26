@@ -5,7 +5,6 @@ import {
   countInPool,
   editItem,
   evictItem,
-  normalizeUrl,
   oldestInPool,
   poolList,
   poolShortfall,
@@ -44,6 +43,7 @@ const pooled = (overrides: Partial<Item> = {}): Item => ({
   title: "整理照片",
   note: "",
   url: "",
+  platform: "",
   pooled_at: "2026-11-01 09:00:00.000Z",
   renew_count: 0,
   renewed_date: "",
@@ -125,30 +125,6 @@ describe("列表", () => {
   });
 });
 
-describe("normalizeUrl：链接", () => {
-  test("完整的网址原样留下（规范化写法）", () => {
-    expect(normalizeUrl(" https://www.bilibili.com/video/BV1xx ")).toBe(
-      "https://www.bilibili.com/video/BV1xx",
-    );
-  });
-
-  test("没写协议的补上 https://", () => {
-    expect(normalizeUrl("mp.weixin.qq.com/s/abc")).toBe(
-      "https://mp.weixin.qq.com/s/abc",
-    );
-    expect(normalizeUrl("example.com:8080/x")).toBe(
-      "https://example.com:8080/x",
-    );
-  });
-
-  test("空的是空字符串；不像网址的是 null", () => {
-    expect(normalizeUrl("  ")).toBe("");
-    expect(normalizeUrl("随便写的字")).toBeNull();
-    expect(normalizeUrl("javascript:alert(1)")).toBeNull();
-    expect(normalizeUrl("ftp://example.com/file")).toBeNull();
-  });
-});
-
 describe("addToPool：新建进池子", () => {
   test("状态池中、记下入池时间，没有日期；记一条新建，写上进了哪个池子", () => {
     const result = addToPool(
@@ -171,6 +147,7 @@ describe("addToPool：新建进池子", () => {
           title: "为什么天是蓝的",
           note: "查一下瑞利散射",
           url: "",
+          platform: "",
           pooled_at: NOON.toISOString(),
           planned_date: "",
           original_date: "",
@@ -203,6 +180,20 @@ describe("addToPool：新建进池子", () => {
         ctx(),
       ),
     ).toEqual({ ok: false, reason: "invalid_url" });
+  });
+
+  test("待看回答自己选的来源存进 platform；不选是空的", () => {
+    const claude = addToPool(
+      { id: "new1", pool: "answer", title: "数据库选型", source: "claude" },
+      ctx(),
+    );
+    expect(claude.ok && claude.creates[0]?.platform).toBe("claude");
+    const none = addToPool(
+      { id: "new2", pool: "video", title: "看个视频", url: "b23.tv/x" },
+      ctx(),
+    );
+    // 认出来的平台不存，图标按链接现算（links.ts 的 sourceOf）
+    expect(none.ok && none.creates[0]?.platform).toBe("");
   });
 
   test("标题为空被拒绝", () => {
@@ -543,6 +534,24 @@ describe("editItem：编辑和换池", () => {
           },
         },
       ],
+      events: [],
+    });
+  });
+
+  test("改来源：换一个 AI、或者清掉；没变的不写", () => {
+    const answer = pooled({ pool: "answer", platform: "chatgpt" });
+    const changed = editItem(answer, { platform: "gemini" }, ctx());
+    expect(changed.ok && changed.updates[0]?.changes).toEqual({
+      platform: "gemini",
+    });
+    const cleared = editItem(answer, { platform: "" }, ctx());
+    expect(cleared.ok && cleared.updates[0]?.changes).toEqual({
+      platform: "",
+    });
+    expect(editItem(answer, { platform: "chatgpt" }, ctx())).toEqual({
+      ok: true,
+      creates: [],
+      updates: [],
       events: [],
     });
   });

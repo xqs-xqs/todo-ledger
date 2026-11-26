@@ -91,6 +91,7 @@ class Ledger {
       this.items.set(create.id, {
         note: "",
         url: "",
+        platform: "",
         pooled_at: "",
         renew_count: 0,
         renewed_date: "",
