@@ -135,6 +135,24 @@ export const copy = {
     returned: (pool: string) => `已放回${pool}`,
     abandon: "放弃",
   },
+  /** 截止日期（v0.3）：卡片上“截止 12/1 · 还有 3 天”，新建、编辑时的输入框，挪到截止之后的提示 */
+  due: {
+    /** 新建、编辑表单里输入框前面的字 */
+    label: "截止",
+    field: "截止日期",
+    clear: "不设截止日期",
+    on: (date: string) => `截止 ${date}`,
+    left: (days: number) => (days > 0 ? `还有 ${days} 天` : "今天截止"),
+    over: (days: number) => `已过截止 ${days} 天`,
+    /** 挪日期、改期、安排到时选的日子晚于截止 */
+    pastHint: (date: string) =>
+      `晚于截止日期 ${date}，照样能放，卡片上会写已过截止。`,
+    /** 拖到截止之后，放下后的提示 */
+    movedPast: (moved: string, due: string) =>
+      `已挪到 ${moved}，晚于截止日期 ${due}`,
+    /** 编辑周期事项的那一期 */
+    recurringLocked: "这一期的截止日期就是到期日，改不了。",
+  },
   split: {
     title: "拆成哪几条",
     adjustHint: "还没到原定日期：子任务的原定日期就是各自的日期。",
@@ -542,6 +560,11 @@ export const copy = {
       before: "已拖",
       after: "天起",
     },
+    dueLead: {
+      label: "截止日期提前",
+      unit: "天",
+      hint: "离截止还有这么多天起，卡片上的截止日期变色；池子里设了截止日期的条目这时自动进日程。0 是截止当天。",
+    },
     poolFullListSize: {
       label: "池满时列出",
       unit: "条",
@@ -711,7 +734,7 @@ export const copy = {
     not_idea: "只有灵感能归档",
     invalid_rule: "周期没填对",
     invalid_remind_days: "提前提醒写 0–365 的天数，用逗号分开，最多 10 个",
-    recurring_item: "周期事项不能拆分，也不能放回事项池",
+    recurring_item: "周期事项不能拆分、不能放回事项池，截止日期也改不了",
     recurring_unknown: "周期事项还没加载出来，稍后再试",
     recurring_active: "这一期已经在日程里，处理完再改到期日；要挪就在日程里挪",
   } satisfies Record<RejectReason, string>,

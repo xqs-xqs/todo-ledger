@@ -1,6 +1,7 @@
 // 日期和卡片信息的显示格式。日期本身的计算在 src/domain/dates.ts。
 import { copy } from "@/copy";
 import { diffDays, weekday, type DateString } from "@/domain/dates";
+import type { Deadline } from "@/domain/due";
 import type { Item } from "@/domain/types";
 
 function parts(date: DateString) {
@@ -29,12 +30,14 @@ export function formatShortDate(date: DateString, today: DateString): string {
 /**
  * 卡片上的一行：“原定 11/3 · 已拖 6 天 · 改期 1 次 · 曾放回 1 次”。
  * 拖延、改期、放回是 0 时不显示，免得每张卡片都挂着“已拖 0 天 · 改期 0 次”。
+ * 原定日期就是截止日期的（池子里到了截止自动进来的，v0.3）不写“原定”“已拖”：
+ * 截止那一段（formatDeadline）已经写了同一天，过了截止的天数就是拖延天数。
  * 周期事项的那一期（原定日期就是到期日）：没做完的写“还有 3 天到期”“今天到期”“逾期 2 天”
  * （逾期就是拖延，不再写“已拖”），做完的写“11/13 到期”，后面照样是拖延和改期。
  */
 export function formatTaskMeta(
   item: Pick<Item, "original_date" | "reschedule_count" | "return_count"> &
-    Partial<Pick<Item, "state" | "recurring">>,
+    Partial<Pick<Item, "state" | "recurring" | "due_date">>,
   delay: number,
   today: DateString,
 ): string {
@@ -51,14 +54,34 @@ export function formatTaskMeta(
       .filter(Boolean)
       .join(task.separator);
   }
+  const onDeadline =
+    item.due_date !== undefined &&
+    item.due_date !== "" &&
+    item.due_date === item.original_date;
   return [
-    task.original(formatShortDate(item.original_date, today)),
-    delay > 0 && task.delayed(delay),
+    !onDeadline && task.original(formatShortDate(item.original_date, today)),
+    !onDeadline && delay > 0 && task.delayed(delay),
     item.reschedule_count > 0 && task.rescheduled(item.reschedule_count),
     item.return_count > 0 && task.returnedCount(item.return_count),
   ]
     .filter(Boolean)
     .join(task.separator);
+}
+
+/**
+ * 截止日期那一段（v0.3）：“截止 12/1 · 还有 3 天”“截止 12/1 · 今天截止”，过了截止写“已过截止 2 天”。
+ * 做完的只写“截止 12/1”：还剩几天对它没意义了。
+ */
+export function formatDeadline(
+  deadline: Deadline,
+  today: DateString,
+  done = false,
+): string {
+  const { due } = copy;
+  const on = due.on(formatShortDate(deadline.due, today));
+  if (done) return on;
+  if (deadline.days < 0) return due.over(-deadline.days);
+  return [on, due.left(deadline.days)].join(copy.task.separator);
 }
 
 /**

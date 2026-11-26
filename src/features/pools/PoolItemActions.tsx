@@ -16,6 +16,7 @@ import {
   poolShortfall,
   type Eviction,
 } from "@/domain/pools";
+import type { DateString } from "@/domain/dates";
 import { abandonTask } from "@/domain/schedule";
 import type { Item, NewTag, Pool, Settings, Tag } from "@/domain/types";
 import { TagPicker } from "@/features/today/TagPicker";
@@ -33,6 +34,7 @@ type Step =
 
 interface Props {
   item: Item;
+  today: DateString;
   settings: Settings;
   /** 池子里的条目：换池时数目标池的名额 */
   items: readonly Item[];
@@ -47,6 +49,7 @@ interface Props {
  */
 export function PoolItemActions({
   item,
+  today,
   settings,
   items,
   onComplete,
@@ -165,6 +168,7 @@ export function PoolItemActions({
             onChange={setValues}
             onSave={() => void save()}
             busy={busy}
+            today={today}
           />
         )}
 

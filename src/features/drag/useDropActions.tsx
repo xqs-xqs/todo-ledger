@@ -1,8 +1,11 @@
 import { arrayMove } from "@dnd-kit/sortable";
 import { useState } from "react";
+import { toast } from "sonner";
 
 import { usePoolItems } from "@/data/queries";
+import { copy } from "@/copy";
 import type { DateString } from "@/domain/dates";
+import { isPastDeadline } from "@/domain/due";
 import { moveWithin, orderedList } from "@/domain/order";
 import { editItem, evictItem, type Eviction } from "@/domain/pools";
 import { isDayFull, moveTask, scheduleItem } from "@/domain/schedule";
@@ -16,6 +19,7 @@ import type {
 import { PoolFullDialog } from "@/features/pools/PoolFullDialog";
 import { TaskActions } from "@/features/today/TaskActions";
 import { useSubmit } from "@/hooks/useSubmit";
+import { formatShortDate } from "@/lib/format";
 
 import { dropIntent, listKey, type Dragged, type ListRef } from "./lists";
 import type { DropVerdict } from "./state";
@@ -32,6 +36,7 @@ interface Options {
  * - 同一列里：排顺序（moveWithin）。提交期间先按拖到的顺序显示，失败了回到原来的顺序。
  * - 拖到另一天：到期前直接提交（调整计划）；到期后是改期，接着弹出标签选择，选中即提交。
  * - 池子里的拖到某一天：排进那天，那天满了被拦下。
+ * - 拖到截止日期之后（v0.3）：照样放下，提示一句。
  * - 拖到另一个池子：换池；那个池子满了，弹出它最旧的几条，完成或放弃一条后和换池一起提交。
  */
 export function useDropActions({ settings, today, scheduleItems }: Options) {
@@ -67,6 +72,17 @@ export function useDropActions({ settings, today, scheduleItems }: Options) {
     }
   }
 
+  /** 拖到截止之后（v0.3）：照样放下，提示一句。到期后的改期在标签选择里提示 */
+  function warnPastDeadline(item: Item, date: DateString) {
+    if (!isPastDeadline(item, date)) return;
+    toast.warning(
+      copy.due.movedPast(
+        formatShortDate(date, today),
+        formatShortDate(item.due_date, today),
+      ),
+    );
+  }
+
   /** 同一列里拖到第 index 位（按挪完以后的顺序数） */
   async function reorder(dragged: Dragged, index: number) {
     const { item, from } = dragged;
@@ -100,9 +116,12 @@ export function useDropActions({ settings, today, scheduleItems }: Options) {
         setRescheduling({ item, date: to.date });
         return;
       }
-      await submit(item, result, { retry });
+      if (await submit(item, result, { retry }))
+        warnPastDeadline(item, to.date);
     } else if (intent === "schedule" && to.kind === "day") {
-      await submit(item, scheduleItem(item, { date: to.date }, ctx), { retry });
+      const result = scheduleItem(item, { date: to.date }, ctx);
+      if (await submit(item, result, { retry }))
+        warnPastDeadline(item, to.date);
     } else if (intent === "move_pool" && to.kind === "pool") {
       // 换池要数目标池的名额，池子的条目还没取到时不动
       if (!pooled.data) return;
