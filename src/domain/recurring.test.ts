@@ -225,7 +225,7 @@ describe("进日程", () => {
     );
   });
 
-  test("建一条任务：计划日期、原定日期都是到期日，带名字和备注；记一条新建；周期事项的版本号 +1", () => {
+  test("建一条任务：计划日期、原定日期、截止日期都是到期日，带名字和备注；记一条新建；周期事项的版本号 +1", () => {
     const result = enterSchedule(rent(), { id: "inst1" }, ctx());
 
     expect(result).toEqual({
@@ -241,6 +241,7 @@ describe("进日程", () => {
           original_date: "2026-11-13",
           rank: 0,
           recurring: "rent1",
+          due_date: "2026-11-13",
         },
       ],
       updates: [],

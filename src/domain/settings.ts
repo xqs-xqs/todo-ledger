@@ -26,7 +26,8 @@ type PlainField =
   | "recurring_email_enabled"
   | "recurring_email_to"
   | "recurring_email_time"
-  | "weekly_report_day";
+  | "weekly_report_day"
+  | "due_lead_days";
 
 /** 设置页上的一格。 */
 export type SettingField = PlainField | LevelField | PoolField;
@@ -55,6 +56,7 @@ export const SETTING_FIELDS: readonly SettingField[] = [
   "defer_basis",
   "defer_threshold",
   ...LEVEL_FIELDS,
+  "due_lead_days",
   "pool_full_list_size",
   ...POOLS.map(poolLimitField),
   ...POOLS.map(poolExpiryField),
@@ -78,6 +80,8 @@ export const SETTING_RANGES = {
   pool_expiry_days: { min: 1, max: 365 },
   /** 空着是不限 */
   renew_limit: { min: 1, max: 99 },
+  /** 0 是截止当天才进日程、才变色（v0.3） */
+  due_lead_days: { min: 0, max: 30 },
 } as const;
 
 /**

@@ -3,6 +3,8 @@
 // 进入池子的条目按入池时间插进那个池子的列表（rank，见 order.ts）：新建进池子、放回的入池时间是现在，排在最上面。
 // 池子里的完成、放弃、取消完成和日程共用 schedule.ts 的函数；排进日程是 schedule.ts 的 scheduleItem。
 
+import type { DateString } from "./dates";
+import { checkDueDate } from "./due";
 import { normalizeUrl, type AiSource } from "./links";
 import { entryRank, orderedList } from "./order";
 import { merged, newEvent, reject, todayOf, updated } from "./results";
@@ -125,6 +127,8 @@ export interface NewPoolItem {
   url?: string;
   /** 自己选的来源（待看回答选是哪个 AI 的），不选是空的 */
   source?: AiSource | "";
+  /** 截止日期（v0.3），不设是空的。到了截止前“提前几天”自动进日程（见 due.ts） */
+  due?: DateString;
 }
 
 /**
@@ -140,6 +144,9 @@ export function addToPool(
   if (title === "") return reject("empty_title");
   const url = normalizeUrl(input.url ?? "");
   if (url === null) return reject("invalid_url");
+  const due = input.due ?? "";
+  const dueReason = checkDueDate(due, todayOf(ctx));
+  if (dueReason) return reject(dueReason);
 
   const pooledAt = ctx.now.toISOString();
   const item: NewItem = {
@@ -157,6 +164,7 @@ export function addToPool(
       id: input.id,
       pooled_at: pooledAt,
     }),
+    ...(due !== "" && { due_date: due }),
   };
   const event = newEvent(item.id, "create", ctx, todayOf(ctx), {
     to_pool: input.pool,
@@ -173,6 +181,7 @@ export function addToPool(
  * 放回事项池：日程里没处理的任务回到它来的池子，要标签。清掉计划日期，拖延计数停止；
  * 入池时间重新记，“曾放回次数” +1，续期次数和续期日清零（等于重新进池子，过期重新计时，见 expiry.ts）。
  * 原定日期、改期次数留着，再排进日程时重新算（见 scheduleItem）。
+ * 截止日期清空（v0.3）：不清的话，快到截止的放回后马上又自动进日程，放回等于没用；要的话放回后重新设。
  * 池子满了拒绝为 pool_full；给了 evict 就先腾出那一条，两件事一次提交。
  * 周期事项的那一期不能放回（recurring_item）。
  */
@@ -196,6 +205,7 @@ export function returnToPool(
       return_count: item.return_count + 1,
       renew_count: 0,
       renewed_date: "",
+      due_date: "",
       rank: poolRank(ctx.items, item.pool, {
         id: item.id,
         pooled_at: pooledAt,
@@ -217,6 +227,8 @@ export interface ItemEdit {
   url?: string;
   /** 自己选的来源，空的是不选（图标按链接现算） */
   platform?: AiSource | "";
+  /** 截止日期（v0.3），空的是不设 */
+  due_date?: DateString;
   pool?: Pool;
 }
 
@@ -225,6 +237,8 @@ export interface ItemEdit {
  * 改了所属池子记一条“移池”，不要标签，入池时间不变（换池不重新计时）。
  * 目标池满了拒绝为 pool_full，给了 evict 就一进一出。
  * 日程里的任务只能改文字、不能换池：它的池子记的是从哪儿来的，放回时回那里。
+ * 截止日期（v0.3）和文字一样随便改、不记操作记录；改成的日子不能早于今天（没改的不查，过了截止的照样能改别的）。
+ * 周期事项那一期的截止日期就是到期日，不能改（recurring_item）。
  * 什么都没改时返回空的写入。
  */
 export function editItem(
@@ -253,6 +267,12 @@ export function editItem(
   }
   if (input.platform !== undefined && input.platform !== item.platform) {
     changes.platform = input.platform;
+  }
+  if (input.due_date !== undefined && input.due_date !== item.due_date) {
+    if (item.recurring !== "") return reject("recurring_item");
+    const reason = checkDueDate(input.due_date, todayOf(ctx));
+    if (reason) return reject(reason);
+    changes.due_date = input.due_date;
   }
 
   const target = input.pool ?? item.pool;

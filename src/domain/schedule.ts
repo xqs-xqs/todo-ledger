@@ -7,6 +7,7 @@
 
 import { addDays, isValidDate, type DateString } from "./dates";
 import { taskDelayDays } from "./delay";
+import { checkDueDate } from "./due";
 import { entryRank } from "./order";
 import { closePeriod, reopenPeriod } from "./recurring";
 import {
@@ -73,15 +74,20 @@ export function moveKind(
   return today < item.original_date ? "adjust" : "reschedule";
 }
 
-/** 直接新建一条日程任务。它的“家”是待安排池。 */
+/**
+ * 直接新建一条日程任务。它的“家”是待安排池。
+ * 截止日期（v0.3）可以不设；设了不能早于今天，计划日期晚于截止也行（只提示）。
+ */
 export function createTask(
-  input: { id: string; title: string; date: DateString },
+  input: { id: string; title: string; date: DateString; due?: DateString },
   ctx: ActionContext,
 ): ActionResult {
   const title = input.title.trim();
   if (title === "") return reject("empty_title");
   const today = todayOf(ctx);
-  const reason = checkTargetDate(input.date, today, ctx);
+  const reason =
+    checkTargetDate(input.date, today, ctx) ??
+    checkDueDate(input.due ?? "", today);
   if (reason) return reject(reason);
 
   const item: NewItem = {
@@ -95,6 +101,7 @@ export function createTask(
       id: input.id,
       original_date: input.date,
     }),
+    ...(input.due && { due_date: input.due }),
   };
   const event = newEvent(item.id, "create", ctx, today, {
     to_date: input.date,
@@ -362,7 +369,7 @@ export function splitDayLoads(
 
 /**
  * 拆分：建几条子任务，各自选日期；原任务关闭为“已拆分”。要标签。
- * 子任务继承所属池子、改期次数和连续顺延次数，parent 指向原任务。
+ * 子任务继承所属池子、改期次数、连续顺延次数和截止日期，parent 指向原任务。
  * 原定日期：原任务已经到期的，子任务继承它，拖延天数照算；还没到期的，
  * 和调整计划一样，子任务的原定日期就是自己的日期。
  * 操作记录：原任务一条拆分（带标签），每条子任务一条新建。
@@ -409,6 +416,7 @@ export function splitTask(
       reschedule_count: item.reschedule_count,
       defer_streak: item.defer_streak,
       parent: item.id,
+      ...(item.due_date !== "" && { due_date: item.due_date }),
     };
   });
   return {

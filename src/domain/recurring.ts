@@ -246,7 +246,7 @@ export function dueForEntry<T extends Recurring>(
 }
 
 /**
- * 这一期进日程：建一条任务，计划日期、原定日期都是到期日，标题和备注取周期事项的；
+ * 这一期进日程：建一条任务，计划日期、原定日期、截止日期（v0.3）都是到期日，标题和备注取周期事项的；
  * 记一条新建。不拦每日上限（PRD：自动进入的不拦，但计入数量）。
  * 周期事项的版本号同时 +1（changes 是空的），两台设备同时建只成功一条。
  */
@@ -273,6 +273,8 @@ export function enterSchedule(
       { id: input.id, original_date: due, pooled_at: "" },
     ),
     recurring: recurring.id,
+    // 这一期的截止日期就是到期日（v0.3），卡片和普通任务的截止日期一个写法
+    due_date: due,
   };
   return {
     ok: true,
