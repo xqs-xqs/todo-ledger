@@ -1,6 +1,6 @@
 // 写入失败的统一分类。界面按分类决定怎么提示：
 // - network：没连上服务器（包括开发代理、反向代理报的 502–504）。输入保留，可以重试。
-// - stale：别处已经改过（版本冲突、记录不在了、要合并的标签刚被合并过）。不重试，刷新后让用户重新操作。
+// - stale：别处已经改过（版本冲突、记录不在了、要合并的标签刚被合并过、要删的条目别处刚处理过）。不重试，刷新后让用户重新操作。
 // - day_full：服务器复核时发现那天满了。刷新后提示。
 // - pool_full：服务器复核时发现池子满了。刷新后提示。
 // - recurring_active：周期事项已经有一期在日程里，不能再有一期（v0.2，取消完成上一期时会碰到）。刷新后提示。
@@ -47,6 +47,7 @@ export function classifyError(error: unknown): Failure {
   if (
     has("version", "version_conflict") ||
     has("tag", "tag_merged") ||
+    has("item", "not_deletable") ||
     statuses.includes(404)
   ) {
     return { kind: "stale" };

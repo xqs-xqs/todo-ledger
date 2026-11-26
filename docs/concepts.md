@@ -23,7 +23,7 @@
 | 概念（通用叫法） | 防的是什么问题 | 在项目里的位置 |
 | --- | --- | --- |
 | 乐观锁（optimistic locking） | 两台设备改同一条，后写的悄悄盖掉先写的 | `pb_hooks/items_checks.js` 里的 `version_required`、`version_conflict`；测试 `tests/pb/items-hooks.test.ts` 里以“乐观锁：”开头的四条。另一个用法：新建一条记录时让它的“上级”（周期事项）的版本号 +1，同一个上级下同时只能建成一条，`src/domain/recurring.ts` 的 `enterSchedule`；测试 `tests/pb/recurring.test.ts` 的“拿着旧的周期事项（这一期已经完成）去建：版本冲突……” |
-| 检查和写入放进同一个事务（transaction；防的那类问题叫 check-then-act 竞态） | 两个请求同时检查“还没满”，然后都写进去，结果超出上限 | `pb_hooks/items_checks.js` 的 `runInTransaction`；测试“两台设备同时往同一天加：不会超出上限”（`tests/pb/items-hooks.test.ts`）、“两台设备同时往同一个池子加：不会超出上限”（`tests/pb/pool-hooks.test.ts`） |
+| 检查和写入放进同一个事务（transaction；防的那类问题叫 check-then-act 竞态） | 两个请求同时检查“还没满”，然后都写进去，结果超出上限 | `pb_hooks/items_checks.js` 的 `runInTransaction`；测试“两台设备同时往同一天加：不会超出上限”（`tests/pb/items-hooks.test.ts`）、“两台设备同时往同一个池子加：不会超出上限”（`tests/pb/pool-hooks.test.ts`）。删除前核对“没处理过”也是同一个道理：`pb_hooks/deletion.js` 的 `deleteItem`，测试“一台设备看到的还没处理过，另一台刚排进日程……”（`tests/pb/deletion.test.ts`） |
 | 原子提交（atomic batch） | 条目改了，操作记录没写上，或者反过来 | `src/data/writes.ts` 的 `batchSteps`；测试“batch 里版本号旧了：整批失败，操作记录也不落库”；同一批里的先后也有讲究，见 `tests/pb/pool-hooks.test.ts` 的“一进一出：同一个 batch 里先关掉一条再进新的，成功；顺序反了整批失败” |
 | 幂等重试（idempotency） | 请求其实存上了但回复丢了，重试后存出两份 | `src/data/ids.ts` 的 `newRecordId`（设备先生成 id）；`src/data/errors.ts` 的 `already_saved`；`src/hooks/useSubmit.ts`；`pb_hooks/items_checks.js` 的 `alreadyExists`（重试时先认出是同一条，名额检查才不会把“重复”掩盖成“满了”）。离线新增的待传队列也靠它不重复：`src/data/outbox.ts` |
 | 服务端复核（server-side validation，不信任客户端） | 绕过界面，或两台设备同时操作，突破每日上限和池子名额 | `pb_hooks/items_checks.js` 的 `day_full`、`pool_full` |
@@ -36,7 +36,7 @@
 | 概念（通用叫法） | 防的是什么问题 | 在项目里的位置 |
 | --- | --- | --- |
 | 只增不改的迁移（schema migration） | 已经有数据的库，表结构和新代码对不上 | `pb_migrations/` 下按编号排的文件；`1794312003_items_done_date.js` 和 `1794312005_events_pools.js` 是给已有的表加字段的例子 |
-| 只增的操作记录（append-only log、audit log） | 统计功能后加时没有历史数据；记录能被改就不可信 | `pb_migrations/1794312000_create_collections.js` 里 `events` 表的 `updateRule: null`、`deleteRule: null`；唯一的例外是标签合并，只能经服务器的一个接口、在一个事务里改（`pb_hooks/tags.pb.js`）；`1794312005_events_pools.js` 在写入时就记下原池和新池，统计时直接数，不用回放历史；周报不另外存，每次从这张表现算（`src/domain/weekly.ts` 的 `weeklyReport`），所以以前的周也能翻 |
+| 只增的操作记录（append-only log、audit log） | 统计功能后加时没有历史数据；记录能被改就不可信 | `pb_migrations/1794312000_create_collections.js` 里 `events` 表的 `updateRule: null`、`deleteRule: null`；例外只有两处，都只能经服务器的一个接口、在一个事务里做：标签合并改历史记录的标签（`pb_hooks/tags.pb.js`），删除建错的条目连同它的记录一起删（`pb_hooks/deletion.pb.js`）；`1794312005_events_pools.js` 在写入时就记下原池和新池，统计时直接数，不用回放历史；周报不另外存，每次从这张表现算（`src/domain/weekly.ts` 的 `weeklyReport`），所以以前的周也能翻 |
 | 用计算代替定时任务（derived state） | 定时任务漏跑，或者两台设备各跑一次 | `src/domain/today.ts` 的 `isPendingToday`、`todayList`：顺延不改数据，今天列表是按日期算出来的 |
 | 定时备份、异地副本（scheduled backup、off-site copy） | 硬盘坏了，数据全丢；数据和备份在同一块硬盘上，一起丢 | `pb_migrations/1794312004_scheduled_backups.js`、`1794312006_backup_check_every_10min.js`；`pb_hooks/backups.js` 的 `alreadyBackedUpToday`（一天一份）、`copyToBackupDir`（拷到网盘文件夹）；测试 `tests/pb/backups.test.ts` |
 | 顺序值取中间值（fractional indexing） | 拖动一条就要把整个列表的序号重写一遍：写得多，还会和另一台设备同时改的条目撞版本号 | `src/domain/order.ts` 的 `entryRank`、`moveWithin`（间隔用尽才整列重新编号）；测试 `src/domain/order.test.ts` 的“一直往同一个地方插也不会乱” |
