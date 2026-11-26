@@ -113,8 +113,8 @@ export const BASELINE_WEEKS = 4;
  */
 export const LONGEST_COUNT = 5;
 
-/** 到期没做成时的处理动作（完成不算：补勾的是其实做了） */
-const LEFTOVER_ACTIONS: ReadonlySet<EventAction> = new Set([
+/** 到期没做成时的处理动作（完成不算：补勾的是其实做了）。热力图（heatmap.ts）用同一个口径。 */
+export const LEFTOVER_ACTIONS: ReadonlySet<EventAction> = new Set([
   "defer",
   "reschedule",
   "split",
@@ -163,7 +163,9 @@ interface WeekStats {
 }
 
 /** 是不是“到期没做成”：计划在那天，在那天或之后被顺延、改期、拆分、放回、放弃。 */
-function isLeftover(event: WeekEvent): boolean {
+export function isLeftover(
+  event: Pick<WeekEvent, "action" | "from_date" | "logical_date">,
+): boolean {
   return (
     LEFTOVER_ACTIONS.has(event.action) &&
     event.from_date !== "" &&

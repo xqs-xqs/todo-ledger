@@ -73,6 +73,7 @@
 | 服务器推送（server push、SSE；订阅变化也叫 pub/sub） | 一台设备改了，另一台开着的一直显示旧的，要切走再切回来才变 | `src/data/realtime.ts` 的 `startRealtime`：推送只当“该重新取了”的信号，不拿推来的记录直接改本机数据；断开过一阵再连上时整页重取一次，补上断开期间漏掉的（`shouldRefetchOnReconnect`）。测试 `tests/pb/realtime.test.ts` |
 | 离线缓存网页（service worker；打开页面网络优先 network-first，缓存的那套叫 app shell） | 没网时打不开网页；反过来缓存优先的话，发布后一直用旧版本，存到一半断网还会留下“新页面配旧脚本”的白屏 | `src/sw/worker.ts` 的 `page`、`replaceShell`（先把引用的文件存齐，最后才换页面）；规则和测试在 `src/sw/shell.ts`、`src/sw/shell.test.ts` |
 | 读取失败时用本地副本（stale-if-error、graceful degradation） | 没连上服务器时整页“加载失败”，手里存着的数据也看不到 | `src/data/snapshot.ts` 的 `withSnapshot`（只在“没连上”时用快照，登录失效、数据坏了照常报错）；测试 `src/data/snapshot.test.ts` |
+| 只取要用的字段（projection；取多了叫 over-fetching） | 热力图要 6 个月的数据，照周报那样把操作记录连同条目整条取回来，原样约 870 KB，手机上慢，服务器出流量也多 | `src/data/heatmap.ts` 的 `fetchHeatmapData`（`fields` 只要几项，动作和日期先在服务器上筛）；测试 `tests/pb/heatmap.test.ts` 的“流量：取 6 个月……”。周报的 `src/data/weekly.ts` 也只取要用的几项。没再往前一步在服务器上按天汇总（aggregation push-down），原因见 `docs/milestones.md` 技术约定“完成率热力图” |
 | HTTP 压缩（gzip、Content-Encoding） | 网页脚本原样要传 550 KB，手机第一次打开慢，服务器出流量也多 | `pb_hooks/gzip.pb.js`；测试 `tests/pb/realtime.test.ts` 的“网页和接口都压缩，浏览器没说能解压时不压缩”“推送连接也是压缩的，消息照样一条条到” |
 
 ## 发布
