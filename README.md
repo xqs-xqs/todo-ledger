@@ -4,7 +4,7 @@
 
 > 一本给拖延记账的待办账本：没做完的事不会消失，每一次顺延、改期、放弃都记在账上。
 
-![Status](https://img.shields.io/badge/status-in%20daily%20use%20%C2%B7%20v0.3%20planned-blue)
+![Status](https://img.shields.io/badge/status-in%20daily%20use%20%C2%B7%20v0.3%20in%20progress-blue)
 ![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white)
 ![React](https://img.shields.io/badge/React-20232A?logo=react&logoColor=61DAFB)
 ![PocketBase](https://img.shields.io/badge/PocketBase-B8DBE4?logo=pocketbase&logoColor=black)
@@ -44,7 +44,7 @@
 | --- | --- | --- |
 | v0.1 | 日程、收尾仪式、事项池、搜索、设置页、Windows 程序、服务器和手机 | 完成 |
 | v0.2 | 池子过期与续期、周期事项和邮件提醒、周报和标签合并、离线、看板列的隐藏与排序 | 完成 |
-| v0.3 | 链接卡片（解冻）、截止日期、完成率热力图、宽屏拖动分界线调宽窄 | 已规划，未开工 |
+| v0.3 | 链接和来源图标（原来的链接卡片）、截止日期、完成率热力图、宽屏拖动分界线调宽窄 | 进行中：链接和来源图标完成 |
 
 ## 文档
 
