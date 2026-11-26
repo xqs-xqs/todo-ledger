@@ -6,6 +6,46 @@ const fieldError = (status, field, code, message) =>
     [field]: new ValidationError(code, message),
   });
 
+const MS_PER_DAY = 86400000;
+
+/** "YYYY-MM-DD" 往前推几天 */
+function daysBefore(date, days) {
+  const [year, month, day] = date.split("-").map(Number);
+  return new Date(Date.UTC(year, month - 1, day) - days * MS_PER_DAY)
+    .toISOString()
+    .slice(0, 10);
+}
+
+/**
+ * 池子里设了截止日期的条目到了截止前“提前几天”自动进日程（v0.3 M48，src/domain/due.ts 的 enterByDeadline）：
+ * 从池中变成已排期，计划日期、原定日期、截止日期是同一天，截止日期没在这次改，
+ * 而且按服务器的“今天”已经到了截止前提前几天。手动“安排到”截止那天、但还没到提前几天的，照样数名额；
+ * 到了提前几天的，设备本来也会自动把它排进去，手动排和自动排是同一件事。
+ * “今天”按服务器的本机时间和日界线算（发布脚本把时区设成 Asia/Shanghai），和周期事项的邮件提醒用同一个。
+ */
+function isDeadlineEntry(app, record) {
+  const original = record.original();
+  const due = record.getString("due_date");
+  if (
+    original.getString("state") !== "pooled" ||
+    due === "" ||
+    original.getString("due_date") !== due ||
+    record.getString("planned_date") !== due ||
+    record.getString("original_date") !== due
+  ) {
+    return false;
+  }
+  const setting = (key) =>
+    JSON.parse(
+      app.findFirstRecordByData("settings", "key", key).getString("value"),
+    );
+  const today = require(`${__hooks}/recurring_mail.js`).logicalDate(
+    new Date(),
+    setting("day_boundary"),
+  );
+  return daysBefore(due, setting("due_lead_days")) <= today;
+}
+
 module.exports = {
   /**
    * 把“检查 + 写入”放进一个事务：PocketBase 的写事务一次只跑一个，
@@ -68,6 +108,8 @@ module.exports = {
   /**
    * 每日上限：只算计划日期正好是那天、状态是已排期的条目。
    * 只在“新排进这一天”时检查（新建，或计划日期变了）；取消完成不改日期，所以不拦。
+   * 自动进日程的不拦、但计入数量（PRD）：周期事项到了提醒日新建的那一期（M36），
+   * 池子里的条目到了截止前提前几天（v0.3 M48，见 isDeadlineEntry）。
    * 数法和 src/domain/schedule.ts 的 countOnDay 一致，由集成测试对照。
    */
   checkDailyLimit(e) {
@@ -82,6 +124,7 @@ module.exports = {
     ) {
       return;
     }
+    if (!record.isNew() && isDeadlineEntry(e.app, record)) return;
 
     const setting = e.app.findFirstRecordByData(
       "settings",

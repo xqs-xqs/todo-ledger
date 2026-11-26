@@ -32,8 +32,9 @@ export function formatShortDate(date: DateString, today: DateString): string {
  * 拖延、改期、放回是 0 时不显示，免得每张卡片都挂着“已拖 0 天 · 改期 0 次”。
  * 原定日期就是截止日期的（池子里到了截止自动进来的，v0.3）不写“原定”“已拖”：
  * 截止那一段（formatDeadline）已经写了同一天，过了截止的天数就是拖延天数。
- * 周期事项的那一期（原定日期就是到期日）：没做完的写“还有 3 天到期”“今天到期”“逾期 2 天”
- * （逾期就是拖延，不再写“已拖”），做完的写“11/13 到期”，后面照样是拖延和改期。
+ * 周期事项的那一期（原定日期就是到期日）：v0.3 起截止日期就是到期日，和别的截止日期一个写法（见上一条）。
+ * 上线前就进了日程的那一期没有截止日期（迁移没补），还是旧写法：没做完的写“还有 3 天到期”“今天到期”
+ * “逾期 2 天”（逾期就是拖延，不再写“已拖”），做完的写“11/13 到期”，后面照样是拖延和改期。
  */
 export function formatTaskMeta(
   item: Pick<Item, "original_date" | "reschedule_count" | "return_count"> &
@@ -42,7 +43,7 @@ export function formatTaskMeta(
   today: DateString,
 ): string {
   const { task } = copy;
-  if (item.recurring) {
+  if (item.recurring && !item.due_date) {
     const done = item.state === "done";
     return [
       done

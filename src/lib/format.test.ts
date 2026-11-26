@@ -209,3 +209,22 @@ describe("截止日期（v0.3）", () => {
     ).toBe("原定 11/8 · 已拖 2 天");
   });
 });
+
+test("周期事项的那一期（v0.3 起有截止日期）：和截止日期一个写法，不写“还有 N 天到期”", () => {
+  const period = {
+    original_date: "2026-11-13",
+    due_date: "2026-11-13",
+    reschedule_count: 0,
+    return_count: 0,
+    recurring: "rent1",
+    state: "scheduled" as const,
+  };
+  expect(formatTaskMeta(period, 0, TODAY)).toBe("");
+  expect(formatTaskMeta({ ...period, reschedule_count: 1 }, 0, TODAY)).toBe(
+    "改期 1 次",
+  );
+  // 上线前就进了日程的那一期没有截止日期：照旧
+  expect(formatTaskMeta({ ...period, due_date: "" }, 0, TODAY)).toBe(
+    "还有 3 天到期",
+  );
+});

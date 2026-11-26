@@ -114,7 +114,10 @@ export const copy = {
     delayed: (days: number) => `已拖 ${days} 天`,
     rescheduled: (count: number) => `改期 ${count} 次`,
     returnedCount: (count: number) => `曾放回 ${count} 次`,
-    /** 周期事项的那一期（v0.2）：没做完的写“还有 3 天到期”“今天到期”“逾期 2 天”，做完的写“11/13 到期” */
+    /**
+     * 周期事项的那一期（v0.2）：没做完的写“还有 3 天到期”“今天到期”“逾期 2 天”，做完的写“11/13 到期”。
+     * v0.3 起改成截止日期的写法（due），只剩上线前就进了日程、没有截止日期的那一期用它
+     */
     dueIn: (days: number) =>
       days > 0
         ? `还有 ${days} 天到期`
