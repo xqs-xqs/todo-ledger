@@ -1,6 +1,7 @@
 import type { FormEvent } from "react";
 import { toast } from "sonner";
 
+import { DueDateField } from "@/components/due-date-field";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { copy } from "@/copy";
@@ -28,11 +29,27 @@ interface Props {
 /**
  * 写了一半的新任务，关掉程序再打开还在（存在本机）。date 是空字符串表示“今天”。
  * 提交前就定好的 id 也一起存着：重试时沿用，服务器不会存出两条，关掉再打开后重试也一样。
+ * due（截止日期，v0.3）是后加的：以前存的草稿没有它，当作不设。
  */
-const newDraft = () => ({ id: newRecordId(), title: "", date: "" });
-const isDraft = (value: unknown) => hasStrings(value, ["id", "title", "date"]);
+interface Draft {
+  id: string;
+  title: string;
+  date: string;
+  due?: string;
+}
+const newDraft = (): Draft => ({
+  id: newRecordId(),
+  title: "",
+  date: "",
+  due: "",
+});
+const isDraft = (value: unknown): value is Draft =>
+  hasStrings(value, ["id", "title", "date"]);
 
-/** 直接新建一条任务：默认今天，可以选今天及以后的日期。离线时也能加，先存在本机（v0.2 M42）。 */
+/**
+ * 直接新建一条任务：默认今天，可以选今天及以后的日期；截止日期可以不设（v0.3）。
+ * 离线时也能加，先存在本机（v0.2 M42）。
+ */
 export function NewTaskForm({
   today,
   settings,
@@ -48,6 +65,10 @@ export function NewTaskForm({
     setDraft((current) => ({ ...current, title: value }));
   const setPickedDate = (value: string) =>
     setDraft((current) => ({ ...current, date: value }));
+  // 存着的截止日期已经过了（草稿放了好几天）就当作不设，不然一提交就被拒绝
+  const due = draft.due !== undefined && draft.due >= today ? draft.due : "";
+  const setDue = (value: string) =>
+    setDraft((current) => ({ ...current, due: value }));
   const { add, submitting } = useSubmit();
   // 离线时加了还没传上的也占名额（v0.2 M42）
   const pending = pendingItems(useOutbox());
@@ -56,7 +77,7 @@ export function NewTaskForm({
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
     const result = createTask(
-      { id, title, date },
+      { id, title, date, due },
       { now: new Date(), settings, items: [...items, ...pending] },
     );
     // 失败时什么都不清，输入框里的内容留着，再点一次就是重试；
@@ -85,7 +106,13 @@ export function NewTaskForm({
         value={title}
         onChange={(event) => setTitle(event.target.value)}
       />
-      <div className="flex items-center gap-2">
+      {/* 窄屏上日期、截止、“添加”一行放不下时折行；排成一行的（周视图上面）不折 */}
+      <div
+        className={cn(
+          "flex items-center gap-2",
+          inline ? "shrink-0" : "flex-wrap",
+        )}
+      >
         <Input
           type="date"
           aria-label={copy.today.date}
@@ -99,6 +126,7 @@ export function NewTaskForm({
             )
           }
         />
+        <DueDateField value={due} onChange={setDue} min={today} />
         <Button type="submit" className="ml-auto" disabled={submitting}>
           {copy.today.add}
         </Button>

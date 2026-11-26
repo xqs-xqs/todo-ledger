@@ -91,6 +91,7 @@ export function parseSettings(rows: readonly SettingRow[]): Settings {
     ),
     recurring_email_time: read("recurring_email_time", isTimeOfDay),
     weekly_report_day: read("weekly_report_day", isWeekday),
+    due_lead_days: read("due_lead_days", isCount),
   };
 }
 

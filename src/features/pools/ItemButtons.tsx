@@ -63,6 +63,7 @@ export function ItemButtons({
       {actionsOpen && (
         <PoolItemActions
           item={item}
+          today={today}
           settings={settings}
           items={items}
           onComplete={onComplete}

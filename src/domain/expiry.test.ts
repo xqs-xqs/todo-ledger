@@ -51,6 +51,7 @@ const pooled = (overrides: Partial<Item> = {}): Item => ({
   renewed_date: "",
   planned_date: "",
   original_date: "",
+  due_date: "",
   done_date: "",
   reschedule_count: 0,
   return_count: 0,

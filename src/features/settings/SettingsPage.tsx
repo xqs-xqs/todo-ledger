@@ -177,6 +177,13 @@ export function SettingsPage({ settings, onBack }: Props) {
                 />
               ))}
             </div>
+            <NumberRow
+              label={copy.settings.dueLead.label}
+              unit={copy.settings.dueLead.unit}
+              hint={copy.settings.dueLead.hint}
+              range={SETTING_RANGES.due_lead_days}
+              {...field("due_lead_days")}
+            />
           </Section>
 
           <Section title={copy.settings.sections.pools}>

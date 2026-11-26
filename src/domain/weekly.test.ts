@@ -95,6 +95,7 @@ class Ledger {
         pooled_at: "",
         renew_count: 0,
         renewed_date: "",
+        due_date: "",
         done_date: "",
         reschedule_count: 0,
         return_count: 0,

@@ -141,6 +141,7 @@ export function PoolsPage({
                 pool={pool}
                 settings={settings}
                 items={items}
+                today={today}
               />
               <PoolItems
                 pool={pool}

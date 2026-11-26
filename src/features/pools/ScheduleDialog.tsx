@@ -12,6 +12,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { copy } from "@/copy";
 import { addDays, type DateString } from "@/domain/dates";
+import { isPastDeadline } from "@/domain/due";
 import { countOnDay, isDayFull, scheduleItem } from "@/domain/schedule";
 import type { Item, Settings } from "@/domain/types";
 import { useSubmit } from "@/hooks/useSubmit";
@@ -117,6 +118,12 @@ export function ScheduleDialog({
             {copy.schedule.confirm}
           </Button>
         </form>
+        {/* 排到截止之后（v0.3）：提示一句，照样能排 */}
+        {isPastDeadline(item, date) && (
+          <p className="text-delay-2 text-sm">
+            {copy.due.pastHint(formatShortDate(item.due_date, today))}
+          </p>
+        )}
       </DialogContent>
     </Dialog>
   );

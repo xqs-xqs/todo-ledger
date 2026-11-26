@@ -1,7 +1,9 @@
+import { DueDateField } from "@/components/due-date-field";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { copy } from "@/copy";
+import type { DateString } from "@/domain/dates";
 import { POOL_FIELDS } from "@/domain/pools";
 import { POOLS, type Pool } from "@/domain/types";
 import { cn } from "@/lib/utils";
@@ -18,6 +20,10 @@ interface Props {
   busy: boolean;
   /** 不能换池（日程里的任务）：不显示“所属池子” */
   poolLocked?: boolean;
+  /** 截止日期最早能改到哪天 */
+  today: DateString;
+  /** 截止日期改不了（周期事项的那一期：截止日期就是到期日） */
+  dueLocked?: boolean;
 }
 
 /**
@@ -25,6 +31,7 @@ interface Props {
  * 新池子没有的字段，里面有内容就照样显示，不让内容藏起来。
  * 待看视频、待看文章的链接框能粘分享文字；待看回答能改是哪个 AI 的回答（v0.3 M25）。
  * 灵感和本来就有换行的标题用多行输入，单行输入框会把换行吞掉。
+ * 截止日期（v0.3）每个池子都能设，改它不记操作记录；周期事项的那一期改不了，下面写原因。
  */
 export function EditItemForm({
   values,
@@ -32,6 +39,8 @@ export function EditItemForm({
   onSave,
   busy,
   poolLocked = false,
+  today,
+  dueLocked = false,
 }: Props) {
   const fields = POOL_FIELDS[values.pool];
   const showNote = fields.note || values.note !== "";
@@ -85,6 +94,17 @@ export function EditItemForm({
           value={values.platform}
           onChange={(platform) => set({ platform })}
         />
+      )}
+      <DueDateField
+        value={values.due_date}
+        onChange={(due_date) => set({ due_date })}
+        min={today}
+        disabled={dueLocked}
+      />
+      {dueLocked && (
+        <p className="text-muted-foreground text-xs">
+          {copy.due.recurringLocked}
+        </p>
       )}
       <div className="flex items-center gap-2">
         {!poolLocked && (

@@ -45,6 +45,7 @@ test("迁移建好的表，字段和 PRD 的数据模型一致", async () => {
       "renewed_date",
       "planned_date",
       "original_date",
+      "due_date",
       "done_date",
       "reschedule_count",
       "return_count",
@@ -136,6 +137,7 @@ test("默认设置和 PRD“设置项一览”一致", async () => {
     recurring_email_to: "",
     recurring_email_time: "09:00",
     weekly_report_day: 0,
+    due_lead_days: 3,
   });
 });
 
@@ -207,4 +209,20 @@ test("定时备份已开启：每 10 分钟检查一次（一天只做一次，�
   }>("GET", "/api/settings");
 
   expect(body.backups).toMatchObject({ cron: "*/10 * * * *", cronMaxKeep: 7 });
+});
+
+test("截止日期（M46）：只收 YYYY-MM-DD，空着是没设", async () => {
+  const create = (due_date: string) =>
+    pb.user<{ due_date: string; data: Record<string, unknown> }>(
+      "POST",
+      "/api/collections/items/records",
+      { pool: "buy", state: "pooled", title: "买车票", due_date },
+    );
+  const saved = await create("2026-12-01");
+  expect(saved.status).toBe(200);
+  expect(saved.body.due_date).toBe("2026-12-01");
+  expect((await create("")).body.due_date).toBe("");
+  const wrong = await create("12/1");
+  expect(wrong.status).toBe(400);
+  expect(Object.keys(wrong.body.data)).toEqual(["due_date"]);
 });

@@ -49,7 +49,7 @@ export function WeekPage({
       />
       <NewTaskForm
         inline
-        className="max-w-2xl"
+        className="max-w-3xl"
         today={today}
         settings={settings}
         items={items ?? []}

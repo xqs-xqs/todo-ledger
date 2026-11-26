@@ -6,6 +6,7 @@ import {
   formatLongDate,
   formatPoolMeta,
   formatShortDate,
+  formatDeadline,
   formatTaskMeta,
 } from "./format";
 
@@ -151,4 +152,79 @@ describe("formatClock", () => {
       "2025/12/31 23:59",
     );
   });
+});
+
+describe("截止日期（v0.3）", () => {
+  test("PRD 的例子：截止 12/1 · 还有 3 天", () => {
+    expect(
+      formatDeadline(
+        { due: "2026-12-01", days: 3, level: "near" },
+        "2026-11-28",
+      ),
+    ).toBe("截止 12/1 · 还有 3 天");
+  });
+
+  test("今天截止；过了截止写“已过截止 N 天”", () => {
+    expect(formatDeadline({ due: TODAY, days: 0, level: "near" }, TODAY)).toBe(
+      "截止 11/10 · 今天截止",
+    );
+    expect(
+      formatDeadline({ due: "2026-11-08", days: -2, level: "overdue" }, TODAY),
+    ).toBe("已过截止 2 天");
+  });
+
+  test("做完的只写截止哪天", () => {
+    expect(
+      formatDeadline(
+        { due: "2026-11-08", days: -2, level: "overdue" },
+        TODAY,
+        true,
+      ),
+    ).toBe("截止 11/8");
+  });
+
+  test("原定日期就是截止日期的（自动进日程的）：不写原定和已拖，改期照写", () => {
+    const item = {
+      original_date: "2026-11-08",
+      due_date: "2026-11-08",
+      reschedule_count: 1,
+      return_count: 0,
+    };
+    expect(formatTaskMeta(item, 2, TODAY)).toBe("改期 1 次");
+    expect(formatTaskMeta({ ...item, reschedule_count: 0 }, 2, TODAY)).toBe("");
+  });
+
+  test("截止日期和原定日期不同的：原定、已拖照写", () => {
+    expect(
+      formatTaskMeta(
+        {
+          original_date: "2026-11-08",
+          due_date: "2026-11-20",
+          reschedule_count: 0,
+          return_count: 0,
+        },
+        2,
+        TODAY,
+      ),
+    ).toBe("原定 11/8 · 已拖 2 天");
+  });
+});
+
+test("周期事项的那一期（v0.3 起有截止日期）：和截止日期一个写法，不写“还有 N 天到期”", () => {
+  const period = {
+    original_date: "2026-11-13",
+    due_date: "2026-11-13",
+    reschedule_count: 0,
+    return_count: 0,
+    recurring: "rent1",
+    state: "scheduled" as const,
+  };
+  expect(formatTaskMeta(period, 0, TODAY)).toBe("");
+  expect(formatTaskMeta({ ...period, reschedule_count: 1 }, 0, TODAY)).toBe(
+    "改期 1 次",
+  );
+  // 上线前就进了日程的那一期没有截止日期：照旧
+  expect(formatTaskMeta({ ...period, due_date: "" }, 0, TODAY)).toBe(
+    "还有 3 天到期",
+  );
 });

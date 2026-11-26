@@ -1,8 +1,9 @@
+import { DeadlineText } from "@/components/deadline-text";
+import { copy } from "@/copy";
 import type { DateString } from "@/domain/dates";
 import { isExpired, pooledDate, pooledDays } from "@/domain/expiry";
 import type { Item, Settings } from "@/domain/types";
 import { formatPoolMeta } from "@/lib/format";
-import { cn } from "@/lib/utils";
 
 interface Props {
   item: Item;
@@ -13,6 +14,7 @@ interface Props {
 /**
  * 池子卡片上的“入池 10/1 · 已放 39 天 · 续期 2 次”。过期了的整行用橙色，最后写“已过期”
  * （收尾第 2 步会要求处理它）；没过期的用弱化色。
+ * 设了截止日期的（v0.3）前面多一段“截止 12/1 · 还有 10 天”，颜色按离截止还有几天，和过期各管各的。
  */
 export function PoolMeta({ item, today, settings }: Props) {
   const expired = isExpired(item, today, settings);
@@ -26,13 +28,14 @@ export function PoolMeta({ item, today, settings }: Props) {
     today,
   );
   return (
-    <p
-      className={cn(
-        "text-xs",
-        expired ? "text-delay-2" : "text-muted-foreground",
+    <p className="text-xs">
+      <DeadlineText item={item} today={today} lead={settings.due_lead_days} />
+      {item.due_date !== "" && (
+        <span className="text-muted-foreground">{copy.task.separator}</span>
       )}
-    >
-      {text}
+      <span className={expired ? "text-delay-2" : "text-muted-foreground"}>
+        {text}
+      </span>
     </p>
   );
 }

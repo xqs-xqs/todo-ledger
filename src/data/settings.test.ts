@@ -47,6 +47,7 @@ const DEFAULT_ROWS: SettingRow[] = [
   { key: "recurring_email_to", value: "" },
   { key: "recurring_email_time", value: "09:00" },
   { key: "weekly_report_day", value: 0 },
+  { key: "due_lead_days", value: 3 },
 ];
 
 const withValue = (key: string, value: unknown) =>

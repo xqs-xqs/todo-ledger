@@ -75,6 +75,11 @@ export interface Item {
   renewed_date: DateString;
   planned_date: DateString;
   original_date: DateString;
+  /**
+   * 截止日期（v0.3，见 due.ts），没设是空字符串。计划可以顺延、改期，它不跟着挪。
+   * 周期事项进了日程的那一期，它就是这一期的到期日，不能改
+   */
+  due_date: DateString;
   /** 完成那天（按日界线算），没完成是空字符串 */
   done_date: DateString;
   reschedule_count: number;
@@ -129,6 +134,8 @@ export interface Settings {
   recurring_email_time: string;
   /** 周报在星期几（v0.2，M39）：0 是星期日。这天晚上的收尾多一步看周报，周报的一周截至这天 */
   weekly_report_day: number;
+  /** 截止日期提前几天（v0.3，M46）：池子里设了截止日期的条目这时自动进日程，卡片开始变色 */
+  due_lead_days: number;
 }
 
 /**
@@ -186,6 +193,7 @@ export type NewItem = Pick<
       | "defer_streak"
       | "parent"
       | "recurring"
+      | "due_date"
     >
   >;
 
@@ -247,7 +255,7 @@ export type RejectReason =
   | "not_idea" // 只有灵感能归档
   | "invalid_rule" // 周期规则不对
   | "invalid_remind_days" // 提前提醒的天数不对
-  | "recurring_item" // 周期事项的任务不能拆分、不能放回事项池
+  | "recurring_item" // 周期事项的任务不能拆分、不能放回事项池、不能改截止日期
   | "recurring_unknown" // 这条任务的周期事项还没取到（或者不在了）
   | "recurring_active"; // 这一期已经在日程里，不能改到期日
 

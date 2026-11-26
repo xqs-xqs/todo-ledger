@@ -7,6 +7,8 @@ export interface EditValues {
   url: string;
   /** 自己选的来源（待看回答选是哪个 AI 的，v0.3），空的是不选 */
   platform: AiSource | "";
+  /** 截止日期（v0.3），空的是不设 */
+  due_date: string;
   pool: Pool;
 }
 
@@ -17,6 +19,7 @@ export function editValues(item: Item): EditValues {
     note: item.note,
     url: item.url,
     platform: isAiSource(item.platform) ? item.platform : "",
+    due_date: item.due_date,
     pool: item.pool,
   };
 }

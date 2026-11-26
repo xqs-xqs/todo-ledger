@@ -178,6 +178,7 @@ function PoolColumn({
               pool={pool}
               settings={settings}
               items={items}
+              today={today}
             />
           )}
           {listed.length === 0 ? (

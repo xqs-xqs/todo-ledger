@@ -25,6 +25,7 @@ const SETTINGS: Settings = {
   defer_basis: "delay_days",
   delay_levels: [1, 3, 7],
   pool_full_list_size: 5,
+  due_lead_days: 3,
   pool_limits: {
     idea: 50,
     unscheduled: 20,
@@ -69,7 +70,7 @@ const edits = (
 
 describe("格子和草稿", () => {
   test("每一项设置都有格子：拖延变色三档、池子上限和过期天数每池一格", () => {
-    expect(SETTING_FIELDS).toHaveLength(12 + 3 + 10 + 10);
+    expect(SETTING_FIELDS).toHaveLength(13 + 3 + 10 + 10);
     expect(fieldText(SETTINGS, "delay_levels.1")).toBe("3");
     expect(fieldText(SETTINGS, poolLimitField("buy"))).toBe("15");
     expect(fieldText(SETTINGS, poolExpiryField("buy"))).toBe("30");
@@ -129,6 +130,17 @@ describe("格子和草稿", () => {
       recurring_email_time: { code: "time" },
       recurring_email_enabled: { code: "choice" },
     });
+  });
+
+  test("截止日期提前几天：0–30 天，0 是截止当天才进日程", () => {
+    expect(fieldText(SETTINGS, "due_lead_days")).toBe("3");
+    expect(saveSettings(edits([["due_lead_days", "0"]]), SETTINGS)).toEqual({
+      ok: true,
+      changes: [{ key: "due_lead_days", value: 0 }],
+    });
+    expect(settingProblems(edits([["due_lead_days", "31"]]), SETTINGS)).toEqual(
+      { due_lead_days: { code: "range", min: 0, max: 30 } },
+    );
   });
 
   test("周报在星期几：0（星期日）到 6（星期六），存成数", () => {

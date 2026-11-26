@@ -27,6 +27,7 @@ import { WeekPage } from "@/features/today/WeekPage";
 import { useDevicePref } from "@/hooks/useDevicePref";
 import { useLogicalToday } from "@/hooks/useLogicalToday";
 import { useOutboxUpload } from "@/hooks/useOutboxUpload";
+import { useDeadlineEntry } from "@/hooks/useDeadlineEntry";
 import { useRecurringEntry } from "@/hooks/useRecurringEntry";
 import { useRestoredState } from "@/hooks/useRestoredState";
 import { useReviewReminder } from "@/hooks/useReviewReminder";
@@ -82,6 +83,8 @@ function Home({ settings }: { settings: Settings }) {
   useReviewReminder(settings);
   // 周期事项到了提醒日自动进日程
   useRecurringEntry(settings, today, query.data);
+  // 池子里设了截止日期的条目到了截止前提前几天自动进日程（v0.3）
+  useDeadlineEntry(settings, today, query.data);
   const wide = useWideScreen();
   const [reviewDay, setReviewDay] = useRestoredState<DateString | null>(
     "review-day",

@@ -56,7 +56,7 @@ export function TodayPage({
     isBoolean,
   );
   const { pending, done } = todayList(items, today);
-  const dueSoon = dueSoonList(items, today);
+  const dueSoon = dueSoonList(items, today, settings.due_lead_days);
   const upcoming = upcomingByDate(items, today);
   const card = { today, settings, items };
   const header = (

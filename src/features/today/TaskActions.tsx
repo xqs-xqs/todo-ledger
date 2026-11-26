@@ -13,6 +13,7 @@ import { Input } from "@/components/ui/input";
 import { copy } from "@/copy";
 import { usePoolItems, useRecurring } from "@/data/queries";
 import { addDays, type DateString } from "@/domain/dates";
+import { isPastDeadline } from "@/domain/due";
 import {
   countInPool,
   editItem,
@@ -297,6 +298,15 @@ export function TaskActions({
           <DialogDescription>{description()}</DialogDescription>
         </DialogHeader>
 
+        {/* 挪到截止之后（v0.3）：提示一句，照样能挪。收尾里的顺延不提示 */}
+        {(step.kind === "move" ||
+          (step.kind === "tag" && step.action === "reschedule")) &&
+          isPastDeadline(item, date) && (
+            <p className="text-delay-2 text-sm">
+              {copy.due.pastHint(formatShortDate(item.due_date, today))}
+            </p>
+          )}
+
         {step.kind === "menu" && (
           <div className="grid gap-2">
             <Button
@@ -344,6 +354,8 @@ export function TaskActions({
             onSave={() => void saveEdit()}
             busy={busy}
             poolLocked
+            today={today}
+            dueLocked={isRecurring}
           />
         )}
 
