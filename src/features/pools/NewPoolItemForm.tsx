@@ -5,11 +5,14 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { copy } from "@/copy";
 import { newRecordId } from "@/data/ids";
+import { isAiSource } from "@/domain/links";
 import { POOL_FIELDS } from "@/domain/pools";
 import type { Item, Pool, Settings } from "@/domain/types";
 import { useRestoredState } from "@/hooks/useRestoredState";
 import { hasStrings } from "@/lib/devicePrefs";
 
+import { LinkField } from "./LinkField";
+import { SourcePicker } from "./SourcePicker";
 import { usePoolAdd } from "./usePoolAdd";
 
 interface Props {
@@ -21,18 +24,36 @@ interface Props {
   draftKey: string;
 }
 
-/** 写了一半的内容，关掉程序再打开还在。提交前就定好的 id 也存着，重试时沿用，服务器不会存出两条 */
-const newDraft = () => ({ id: newRecordId(), title: "", note: "", url: "" });
-const isDraft = (value: unknown) =>
+/**
+ * 写了一半的内容，关掉程序再打开还在。提交前就定好的 id 也存着，重试时沿用，服务器不会存出两条。
+ * source（待看回答选的 AI，v0.3）是后加的：以前存的草稿没有它，当作不选。
+ */
+interface Draft {
+  id: string;
+  title: string;
+  note: string;
+  url: string;
+  source?: string;
+}
+const newDraft = (): Draft => ({
+  id: newRecordId(),
+  title: "",
+  note: "",
+  url: "",
+  source: "",
+});
+const isDraft = (value: unknown): value is Draft =>
   hasStrings(value, ["id", "title", "note", "url"]);
 
 /**
- * 往池子里加一条：标题（各池叫法不同）、备注或链接看池子。
+ * 往池子里加一条：标题（各池叫法不同）、备注或链接看池子。待看视频、待看文章的链接框在最上面，
+ * 能粘整段分享文字；待看回答能选是哪个 AI 的回答（v0.3 M25）。
  * 切换池子时写到一半的内容留着，只提交新池子有的字段。
  */
 export function NewPoolItemForm({ pool, settings, items, draftKey }: Props) {
   const [draft, setDraft] = useRestoredState(draftKey, newDraft, isDraft);
   const { id, title, note, url } = draft;
+  const source = isAiSource(draft.source) ? draft.source : "";
   const set = (change: Partial<typeof draft>) =>
     setDraft((current) => ({ ...current, ...change }));
   const fields = POOL_FIELDS[pool];
@@ -50,8 +71,25 @@ export function NewPoolItemForm({ pool, settings, items, draftKey }: Props) {
       title,
       note: fields.note ? note : "",
       url: fields.url ? url : "",
+      source: fields.source ? source : "",
     });
   }
+
+  // 能粘分享文字的链接框放在最上面：先粘，描述跟着预填（还空着才填，写了的不盖）
+  const linkField = (
+    <LinkField
+      share={fields.share}
+      value={url}
+      onChange={(value) => set({ url: value })}
+      onShare={({ prefill }) =>
+        setDraft((current) =>
+          current.title.trim() === "" && prefill !== ""
+            ? { ...current, title: prefill }
+            : current,
+        )
+      }
+    />
+  );
 
   // 对话框放在表单外面：它里面标签选择器的提交事件会沿着 React 树冒泡到这个表单
   return (
@@ -60,6 +98,7 @@ export function NewPoolItemForm({ pool, settings, items, draftKey }: Props) {
         className="bg-card space-y-2 rounded-xl border p-3"
         onSubmit={handleSubmit}
       >
+        {fields.share && linkField}
         <Input
           aria-label={copy.pools.titleLabels[pool]}
           placeholder={copy.pools.titleLabels[pool]}
@@ -76,16 +115,11 @@ export function NewPoolItemForm({ pool, settings, items, draftKey }: Props) {
             onChange={(event) => set({ note: event.target.value })}
           />
         )}
-        {fields.url && (
-          <Input
-            // 不用 type="url"：浏览器会拦下没写 https:// 的网址，domain 会自己补上
-            inputMode="url"
-            autoCapitalize="off"
-            autoCorrect="off"
-            aria-label={copy.pools.url}
-            placeholder={copy.pools.url}
-            value={url}
-            onChange={(event) => set({ url: event.target.value })}
+        {fields.url && !fields.share && linkField}
+        {fields.source && (
+          <SourcePicker
+            value={source}
+            onChange={(value) => set({ source: value })}
           />
         )}
         <div className="flex justify-end">

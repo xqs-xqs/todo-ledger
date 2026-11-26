@@ -3,6 +3,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 
 import { CheckButton } from "@/components/check-button";
+import { ItemTitle } from "@/components/item-title";
 import { Button } from "@/components/ui/button";
 import { copy } from "@/copy";
 import { useOffline } from "@/data/offline";
@@ -68,28 +69,15 @@ export function TaskCard({ item, today, settings, items, drag }: Props) {
         onClick={() => void toggle()}
       />
       <div className="min-w-0 flex-1 space-y-0.5">
-        {item.url ? (
-          <a
-            href={item.url}
-            target="_blank"
-            rel="noreferrer"
-            className={cn(
-              "text-primary break-words hover:underline",
-              done && "line-through opacity-60",
-            )}
-          >
-            {item.title}
-          </a>
-        ) : (
-          <p
-            className={cn(
-              "break-words",
-              done && "text-muted-foreground line-through",
-            )}
-          >
-            {item.title}
-          </p>
-        )}
+        <ItemTitle
+          item={item}
+          className={cn(
+            done &&
+              (item.url
+                ? "line-through opacity-60"
+                : "text-muted-foreground line-through"),
+          )}
+        />
         {item.note && (
           <p className="text-muted-foreground line-clamp-3 text-sm break-words whitespace-pre-wrap">
             {item.note}

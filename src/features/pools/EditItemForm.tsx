@@ -6,12 +6,9 @@ import { POOL_FIELDS } from "@/domain/pools";
 import { POOLS, type Pool } from "@/domain/types";
 import { cn } from "@/lib/utils";
 
-export interface EditValues {
-  title: string;
-  note: string;
-  url: string;
-  pool: Pool;
-}
+import type { EditValues } from "./editValues";
+import { LinkField } from "./LinkField";
+import { SourcePicker } from "./SourcePicker";
 
 interface Props {
   /** 改到一半的内容由外面保管：去腾名额再返回、提交失败，内容都还在 */
@@ -26,6 +23,7 @@ interface Props {
 /**
  * 编辑池子里的一条：标题、备注或链接（看池子），所属池子。日程里的任务用同一个表单，没有所属池子。
  * 新池子没有的字段，里面有内容就照样显示，不让内容藏起来。
+ * 待看视频、待看文章的链接框能粘分享文字；待看回答能改是哪个 AI 的回答（v0.3 M25）。
  * 灵感和本来就有换行的标题用多行输入，单行输入框会把换行吞掉。
  */
 export function EditItemForm({
@@ -38,6 +36,7 @@ export function EditItemForm({
   const fields = POOL_FIELDS[values.pool];
   const showNote = fields.note || values.note !== "";
   const showUrl = fields.url || values.url !== "";
+  const showSource = fields.source || values.platform !== "";
   const multiline = values.pool === "idea" || values.title.includes("\n");
   const set = (change: Partial<EditValues>) =>
     onChange({ ...values, ...change });
@@ -75,14 +74,16 @@ export function EditItemForm({
         />
       )}
       {showUrl && (
-        <Input
-          inputMode="url"
-          autoCapitalize="off"
-          autoCorrect="off"
-          aria-label={copy.pools.url}
-          placeholder={copy.pools.url}
+        <LinkField
+          share={fields.share}
           value={values.url}
-          onChange={(event) => set({ url: event.target.value })}
+          onChange={(url) => set({ url })}
+        />
+      )}
+      {showSource && (
+        <SourcePicker
+          value={values.platform}
+          onChange={(platform) => set({ platform })}
         />
       )}
       <div className="flex items-center gap-2">

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { toast } from "sonner";
 
+import { ItemTitle } from "@/components/item-title";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -116,18 +117,10 @@ function ExpiredCard({
         <p className="text-muted-foreground text-xs">
           {copy.pools.names[item.pool]}
         </p>
-        {item.url ? (
-          <a
-            href={item.url}
-            target="_blank"
-            rel="noreferrer"
-            className="text-primary break-words hover:underline"
-          >
-            {item.title}
-          </a>
-        ) : (
-          <p className="break-words whitespace-pre-wrap">{item.title}</p>
-        )}
+        <ItemTitle
+          item={item}
+          className={cn(item.url === "" && "whitespace-pre-wrap")}
+        />
         {item.note && (
           <p className="text-muted-foreground line-clamp-3 text-sm break-words whitespace-pre-wrap">
             {item.note}

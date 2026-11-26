@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { toast } from "sonner";
 
+import { ItemTitle } from "@/components/item-title";
 import { Button } from "@/components/ui/button";
 import { copy } from "@/copy";
 import { useRecurring } from "@/data/queries";
@@ -66,7 +67,7 @@ export function ReviewCard({ item, today, settings, items }: Props) {
   return (
     <li className="bg-card text-card-foreground space-y-3 rounded-xl border p-3">
       <div className="space-y-0.5">
-        <p className="break-words">{item.title}</p>
+        <ItemTitle item={item} />
         <TaskMeta item={item} today={today} settings={settings} />
       </div>
       <div

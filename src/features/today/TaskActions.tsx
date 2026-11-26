@@ -31,7 +31,8 @@ import {
   type SplitPart,
 } from "@/domain/schedule";
 import type { Item, NewTag, Settings, Tag } from "@/domain/types";
-import { EditItemForm, type EditValues } from "@/features/pools/EditItemForm";
+import { EditItemForm } from "@/features/pools/EditItemForm";
+import { editValues, type EditValues } from "@/features/pools/editValues";
 import { EvictPicker } from "@/features/pools/EvictPicker";
 import { useSubmit } from "@/hooks/useSubmit";
 import { formatShortDate } from "@/lib/format";
@@ -98,12 +99,7 @@ export function TaskActions({
       moveTo ??
       addDays(item.planned_date > today ? item.planned_date : today, 1),
   );
-  const [values, setValues] = useState<EditValues>(() => ({
-    title: item.title,
-    note: item.note,
-    url: item.url,
-    pool: item.pool,
-  }));
+  const [values, setValues] = useState<EditValues>(() => editValues(item));
   const { run, busy } = useSubmit();
   const pooled = usePoolItems();
   const recurring = useRecurring().data;

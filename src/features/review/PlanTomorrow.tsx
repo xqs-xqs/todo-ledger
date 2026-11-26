@@ -1,4 +1,5 @@
 import { StatusMessage } from "@/components/page";
+import { SourceIcon } from "@/components/source-icon";
 import { Button } from "@/components/ui/button";
 import { copy } from "@/copy";
 import { usePoolItems } from "@/data/queries";
@@ -63,6 +64,7 @@ export function PlanTomorrow({ settings, today, items, onFinish }: Props) {
           <ul className="text-muted-foreground space-y-0.5 text-sm">
             {planned.map((item) => (
               <li key={item.id} className="truncate">
+                <SourceIcon item={item} />
                 {item.title}
               </li>
             ))}
@@ -94,6 +96,7 @@ export function PlanTomorrow({ settings, today, items, onFinish }: Props) {
               className="bg-card text-card-foreground flex items-center gap-3 rounded-xl border p-3"
             >
               <span className="line-clamp-2 min-w-0 flex-1 break-words">
+                <SourceIcon item={item} />
                 {item.title}
               </span>
               <Button
