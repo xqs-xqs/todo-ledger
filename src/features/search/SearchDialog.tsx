@@ -11,14 +11,15 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { copy } from "@/copy";
-import { usePoolItems, useSearch } from "@/data/queries";
+import { useItemActions, usePoolItems, useSearch } from "@/data/queries";
 import type { DateString } from "@/domain/dates";
 import {
   searchSections,
   searchTerms,
   type SearchSection,
 } from "@/domain/search";
-import type { Item, Settings } from "@/domain/types";
+import type { EventAction, Item, Settings } from "@/domain/types";
+import { DeleteButton } from "@/features/deletion/DeleteButton";
 import { PoolItemCard } from "@/features/pools/PoolItemCard";
 import { TaskCard } from "@/features/today/TaskCard";
 import { useDebounced } from "@/hooks/useDebounced";
@@ -103,6 +104,11 @@ function SearchResults({
   const query = useSearch(terms);
   // 池子里的条目：卡片上换池时数名额
   const poolItems = usePoolItems().data ?? [];
+  // 已放弃的那几条能不能删（误放弃的，v0.3 M53）：一次取它们的操作记录
+  const abandoned = (query.data?.items ?? [])
+    .filter((item) => item.state === "abandoned" && item.recurring === "")
+    .map((item) => item.id);
+  const actions = useItemActions(abandoned).data;
 
   if (query.isPending) return <StatusMessage text={copy.search.searching} />;
   if (!query.data) {
@@ -148,7 +154,12 @@ function SearchResults({
                   {...card}
                 />
               ) : (
-                <ClosedResult key={item.id} item={item} today={today} />
+                <ClosedResult
+                  key={item.id}
+                  item={item}
+                  today={today}
+                  actions={actions?.get(item.id)}
+                />
               ),
             )}
           </ul>
@@ -185,8 +196,19 @@ function sectionHeading(section: SearchSection<Item>): string {
   }
 }
 
-/** 已处理的一条：只看，不能操作。写着在哪个池子、怎么处理的；有链接的标题照样能点开。 */
-function ClosedResult({ item, today }: { item: Item; today: DateString }) {
+/**
+ * 已处理的一条：只看，写着在哪个池子、怎么处理的；有链接的标题照样能点开。
+ * 误放弃的（只有新建、放弃两条记录）右下角有“删除”（v0.3 M53），点两次确认。
+ */
+function ClosedResult({
+  item,
+  today,
+  actions,
+}: {
+  item: Item;
+  today: DateString;
+  actions: readonly EventAction[] | undefined;
+}) {
   return (
     <li className="bg-card text-card-foreground space-y-0.5 rounded-xl border p-3">
       <ItemTitle
@@ -201,11 +223,20 @@ function ClosedResult({ item, today }: { item: Item; today: DateString }) {
           {item.note}
         </p>
       )}
-      <p className="text-muted-foreground text-xs">
-        {[copy.pools.names[item.pool], closedState(item, today)].join(
-          copy.task.separator,
-        )}
-      </p>
+      <div className="flex items-center gap-2">
+        <p className="text-muted-foreground text-xs">
+          {[copy.pools.names[item.pool], closedState(item, today)].join(
+            copy.task.separator,
+          )}
+        </p>
+        <DeleteButton
+          item={item}
+          actions={actions}
+          size="sm"
+          // 不把这一行撑高：和卡片上的图标按钮一样往上下各借一点
+          className="-my-1.5 ml-auto h-7"
+        />
+      </div>
     </li>
   );
 }

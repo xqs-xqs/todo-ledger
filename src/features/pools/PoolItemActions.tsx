@@ -9,6 +9,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { copy } from "@/copy";
+import { useItemActions } from "@/data/queries";
 import {
   countInPool,
   editItem,
@@ -19,6 +20,7 @@ import {
 import type { DateString } from "@/domain/dates";
 import { abandonTask } from "@/domain/schedule";
 import type { Item, NewTag, Pool, Settings, Tag } from "@/domain/types";
+import { DeleteButton } from "@/features/deletion/DeleteButton";
 import { TagPicker } from "@/features/today/TagPicker";
 import { useSubmit } from "@/hooks/useSubmit";
 
@@ -44,7 +46,8 @@ interface Props {
 }
 
 /**
- * 池子里一条的“更多操作”：编辑（改文字、换池）、完成（只有灵感）、放弃（选标签即提交）。
+ * 池子里一条的“更多操作”：编辑（改文字、换池）、完成（只有灵感）、放弃（选标签即提交），
+ * 建了以后没处理过的还有删除（v0.3 M53，点两次确认）。
  * 换进满了的池子时，先在那个池子里完成或放弃一条，和换池一起提交。失败时对话框不关，改到一半的内容留着。
  */
 export function PoolItemActions({
@@ -58,6 +61,8 @@ export function PoolItemActions({
   const [step, setStep] = useState<Step>({ kind: "menu" });
   const [values, setValues] = useState<EditValues>(() => editValues(item));
   const { run, busy } = useSubmit();
+  // 能不能删要看操作记录（v0.3 M53）
+  const actions = useItemActions([item.id]).data?.get(item.id);
   const ctx = () => ({ now: new Date(), settings, items });
 
   async function abandon(tag: Tag, create: NewTag | null) {
@@ -159,6 +164,7 @@ export function PoolItemActions({
             >
               {copy.pools.abandon}
             </Button>
+            <DeleteButton item={item} actions={actions} onDeleted={onClose} />
           </div>
         )}
 

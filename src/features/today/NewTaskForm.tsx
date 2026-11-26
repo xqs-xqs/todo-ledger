@@ -1,5 +1,4 @@
 import type { FormEvent } from "react";
-import { toast } from "sonner";
 
 import { DueDateField } from "@/components/due-date-field";
 import { Button } from "@/components/ui/button";
@@ -82,13 +81,15 @@ export function NewTaskForm({
     );
     // 失败时什么都不清，输入框里的内容留着，再点一次就是重试；
     // 离线时（或者没连上）先存在本机，等连上后自动上传（v0.2 M42），算加好了
-    const outcome = await add(result);
+    // 存上后的提示带“撤销”（v0.3 M53）：加到别的日子的写加到了哪天
+    const outcome = await add(result, {
+      message:
+        date !== today
+          ? copy.today.addedTo(formatShortDate(date, today))
+          : undefined,
+    });
     if (!outcome) return;
-
     setDraft(newDraft());
-    if (outcome === "saved" && date !== today) {
-      toast.success(copy.today.addedTo(formatShortDate(date, today)));
-    }
   }
 
   return (

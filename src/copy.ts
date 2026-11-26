@@ -657,6 +657,22 @@ export const copy = {
     discardConfirm: "再点一次丢弃",
     addedAt: (time: string) => `${time} 加的`,
   },
+  /** 删除建错的条目（v0.3 M53）：卡片“更多操作”里的删除、新建后提示里的撤销、搜索里误放弃的删除 */
+  deletion: {
+    delete: "删除",
+    /** 点了一次“删除”后，同一个按钮变成这样，再点才删 */
+    confirm: "再点一次删除，找不回来",
+    done: "已删除",
+    /** 新建、加进池子后的提示（带“撤销”）；加到别的日子的用 today.addedTo */
+    added: "已加上",
+    addedToPool: (pool: string) => `已加进${pool}`,
+    undo: "撤销",
+    undone: "已撤销",
+    /** 还没上传的离线新增：撤销就是从待传队列里拿掉 */
+    undoneQueued: "已撤销，不会上传了",
+    stale: "这条在别处处理过或已经删了，删不了，已刷新",
+    offline: "没连上服务器，删不了；连上后在“更多操作”里删",
+  },
   /** 发布了新版本时的提示，见 src/lib/newVersion.ts */
   newVersion: {
     ready: "已发布新版本，刷新后生效",

@@ -49,7 +49,11 @@ export function usePoolAdd({ settings, items, onAdded }: Options) {
       return;
     }
     // 离线时（或者没连上）先存在本机，连上后自动上传，也算加好了
-    const outcome = await submitAdd(result, { retry: () => void add(input) });
+    // 存上后的提示带“撤销”（v0.3 M53）。池满时一进一出的不带：撤销只删得掉新加的这条，腾出去的那条回不来
+    const outcome = await submitAdd(result, {
+      retry: () => void add(input),
+      message: copy.deletion.addedToPool(copy.pools.names[input.pool]),
+    });
     if (outcome) onAdded(input);
   }
 
