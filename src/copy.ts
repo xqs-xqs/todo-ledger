@@ -446,6 +446,23 @@ export const copy = {
     next: "下一周",
     thisWeek: "回到本周",
     loadFailed: "周报没加载出来",
+    /** 完成率热力图（v0.3）：周报页最上面 */
+    heatmap: {
+      title: "过去半年的完成率",
+      hint: "每格一天，一列一周。完成率 = 完成的 ÷（完成的 + 到期没做成的），越高颜色越浓；灰格是那天没有计划的任务。",
+      /** 列上面的月份 */
+      month: (month: number) => `${month}月`,
+      less: "0%",
+      more: "100%",
+      /** 点了一格之后：“11月3日 周二 · 完成 5/7” */
+      done: (done: number, total: number) => `完成 ${done}/${total}`,
+      /** 那天既没有完成的、也没有到期没做成的 */
+      empty: "这天没有计划的任务",
+      pick: "点一格看那天，下面的周报翻到那一周",
+      /** 屏幕阅读器读的格子：日期加完成几条 */
+      cell: (date: string, text: string) => `${date}，${text}`,
+      loadFailed: "热力图没加载出来",
+    },
     summary: {
       leftovers: "到期没做成",
       completed: "完成",

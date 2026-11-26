@@ -45,6 +45,14 @@
   --delay-2: light-dark(#bf4800, #ff9f0a);
   --delay-3: light-dark(#d70015, #ff453a);
 
+  /* 完成率热力图（v0.3）：同一种蓝分四档，0–25%、25–50%、50–75%、75–100%，
+     日间越来越深，夜间越来越亮；四档之间拉开明暗，第 1 档和留空的格子（--muted）也分得开。
+     不用红色（PRD：数据差的日子不标红） */
+  --heat-1: light-dark(#cfe3fb, #173d66);
+  --heat-2: light-dark(#86b9f2, #1d5ea8);
+  --heat-3: light-dark(#2f86e6, #2f87ef);
+  --heat-4: light-dark(#0055b3, #7dbdff);
+
   /* 来源图标（v0.3）：各家的标志色，黑色的到了夜间换成白色 */
   --brand-bilibili: light-dark(#00a1d6, #00a1d6);
   --brand-wechat: light-dark(#07c160, #07c160);

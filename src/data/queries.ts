@@ -10,11 +10,13 @@ import {
 import { useEffect } from "react";
 
 import type { DateString } from "../domain/dates";
+import { heatmapRange } from "../domain/heatmap";
 import { reportFetchRange } from "../domain/weekly";
 import { onMinuteTick } from "../lib/desktop";
 import { refreshAuth, requireAuth } from "./auth";
 import { pb } from "./client";
 import { fetchActionsByItem } from "./deletion";
+import { fetchHeatmapData } from "./heatmap";
 import { fetchActiveItems, fetchPoolItems } from "./items";
 import { fetchRecurring } from "./recurring";
 import { searchItems } from "./search";
@@ -171,6 +173,23 @@ export function useWeekData(end: DateString) {
     placeholderData: keepPreviousData,
   });
   return { week, first: useFirstEventDate() };
+}
+
+/**
+ * 完成率热力图要的数据（v0.3 M49）：过去 26 周完成的日程任务、到期没做成的操作记录。
+ * 键在 "events" 下面：条目和操作记录的推送、写入后都跟着重新取（realtime.ts、useSubmit）。
+ * 跨过日界线、改了周报日换了范围时先接着显示旧的，不闪“加载中”。不存快照，和周报一样。
+ */
+export function useHeatmapData(today: DateString, reportDay: number) {
+  const range = heatmapRange(today, reportDay);
+  return useQuery({
+    queryKey: ["events", "heatmap", range.from, range.to],
+    queryFn: () => {
+      requireAuth();
+      return fetchHeatmapData(pb, range);
+    },
+    placeholderData: keepPreviousData,
+  });
 }
 
 /** 最早一条操作记录是哪天：周报最早能翻到它那一周。 */
