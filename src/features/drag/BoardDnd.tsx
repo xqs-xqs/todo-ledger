@@ -11,6 +11,7 @@ import {
 } from "@dnd-kit/core";
 import { useState, type ReactNode } from "react";
 
+import { SourceIcon } from "@/components/source-icon";
 import type { DateString } from "@/domain/dates";
 import type { Item, Settings } from "@/domain/types";
 
@@ -96,7 +97,10 @@ export function BoardDnd({
         <DragOverlay dropAnimation={null} className="cursor-grabbing">
           {dragged && (
             <div className="bg-card text-card-foreground h-full rounded-xl border p-3 shadow-lg">
-              <p className="line-clamp-3 break-words">{dragged.item.title}</p>
+              <p className="line-clamp-3 break-words">
+                <SourceIcon item={dragged.item} />
+                {dragged.item.title}
+              </p>
             </div>
           )}
         </DragOverlay>

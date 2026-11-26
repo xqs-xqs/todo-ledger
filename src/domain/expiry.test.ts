@@ -45,6 +45,7 @@ const pooled = (overrides: Partial<Item> = {}): Item => ({
   title: "整理照片",
   note: "",
   url: "",
+  platform: "",
   pooled_at: pooledAt(11, 1),
   renew_count: 0,
   renewed_date: "",

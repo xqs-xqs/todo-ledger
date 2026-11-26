@@ -21,7 +21,8 @@ import type { Item, NewTag, Pool, Settings, Tag } from "@/domain/types";
 import { TagPicker } from "@/features/today/TagPicker";
 import { useSubmit } from "@/hooks/useSubmit";
 
-import { EditItemForm, type EditValues } from "./EditItemForm";
+import { EditItemForm } from "./EditItemForm";
+import { editValues, type EditValues } from "./editValues";
 import { EvictPicker } from "./EvictPicker";
 
 type Step =
@@ -52,12 +53,7 @@ export function PoolItemActions({
   onClose,
 }: Props) {
   const [step, setStep] = useState<Step>({ kind: "menu" });
-  const [values, setValues] = useState<EditValues>(() => ({
-    title: item.title,
-    note: item.note,
-    url: item.url,
-    pool: item.pool,
-  }));
+  const [values, setValues] = useState<EditValues>(() => editValues(item));
   const { run, busy } = useSubmit();
   const ctx = () => ({ now: new Date(), settings, items });
 

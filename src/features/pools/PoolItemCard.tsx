@@ -1,4 +1,5 @@
 import { CheckButton } from "@/components/check-button";
+import { ItemTitle } from "@/components/item-title";
 import { copy } from "@/copy";
 import type { DateString } from "@/domain/dates";
 import type { Item, Settings } from "@/domain/types";
@@ -69,18 +70,7 @@ export function PoolItemCard({
         onClick={() => void complete(item)}
       />
       <div className="min-w-0 flex-1 space-y-0.5">
-        {item.url ? (
-          <a
-            href={item.url}
-            target="_blank"
-            rel="noreferrer"
-            className="text-primary break-words hover:underline"
-          >
-            {item.title}
-          </a>
-        ) : (
-          <p className="break-words">{item.title}</p>
-        )}
+        <ItemTitle item={item} />
         {item.note && (
           <p className="text-muted-foreground line-clamp-3 text-sm break-words whitespace-pre-wrap">
             {item.note}

@@ -132,6 +132,7 @@ test("savedItem：改动生效，版本号 +1，其余字段不动", () => {
     title: "写周报",
     note: "",
     url: "",
+    platform: "" as const,
     pooled_at: "",
     renew_count: 0,
     renewed_date: "",

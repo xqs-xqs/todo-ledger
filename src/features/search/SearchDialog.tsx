@@ -1,6 +1,7 @@
 import { Search as SearchIcon } from "lucide-react";
 import { useState } from "react";
 
+import { ItemTitle } from "@/components/item-title";
 import { StatusMessage } from "@/components/page";
 import {
   Dialog,
@@ -188,25 +189,13 @@ function sectionHeading(section: SearchSection<Item>): string {
 function ClosedResult({ item, today }: { item: Item; today: DateString }) {
   return (
     <li className="bg-card text-card-foreground space-y-0.5 rounded-xl border p-3">
-      {item.url ? (
-        <a
-          href={item.url}
-          target="_blank"
-          rel="noreferrer"
-          className="text-primary break-words hover:underline"
-        >
-          {item.title}
-        </a>
-      ) : (
-        <p
-          className={cn(
-            "text-muted-foreground break-words",
-            item.state === "done" && "line-through",
-          )}
-        >
-          {item.title}
-        </p>
-      )}
+      <ItemTitle
+        item={item}
+        className={cn(
+          item.url === "" && "text-muted-foreground",
+          item.url === "" && item.state === "done" && "line-through",
+        )}
+      />
       {item.note && (
         <p className="text-muted-foreground line-clamp-2 text-sm break-words whitespace-pre-wrap">
           {item.note}

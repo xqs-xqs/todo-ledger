@@ -3,6 +3,7 @@
 // 进入池子的条目按入池时间插进那个池子的列表（rank，见 order.ts）：新建进池子、放回的入池时间是现在，排在最上面。
 // 池子里的完成、放弃、取消完成和日程共用 schedule.ts 的函数；排进日程是 schedule.ts 的 scheduleItem。
 
+import { normalizeUrl, type AiSource } from "./links";
 import { entryRank, orderedList } from "./order";
 import { merged, newEvent, reject, todayOf, updated } from "./results";
 import { abandonTask, completeTask } from "./schedule";
@@ -19,19 +20,23 @@ import type {
 
 /**
  * 各池除了标题之外还有哪些字段。标题都存在 title，只是叫法不同（问题、名称、内容、一句话、描述），
- * 叫法在 src/copy.ts。待看视频、待看文章的链接卡片（截链接、识别平台、自动取标题封面）在 M24–M26。
+ * 叫法在 src/copy.ts。share：链接框能粘整段分享文字，截出链接、预填描述（v0.3 M24，见 links.ts）。
+ * source：能自己选来源图标（待看回答选是哪个 AI 的回答，v0.3）；别的池子的图标按链接现算。
  */
-export const POOL_FIELDS: Record<Pool, { note: boolean; url: boolean }> = {
-  unscheduled: { note: true, url: false },
-  question: { note: true, url: false },
-  ponder: { note: true, url: false },
-  ask_ai: { note: true, url: false },
-  answer: { note: false, url: true },
-  video: { note: false, url: true },
-  article: { note: false, url: true },
-  want: { note: true, url: false },
-  buy: { note: true, url: false },
-  idea: { note: false, url: false },
+export const POOL_FIELDS: Record<
+  Pool,
+  { note: boolean; url: boolean; share: boolean; source: boolean }
+> = {
+  unscheduled: { note: true, url: false, share: false, source: false },
+  question: { note: true, url: false, share: false, source: false },
+  ponder: { note: true, url: false, share: false, source: false },
+  ask_ai: { note: true, url: false, share: false, source: false },
+  answer: { note: false, url: true, share: false, source: true },
+  video: { note: false, url: true, share: true, source: false },
+  article: { note: false, url: true, share: true, source: false },
+  want: { note: true, url: false, share: false, source: false },
+  buy: { note: true, url: false, share: false, source: false },
+  idea: { note: false, url: false, share: false, source: false },
 };
 
 type Slot = Pick<Item, "id" | "state" | "pool">;
@@ -98,26 +103,6 @@ function byPooledAt(a: Listed, b: Listed): number {
   return time(a) < time(b) ? -1 : time(a) > time(b) ? 1 : 0;
 }
 
-/**
- * 链接：去掉首尾空白，没写 http(s):// 的补上 https://。空的返回空字符串，不像网址的返回 null。
- * 存的是规范化后的写法（中文会被转码），反正网址不明文显示。
- */
-export function normalizeUrl(text: string): string | null {
-  const trimmed = text.trim();
-  if (trimmed === "") return "";
-  const withScheme = /^[a-z][a-z\d+.-]*:\/\//i.test(trimmed)
-    ? trimmed
-    : `https://${trimmed}`;
-  let url: URL;
-  try {
-    url = new URL(withScheme);
-  } catch {
-    return null;
-  }
-  const web = url.protocol === "http:" || url.protocol === "https:";
-  return web && url.hostname.includes(".") ? url.href : null;
-}
-
 /** 池满时腾名额：当场完成或放弃池子里的一条，放弃要标签。 */
 export type Eviction =
   | { item: Item; action: "complete" }
@@ -138,6 +123,8 @@ export interface NewPoolItem {
   title: string;
   note?: string;
   url?: string;
+  /** 自己选的来源（待看回答选是哪个 AI 的），不选是空的 */
+  source?: AiSource | "";
 }
 
 /**
@@ -162,6 +149,7 @@ export function addToPool(
     title,
     note: (input.note ?? "").trim(),
     url,
+    platform: input.source ?? "",
     pooled_at: pooledAt,
     planned_date: "",
     original_date: "",
@@ -227,6 +215,8 @@ export interface ItemEdit {
   title?: string;
   note?: string;
   url?: string;
+  /** 自己选的来源，空的是不选（图标按链接现算） */
+  platform?: AiSource | "";
   pool?: Pool;
 }
 
@@ -260,6 +250,9 @@ export function editItem(
     const url = normalizeUrl(input.url);
     if (url === null) return reject("invalid_url");
     if (url !== item.url) changes.url = url;
+  }
+  if (input.platform !== undefined && input.platform !== item.platform) {
+    changes.platform = input.platform;
   }
 
   const target = input.pool ?? item.pool;

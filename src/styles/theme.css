@@ -45,6 +45,21 @@
   --delay-2: light-dark(#bf4800, #ff9f0a);
   --delay-3: light-dark(#d70015, #ff453a);
 
+  /* 来源图标（v0.3）：各家的标志色，黑色的到了夜间换成白色 */
+  --brand-bilibili: light-dark(#00a1d6, #00a1d6);
+  --brand-wechat: light-dark(#07c160, #07c160);
+  --brand-xiaohongshu: light-dark(#ff2442, #ff2442);
+  --brand-xiaohongshu-foreground: light-dark(#ffffff, #ffffff);
+  --brand-douyin: light-dark(#000000, #ffffff);
+  --brand-x: light-dark(#000000, #ffffff);
+  --brand-chatgpt: light-dark(#000000, #ffffff);
+  --brand-claude: light-dark(#d97757, #d97757);
+  /* Gemini 是四色渐变（src/components/source-icon.tsx 的 GeminiColors） */
+  --brand-gemini-blue: light-dark(#3186ff, #3186ff);
+  --brand-gemini-red: light-dark(#ff4641, #ff4641);
+  --brand-gemini-yellow: light-dark(#ffcc00, #ffcc00);
+  --brand-gemini-green: light-dark(#0ebc5f, #0ebc5f);
+
   /* 圆角基准 */
   --radius: 0.75rem;
 }

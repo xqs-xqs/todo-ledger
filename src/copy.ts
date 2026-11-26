@@ -1,4 +1,5 @@
 /** 界面文案集中在这里。改名、改措辞只动这个文件，组件里不写中文。 */
+import type { Platform } from "@/domain/links";
 import type {
   EventAction,
   Pool,
@@ -221,6 +222,28 @@ export const copy = {
     resumed: (name: string) => `已恢复「${name}」`,
   },
   /** 事项池 */
+  /** 链接和来源图标（v0.3 M24–M25） */
+  links: {
+    /** 图标的名字（读屏、鼠标悬停时显示） */
+    platforms: {
+      bilibili: "B站",
+      wechat: "公众号",
+      xiaohongshu: "小红书",
+      douyin: "抖音",
+      x: "X",
+      web: "网页",
+      chatgpt: "ChatGPT",
+      claude: "Claude",
+      gemini: "Gemini",
+    } satisfies Record<Platform, string>,
+    /** 链接框下面写认出来的平台 */
+    detected: (platform: string) => `${platform}链接`,
+    /** 待看回答选是哪个 AI 的回答 */
+    source: {
+      label: "是哪个 AI 的回答",
+      none: "不选",
+    },
+  },
   pools: {
     title: POOLS_NAME,
     names: {
@@ -261,6 +284,8 @@ export const copy = {
       idea: "备注",
     } satisfies Record<Pool, string>,
     url: "链接（可选）",
+    /** 待看视频、待看文章的链接框：整段分享文字粘进来也行（v0.3 M25） */
+    shareUrl: "粘贴分享文字或链接",
     /** 卡片上的“入池 10/1 · 已放 39 天 · 续期 2 次”（分隔符、“曾放回 N 次”和日程卡片共用 task 里的） */
     meta: {
       pooled: (date: string) => `入池 ${date}`,

@@ -51,7 +51,7 @@
 | 密钥不进仓库（secrets management） | 密钥随代码一起泄露 | `.github/workflows/deploy.yml` 里的 `secrets.DEPLOY_SSH_KEY`、`secrets.DEPLOY_KNOWN_HOSTS` |
 | 固定版本和校验值（pinning、checksum） | 下载到被换过的程序 | `scripts/pocketbase.ts` 的 `PB_VERSION` 和 `sha256` |
 | 参数化查询（parameterized query；防的那类问题叫 SQL 注入） | 用户在搜索框里输入的引号、运算符拼进查询条件，改掉了查询的意思 | `src/data/search.ts` 的 `searchItems`（`pb.filter` 把词作为参数传）；LIKE 的通配符不归参数管，另外转义（`likePattern`，见 `hard-problems.md`“搜‘100%’”一条） |
-| 输入规范化和协议白名单（input normalization、URL scheme allowlist） | 用户粘贴的“链接”其实是 `javascript:` 之类的地址，点开就执行；同一个网址存出几种写法 | `src/domain/pools.ts` 的 `normalizeUrl`（只收 http 和 https）；测试 `src/domain/pools.test.ts` 的“normalizeUrl：链接” |
+| 输入规范化和协议白名单（input normalization、URL scheme allowlist） | 用户粘贴的“链接”其实是 `javascript:` 之类的地址，点开就执行；同一个网址存出几种写法 | `src/domain/links.ts` 的 `normalizeUrl`（只收 http 和 https）；测试 `src/domain/links.test.ts` 的“normalizeUrl：链接” |
 
 ## 架构和测试
 
