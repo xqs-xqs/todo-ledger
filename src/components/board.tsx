@@ -1,7 +1,7 @@
 // 看板：一排列，放不下时横着滚；每列的标题固定，下面的内容自己上下滚。
 // 事项池看板（每池一列）、周视图（每天一列）、组合视图共用。
 // 给了 scrollKey 的，滚到哪记在本机，关掉程序再打开滚回去。
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 
 import { useRestoredScroll } from "@/hooks/useRestoredScroll";
 import { cn } from "@/lib/utils";
@@ -9,10 +9,12 @@ import { cn } from "@/lib/utils";
 export function Board({
   children,
   className,
+  style,
   scrollKey = null,
 }: {
   children: ReactNode;
   className?: string;
+  style?: CSSProperties;
   /** 横着滚到哪，记在这个键下 */
   scrollKey?: string | null;
 }) {
@@ -21,6 +23,7 @@ export function Board({
     <div
       ref={scrollRef}
       className={cn("flex min-h-0 gap-3 overflow-x-auto pb-2", className)}
+      style={style}
     >
       {children}
     </div>
@@ -39,6 +42,8 @@ interface ColumnProps {
   actions?: ReactNode;
   /** 列宽由调用方定：池子是固定宽度，周视图的七天平分 */
   className?: string;
+  /** 能拖宽窄的列（灵感、组合视图的今天明天）宽度写在这里 */
+  style?: CSSProperties;
   /** 拖拽时接住卡片的区域就是整列 */
   dropRef?: (node: HTMLElement | null) => void;
   /** 有卡片拖到这一列上方：能放就亮起来，放不下（比如那天满了）标红 */
@@ -57,6 +62,7 @@ export function BoardColumn({
   full = false,
   actions,
   className,
+  style,
   dropRef,
   highlight,
   scrollKey = null,
@@ -75,6 +81,7 @@ export function BoardColumn({
         highlight === "reject" && "ring-destructive ring-2",
         className,
       )}
+      style={style}
     >
       <header className="flex min-h-11 items-center gap-2 px-3 pt-1.5">
         <h2 className="truncate text-sm font-semibold">{title}</h2>

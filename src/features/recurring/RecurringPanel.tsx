@@ -1,5 +1,5 @@
 import { Plus, X } from "lucide-react";
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 
 import { BoardColumn, ColumnEmpty } from "@/components/board";
 import { StatusMessage } from "@/components/page";
@@ -31,7 +31,13 @@ export function RecurringColumn({
   scheduleItems,
   scrollKey,
   className,
-}: Props & { scrollKey: string; className?: string }) {
+  style,
+}: Props & {
+  scrollKey: string;
+  className?: string;
+  /** 看板格子里排在哪一行 */
+  style?: CSSProperties;
+}) {
   const query = useRecurring();
   const [adding, setAdding] = useRestoredState(
     "adding:recurring",
@@ -48,6 +54,7 @@ export function RecurringColumn({
       title={copy.recurring.name}
       count={active === undefined ? undefined : String(active)}
       className={className}
+      style={style}
       scrollKey={scrollKey}
       actions={
         <Button

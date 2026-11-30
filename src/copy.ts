@@ -83,6 +83,17 @@ export const copy = {
       lastVisible: "至少留一列",
       reset: "恢复默认",
     },
+    /** 能拖的分界线（v0.3），每台设备各记各的 */
+    splitters: {
+      names: {
+        combo: "看板和今天、明天之间的分界线",
+        idea: "灵感和右边格子之间的分界线",
+        rows: "看板上下两排之间的分界线",
+      },
+      hint: "拖动调宽窄，双击恢复默认；选中后也能按方向键调",
+      pixels: (width: number) => `${width} 像素宽`,
+      percent: (share: number) => `上面一排占 ${share}%`,
+    },
   },
   dates: {
     weekdays: ["周日", "周一", "周二", "周三", "周四", "周五", "周六"],
