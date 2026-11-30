@@ -1,3 +1,5 @@
+import type { CSSProperties } from "react";
+
 import { BoardColumn, ColumnEmpty } from "@/components/board";
 import { copy } from "@/copy";
 import type { DateString } from "@/domain/dates";
@@ -22,6 +24,8 @@ interface Props {
   /** 这一列上下滚到哪记在这个键下 */
   scrollKey?: string;
   className?: string;
+  /** 宽度由调用方定（组合视图的分界线拖出来的） */
+  style?: CSSProperties;
 }
 
 /**
@@ -37,6 +41,7 @@ export function DayColumn({
   items,
   scrollKey,
   className,
+  style,
 }: Props) {
   const list: ListRef = { kind: "day", date };
   const drop = useDropColumn(list);
@@ -55,6 +60,7 @@ export function DayColumn({
       count={copy.board.count(count, limit)}
       full={count >= limit}
       className={className}
+      style={style}
       dropRef={drop.ref}
       highlight={drop.verdict && (drop.verdict === "ok" ? "accept" : "reject")}
       actions={<RuleSortButton list={list} items={items} />}
