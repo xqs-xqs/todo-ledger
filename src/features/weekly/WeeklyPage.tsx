@@ -11,6 +11,7 @@ import { useRestoredState } from "@/hooks/useRestoredState";
 import { useRestoredWindowScroll } from "@/hooks/useRestoredScroll";
 import { isDayOrNull } from "@/lib/devicePrefs";
 
+import { Heatmap } from "./Heatmap";
 import { WeeklyReport } from "./WeeklyReport";
 
 interface Props {
@@ -22,6 +23,7 @@ interface Props {
 /**
  * 周报的固定入口（顶栏）：一整页，打开是本周，能往前翻到开始用的第一周。
  * 停在哪一周记在本机，关掉再打开还在那一周；没记过（null）就是本周，跨过一周自然跟着走。
+ * 最上面是完成率热力图（v0.3），点一格翻到那一周。收尾第 3 步只有周报，没有热力图。
  */
 export function WeeklyPage({ settings, today, onBack }: Props) {
   const [saved, setSaved] = useRestoredState<DateString | null>(
@@ -52,6 +54,13 @@ export function WeeklyPage({ settings, today, onBack }: Props) {
         {copy.weekly.back}
       </Button>
       <PageHeader title={copy.weekly.title} />
+      <Heatmap
+        today={today}
+        reportDay={reportDay}
+        first={first}
+        shownEnd={end}
+        onPick={(date) => go(weekEndOf(date, reportDay))}
+      />
       <nav className="flex items-center gap-2">
         <Button
           variant="outline"
