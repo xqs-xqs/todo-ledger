@@ -1,5 +1,5 @@
 // 完成率热力图的查询（v0.3，M49）：两个只取几项字段的列表，交给 src/domain/heatmap.ts 现算。
-// 不在服务器上按天汇总：6 个月压缩后只有几十 KB（量过，见 docs/milestones.md 阶段 19），
+// 不在服务器上按天汇总：6 个月压缩后只有几十 KB（量过，见 docs/milestones-archive.md 阶段 19），
 // 省下的不值得 pb_hooks 多一件事、规则在钩子里再写一份。
 import type PocketBase from "pocketbase";
 
