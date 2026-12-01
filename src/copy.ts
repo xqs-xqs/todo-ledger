@@ -26,6 +26,11 @@ export const copy = {
     loading: "加载中…",
     retry: "重试",
   },
+  /** 长内容折叠（v0.4）：标题或备注超过 6 行时卡片末尾的开关 */
+  fold: {
+    expand: "展开",
+    collapse: "收起",
+  },
   login: {
     email: "邮箱",
     password: "密码",
