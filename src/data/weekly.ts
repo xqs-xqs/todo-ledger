@@ -35,7 +35,7 @@ export interface WeekData {
 
 /**
  * 所属日期在 from 到 to 之间（含两头）的操作记录。条目随记录一起展开，只取周报要的几项；
- * 同一条目的字段在每条记录里重复，压缩后几乎不占流量（量过，见 docs/milestones.md 阶段 13）。
+ * 同一条目的字段在每条记录里重复，压缩后几乎不占流量（量过，见 docs/milestones-archive.md 阶段 13）。
  */
 export async function fetchWeekData(
   pb: PocketBase,
