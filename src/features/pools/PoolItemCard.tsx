@@ -29,7 +29,8 @@ interface Props {
 
 /**
  * 池子里的一条：勾选完成（提示里可以撤销），标题、备注、“入池 · 已放 · 续期 · 曾放回”一行（过期的标橙）；有链接的标题点了在新窗口打开。
- * 右边“安排到”（排进今天、明天或某一天）和“更多操作”（编辑、换池、放弃）。
+ * 右上角“安排到”（排进今天、明天或某一天）和“更多操作”（编辑、换池、放弃），浮在角上，
+ * 标题第二行起和备注占满宽度（v0.4）。
  */
 export function PoolItemCard({
   item,
@@ -70,6 +71,10 @@ export function PoolItemCard({
         onClick={() => void complete(item)}
       />
       <div className="min-w-0 flex-1 space-y-0.5">
+        {!compact && (
+          // 浮在右上角：标题第一行让开它们，第二行起和备注一起占满宽度（v0.4）
+          <div className="float-right my-0 ml-1 flex">{buttons}</div>
+        )}
         <ItemTitle item={item} />
         {item.note && (
           <p className="text-muted-foreground line-clamp-3 text-sm break-words whitespace-pre-wrap">
@@ -78,7 +83,7 @@ export function PoolItemCard({
         )}
         <PoolMeta item={item} today={today} settings={settings} />
       </div>
-      {compact ? (
+      {compact && (
         <div
           className={cn(
             "bg-card absolute top-1.5 right-1.5 flex rounded-lg shadow-xs transition-opacity [&>button]:m-0",
@@ -87,8 +92,6 @@ export function PoolItemCard({
         >
           {buttons}
         </div>
-      ) : (
-        buttons
       )}
     </li>
   );

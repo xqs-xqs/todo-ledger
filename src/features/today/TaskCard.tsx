@@ -31,7 +31,7 @@ interface Props {
 /**
  * 一条任务：勾选完成 / 取消完成，标题，“原定 · 已拖 · 改期”一行按拖延天数变色。
  * 从池子里排进来的，链接和备注照样带着：有链接的标题点了在新窗口打开，备注写在标题下面（和池子卡片一样）。
- * 没完成的右边有“更多操作”：挪日期、拆分、放弃。
+ * 没完成的右上角有“更多操作”：挪日期、拆分、放弃。它浮在角上，标题第二行起和备注占满宽度（v0.4）。
  * 周期事项的那一期：完成后提示下一期哪天到期（周期事项同时推到下一期）。
  */
 export function TaskCard({ item, today, settings, items, drag }: Props) {
@@ -69,6 +69,20 @@ export function TaskCard({ item, today, settings, items, drag }: Props) {
         onClick={() => void toggle()}
       />
       <div className="min-w-0 flex-1 space-y-0.5">
+        {!done && (
+          // 浮在右上角：标题第一行让开它，第二行起和备注一起占满宽度（v0.4）
+          <Button
+            variant="ghost"
+            size="icon"
+            className="text-muted-foreground float-right -my-1.5 -mr-1.5 ml-1"
+            aria-label={copy.task.more}
+            title={copy.task.more}
+            disabled={offline}
+            onClick={() => setActionsOpen(true)}
+          >
+            <Ellipsis />
+          </Button>
+        )}
         <ItemTitle
           item={item}
           className={cn(
@@ -85,19 +99,6 @@ export function TaskCard({ item, today, settings, items, drag }: Props) {
         )}
         <TaskMeta item={item} today={today} settings={settings} />
       </div>
-      {!done && (
-        <Button
-          variant="ghost"
-          size="icon"
-          className="text-muted-foreground -my-1.5 -mr-1.5"
-          aria-label={copy.task.more}
-          title={copy.task.more}
-          disabled={offline}
-          onClick={() => setActionsOpen(true)}
-        >
-          <Ellipsis />
-        </Button>
-      )}
       {actionsOpen && (
         <TaskActions
           item={item}

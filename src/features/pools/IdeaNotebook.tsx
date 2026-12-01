@@ -202,15 +202,40 @@ function IdeaEntry({
     >
       <div className="min-w-0 flex-1 space-y-0.5">
         {draft === null ? (
-          <button
-            type="button"
-            aria-label={copy.pools.ideas.edit}
-            className="w-full cursor-text text-left break-words whitespace-pre-wrap disabled:cursor-default"
-            disabled={offline}
-            onClick={() => setDraft(item.title)}
-          >
-            {item.title}
-          </button>
+          <>
+            {/* 浮在右上角：第一行让开它们，第二行起文字占满宽度（v0.4） */}
+            <div className="float-right my-0 ml-1 flex">
+              <ItemButtons
+                item={item}
+                today={today}
+                settings={settings}
+                items={items}
+                scheduleItems={scheduleItems}
+                onComplete={() => void complete(item)}
+              />
+            </div>
+            {/* 不用 <button>：按钮自成一块，不会绕着浮动的图标排，第二行起占不满宽度 */}
+            <div
+              role={offline ? undefined : "button"}
+              tabIndex={offline ? undefined : 0}
+              aria-label={offline ? undefined : copy.pools.ideas.edit}
+              className={cn(
+                "break-words whitespace-pre-wrap",
+                !offline &&
+                  "focus-visible:ring-ring/50 cursor-text rounded-sm outline-none focus-visible:ring-[3px]",
+              )}
+              onClick={offline ? undefined : () => setDraft(item.title)}
+              onKeyDown={(event) => {
+                if (offline || event.target !== event.currentTarget) return;
+                if (event.key === "Enter" || event.key === " ") {
+                  event.preventDefault();
+                  setDraft(item.title);
+                }
+              }}
+            >
+              {item.title}
+            </div>
+          </>
         ) : (
           <form
             className="space-y-2"
@@ -253,16 +278,6 @@ function IdeaEntry({
         )}
         <PoolMeta item={item} today={today} settings={settings} />
       </div>
-      {draft === null && (
-        <ItemButtons
-          item={item}
-          today={today}
-          settings={settings}
-          items={items}
-          scheduleItems={scheduleItems}
-          onComplete={() => void complete(item)}
-        />
-      )}
     </li>
   );
 }
