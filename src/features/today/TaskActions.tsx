@@ -36,7 +36,11 @@ import type { Item, NewTag, Settings, Tag } from "@/domain/types";
 import { DeleteButton } from "@/features/deletion/DeleteButton";
 import { DeleteRecurringButton } from "@/features/deletion/DeleteRecurringButton";
 import { EditItemForm } from "@/features/pools/EditItemForm";
-import { editValues, type EditValues } from "@/features/pools/editValues";
+import {
+  editValues,
+  toItemEdit,
+  type EditValues,
+} from "@/features/pools/editValues";
 import { EvictPicker } from "@/features/pools/EvictPicker";
 import { useSubmit } from "@/hooks/useSubmit";
 import { formatShortDate } from "@/lib/format";
@@ -130,7 +134,7 @@ export function TaskActions({
   }
 
   async function saveEdit() {
-    const result = editItem(item, values, ctx());
+    const result = editItem(item, toItemEdit(values), ctx());
     if (result.ok && result.updates.length === 0) {
       onClose();
       return;

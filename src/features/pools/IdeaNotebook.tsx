@@ -2,6 +2,7 @@ import { useRef, useState, type KeyboardEvent } from "react";
 
 import { Fold, FoldToggle } from "@/components/fold";
 import { NoteText } from "@/components/note-text";
+import { ProgressBar } from "@/components/progress-bar";
 import { StatusMessage } from "@/components/page";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -245,6 +246,7 @@ function IdeaEntry({
             </Fold>
             {/* 在正文外面：点“展开”不会进入编辑 */}
             <FoldToggle fold={fold} />
+            <ProgressBar item={item} />
           </>
         ) : (
           <form

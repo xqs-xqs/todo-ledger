@@ -6,8 +6,16 @@
 // 只记改之前的值：某一天的值 = 那天以后第一次改它时记下的旧值，那天以后没改过就是现在的值。
 // 版本号、顺序、状态、计划日期、原定日期这些不记：它们由操作记录管，或者不用还原。
 
-/** 记哪些字段 */
-const TRACKED = ["title", "note", "url", "platform", "due_date"];
+/** 记哪些字段（target_count、done_count 是 v0.4 1.6 加的进度） */
+const TRACKED = [
+  "title",
+  "note",
+  "url",
+  "platform",
+  "due_date",
+  "target_count",
+  "done_count",
+];
 
 module.exports = {
   TRACKED,

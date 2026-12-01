@@ -49,6 +49,8 @@ const task = (overrides: Partial<Item> = {}): Item => ({
   original_date: TODAY,
   due_date: "",
   done_date: "",
+  target_count: 0,
+  done_count: 0,
   reschedule_count: 0,
   return_count: 0,
   defer_streak: 0,

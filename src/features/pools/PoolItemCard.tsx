@@ -2,6 +2,7 @@ import { CheckButton } from "@/components/check-button";
 import { Fold, FoldToggle } from "@/components/fold";
 import { ItemTitle } from "@/components/item-title";
 import { NoteText } from "@/components/note-text";
+import { ProgressBar } from "@/components/progress-bar";
 import { copy } from "@/copy";
 import { useOffline } from "@/data/offline";
 import type { DateString } from "@/domain/dates";
@@ -111,6 +112,7 @@ export function PoolItemCard({
           </Fold>
         )}
         <FoldToggle fold={fold} />
+        <ProgressBar item={item} />
         <PoolMeta item={item} today={today} settings={settings} />
       </div>
       {compact && (

@@ -6,6 +6,7 @@
 import type { DateString } from "./dates";
 import { checkDueDate } from "./due";
 import { normalizeUrl, type AiSource } from "./links";
+import { checkProgress, nextProgress } from "./progress";
 import { entryRank, orderedList } from "./order";
 import { merged, newEvent, reject, todayOf, updated } from "./results";
 import { abandonTask, completeTask } from "./schedule";
@@ -229,6 +230,9 @@ export interface ItemEdit {
   platform?: AiSource | "";
   /** 截止日期（v0.3），空的是不设 */
   due_date?: DateString;
+  /** 进度（v0.4，见 progress.ts）：目标数 0 是不设，清掉目标数时已完成数一起清掉 */
+  target_count?: number;
+  done_count?: number;
   pool?: Pool;
 }
 
@@ -239,6 +243,7 @@ export interface ItemEdit {
  * 日程里的任务只能改文字、不能换池：它的池子记的是从哪儿来的，放回时回那里。
  * 截止日期（v0.3）和文字一样随便改、不记操作记录；改成的日子不能早于今天（没改的不查，过了截止的照样能改别的）。
  * 周期事项那一期的截止日期就是到期日，不能改（recurring_item）。
+ * 进度的两个数（v0.4）也一样只是编辑，不合法拒绝为 invalid_progress，清掉目标数时已完成数一起清掉。
  * 什么都没改时返回空的写入。
  */
 export function editItem(
@@ -273,6 +278,17 @@ export function editItem(
     const reason = checkDueDate(input.due_date, todayOf(ctx));
     if (reason) return reject(reason);
     changes.due_date = input.due_date;
+  }
+  if (input.target_count !== undefined || input.done_count !== undefined) {
+    const progress = nextProgress(item, input);
+    const reason = checkProgress(progress.target_count, progress.done_count);
+    if (reason) return reject(reason);
+    if (progress.target_count !== item.target_count) {
+      changes.target_count = progress.target_count;
+    }
+    if (progress.done_count !== item.done_count) {
+      changes.done_count = progress.done_count;
+    }
   }
 
   const target = input.pool ?? item.pool;

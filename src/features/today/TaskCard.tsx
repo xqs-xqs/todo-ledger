@@ -6,6 +6,7 @@ import { CheckButton } from "@/components/check-button";
 import { Fold, FoldToggle } from "@/components/fold";
 import { ItemTitle } from "@/components/item-title";
 import { NoteText } from "@/components/note-text";
+import { ProgressBar } from "@/components/progress-bar";
 import { Button } from "@/components/ui/button";
 import { copy } from "@/copy";
 import { useOffline } from "@/data/offline";
@@ -126,6 +127,7 @@ export function TaskCard({ item, today, settings, items, drag }: Props) {
           </Fold>
         )}
         <FoldToggle fold={fold} />
+        <ProgressBar item={item} />
         <TaskMeta item={item} today={today} settings={settings} />
       </div>
       {actionsOpen && (

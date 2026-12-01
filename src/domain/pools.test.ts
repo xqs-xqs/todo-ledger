@@ -51,6 +51,8 @@ const pooled = (overrides: Partial<Item> = {}): Item => ({
   original_date: "",
   due_date: "",
   done_date: "",
+  target_count: 0,
+  done_count: 0,
   reschedule_count: 0,
   return_count: 0,
   defer_streak: 0,
@@ -412,6 +414,51 @@ describe("returnToPool：放回事项池", () => {
       reschedule_count: 0,
     });
     expect(back.return_count).toBe(2);
+  });
+});
+
+describe("editItem：进度（v0.4）", () => {
+  test("改目标数和已完成数：只是编辑，不记操作记录", () => {
+    const item = pooled({ target_count: 20, done_count: 3 });
+    expect(editItem(item, { target_count: 20, done_count: 5 }, ctx())).toEqual({
+      ok: true,
+      creates: [],
+      updates: [{ id: "item1", version: 2, changes: { done_count: 5 } }],
+      events: [],
+    });
+  });
+
+  test("清掉目标数时已完成数一起清掉", () => {
+    const item = pooled({ target_count: 20, done_count: 3 });
+    const result = editItem(item, { target_count: 0, done_count: 3 }, ctx());
+    expect(result.ok && result.updates[0]?.changes).toEqual({
+      target_count: 0,
+      done_count: 0,
+    });
+  });
+
+  test("日程里的任务也能改", () => {
+    const task = pooled({ state: "scheduled", planned_date: "2026-11-10" });
+    const result = editItem(task, { target_count: 12 }, ctx());
+    expect(result.ok && result.updates[0]?.changes).toEqual({
+      target_count: 12,
+    });
+  });
+
+  test("不是非负整数的拒绝", () => {
+    expect(editItem(pooled(), { target_count: -1 }, ctx())).toEqual({
+      ok: false,
+      reason: "invalid_progress",
+    });
+    expect(
+      editItem(pooled({ target_count: 5 }), { done_count: 1.5 }, ctx()),
+    ).toEqual({ ok: false, reason: "invalid_progress" });
+  });
+
+  test("两个数都没变：空的写入", () => {
+    const item = pooled({ target_count: 20, done_count: 3 });
+    const result = editItem(item, { target_count: 20, done_count: 3 }, ctx());
+    expect(result.ok && result.updates).toEqual([]);
   });
 });
 

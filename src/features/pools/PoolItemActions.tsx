@@ -25,7 +25,7 @@ import { TagPicker } from "@/features/today/TagPicker";
 import { useSubmit } from "@/hooks/useSubmit";
 
 import { EditItemForm } from "./EditItemForm";
-import { editValues, type EditValues } from "./editValues";
+import { editValues, toItemEdit, type EditValues } from "./editValues";
 import { EvictPicker } from "./EvictPicker";
 
 type Step =
@@ -74,7 +74,7 @@ export function PoolItemActions({
   }
 
   async function save(evict?: Eviction, tags: NewTag[] = []) {
-    const result = editItem(item, values, ctx(), evict);
+    const result = editItem(item, toItemEdit(values), ctx(), evict);
     if (!result.ok && result.reason === "pool_full") {
       // 超出上限不止一条：这次只腾出选中的那条
       if (evict) await run(evictItem(evict, ctx()), { tags });

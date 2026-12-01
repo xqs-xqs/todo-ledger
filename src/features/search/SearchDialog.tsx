@@ -2,6 +2,7 @@ import { Search as SearchIcon } from "lucide-react";
 import { useState } from "react";
 
 import { ItemTitle } from "@/components/item-title";
+import { ProgressBar } from "@/components/progress-bar";
 import { StatusMessage } from "@/components/page";
 import {
   Dialog,
@@ -223,6 +224,7 @@ function ClosedResult({
           {item.note}
         </p>
       )}
+      <ProgressBar item={item} />
       <div className="flex items-center gap-2">
         <p className="text-muted-foreground text-xs">
           {[copy.pools.names[item.pool], closedState(item, today)].join(

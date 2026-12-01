@@ -31,6 +31,15 @@ export const copy = {
     expand: "展开",
     collapse: "收起",
   },
+  /** 进度（v0.4）：卡片上的“3 / 20”和编辑里的两个数 */
+  progress: {
+    label: "进度",
+    count: (done: number, target: number) => `${done} / ${target}`,
+    done: "已完成",
+    target: "目标数",
+    /** 目标数没填时已完成数不能填 */
+    targetFirst: "先填目标数",
+  },
   /** 备注里的勾选清单（v0.4）：勾选框的读屏文字 */
   note: {
     check: (text: string) => (text === "" ? "清单项" : `清单项：${text}`),
@@ -816,5 +825,6 @@ export const copy = {
     recurring_item: "周期事项不能拆分、不能放回事项池，截止日期也改不了",
     recurring_unknown: "周期事项还没加载出来，稍后再试",
     recurring_active: "这一期已经在日程里，处理完再改到期日；要挪就在日程里挪",
+    invalid_progress: "进度只能填 0 或正整数",
   } satisfies Record<RejectReason, string>,
 } as const;

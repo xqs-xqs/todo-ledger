@@ -1,4 +1,5 @@
-// 编辑历史（v0.4 1.3）：条目被改时，服务器把 title、note、url、platform、due_date 里变了的几项改之前的值记进 item_edits。
+// 编辑历史（v0.4 1.3）：条目被改时，服务器把 title、note、url、platform、due_date、target_count、done_count（1.6）
+// 里变了的几项改之前的值记进 item_edits。
 // 用应用里的读写（src/data/）和规则（src/domain/）对真实的 PocketBase 跑一遍。
 import PocketBase from "pocketbase";
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
@@ -112,6 +113,36 @@ describe("记下改之前的值", () => {
       { url: "", platform: "", due_date: "" },
       { url: "https://example.com/a" },
     ]);
+  });
+
+  test("进度的两个数（1.6）也记；清掉目标数时两项一起记", async () => {
+    const item = await newPoolItem();
+    await submit(editItem(item, { target_count: 20 }, ctx));
+    await submit(editItem(await read(item.id), { done_count: 3 }, ctx));
+    await submit(editItem(await read(item.id), { target_count: 0 }, ctx));
+
+    expect(await read(item.id)).toMatchObject({
+      target_count: 0,
+      done_count: 0,
+    });
+    expect((await editsOf(item.id)).map((edit) => edit.before)).toEqual([
+      { target_count: 0 },
+      { done_count: 0 },
+      { target_count: 20, done_count: 3 },
+    ]);
+  });
+
+  test("服务器也只收非负整数", async () => {
+    const item = await newPoolItem();
+    for (const bad of [{ target_count: -1 }, { done_count: 2.5 }]) {
+      const response = await server.user(
+        "PATCH",
+        `/api/collections/items/records/${item.id}`,
+        { ...bad, version: item.version },
+      );
+      expect(response.status, JSON.stringify(bad)).toBe(400);
+    }
+    expect(await editsOf(item.id)).toEqual([]);
   });
 
   test("放回事项池时清空截止日期：也记", async () => {

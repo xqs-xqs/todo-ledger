@@ -47,6 +47,8 @@ test("迁移建好的表，字段和 PRD 的数据模型一致", async () => {
       "original_date",
       "due_date",
       "done_date",
+      "target_count",
+      "done_count",
       "reschedule_count",
       "return_count",
       "defer_streak",
