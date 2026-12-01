@@ -9,6 +9,7 @@ import { addDays, isValidDate, type DateString } from "./dates";
 import { taskDelayDays } from "./delay";
 import { checkDueDate } from "./due";
 import { entryRank } from "./order";
+import { checkProgress } from "./progress";
 import { closePeriod, reopenPeriod } from "./recurring";
 import {
   newEvent,
@@ -77,18 +78,30 @@ export function moveKind(
 /**
  * 直接新建一条日程任务。它的“家”是待安排池。
  * 截止日期（v0.3）可以不设；设了不能早于今天，计划日期晚于截止也行（只提示）。
+ * 新建时能写备注和目标数（v0.4）：已完成数等建好以后在编辑里改，新建时总是 0。
  */
 export function createTask(
-  input: { id: string; title: string; date: DateString; due?: DateString },
+  input: {
+    id: string;
+    title: string;
+    date: DateString;
+    due?: DateString;
+    note?: string;
+    /** 目标数，0 或不给是不设进度 */
+    target?: number;
+  },
   ctx: ActionContext,
 ): ActionResult {
   const title = input.title.trim();
   if (title === "") return reject("empty_title");
   const today = todayOf(ctx);
+  const target = input.target ?? 0;
   const reason =
     checkTargetDate(input.date, today, ctx) ??
-    checkDueDate(input.due ?? "", today);
+    checkDueDate(input.due ?? "", today) ??
+    checkProgress(target, 0);
   if (reason) return reject(reason);
+  const note = (input.note ?? "").trim();
 
   const item: NewItem = {
     id: input.id,
@@ -102,6 +115,8 @@ export function createTask(
       original_date: input.date,
     }),
     ...(input.due && { due_date: input.due }),
+    ...(note !== "" && { note }),
+    ...(target > 0 && { target_count: target }),
   };
   const event = newEvent(item.id, "create", ctx, today, {
     to_date: input.date,

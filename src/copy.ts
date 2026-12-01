@@ -147,6 +147,10 @@ export const copy = {
     newTitle: "新任务",
     date: "日期",
     add: "添加",
+    /** 新建时展开的备注和目标数（v0.4） */
+    more: "写备注和目标数",
+    note: "备注",
+    noTarget: "不设",
     addedTo: (date: string) => `已加到 ${date}`,
   },
   task: {

@@ -136,6 +136,43 @@ describe("createTask：直接新建", () => {
     expect(result.ok).toBe(true);
   });
 
+  test("新建时写的备注和目标数（v0.4）：备注去掉首尾空白，已完成数从 0 起", () => {
+    const result = createTask(
+      {
+        id: "new1",
+        title: "投简历",
+        date: TODAY,
+        note: "  - [ ] 改简历\n- [ ] 投三家  ",
+        target: 5,
+      },
+      ctx(),
+    );
+
+    expect(result.ok && result.creates[0]).toMatchObject({
+      note: "- [ ] 改简历\n- [ ] 投三家",
+      target_count: 5,
+    });
+    expect(result.ok && result.creates[0]).not.toHaveProperty("done_count");
+  });
+
+  test("备注空着、目标数 0：和不写一样，不带这两项", () => {
+    const result = createTask(
+      { id: "new1", title: "投简历", date: TODAY, note: "  ", target: 0 },
+      ctx(),
+    );
+
+    expect(result.ok && result.creates[0]).not.toHaveProperty("note");
+    expect(result.ok && result.creates[0]).not.toHaveProperty("target_count");
+  });
+
+  test("目标数不是非负整数被拒绝", () => {
+    for (const target of [-1, 2.5, Number.NaN]) {
+      expect(
+        createTask({ id: "new1", title: "投简历", date: TODAY, target }, ctx()),
+      ).toEqual({ ok: false, reason: "invalid_progress" });
+    }
+  });
+
   test("标题为空被拒绝", () => {
     expect(
       createTask({ id: "new1", title: "   ", date: TODAY }, ctx()),
