@@ -51,14 +51,16 @@ module.exports = {
    * 把“检查 + 写入”放进一个事务：PocketBase 的写事务一次只跑一个，
    * 所以两个同时到的请求会排队，后一个检查时看到的是前一个写完的结果。
    * batch 本来就在事务里，这里会直接沿用它。
+   * check 可以返回一个函数，在写入之后、同一个事务里调用（v0.4 记编辑历史）。
    */
   inTransaction(e, check) {
     const app = e.app;
     app.runInTransaction((txApp) => {
       e.app = txApp;
       try {
-        check(module.exports);
+        const afterSave = check(module.exports);
         e.next();
+        if (afterSave) afterSave(txApp);
       } finally {
         e.app = app;
       }
