@@ -1,5 +1,6 @@
 import { useId } from "react";
 
+import { DatePicker } from "@/components/date-picker";
 import { Segmented } from "@/components/segmented";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -98,14 +99,13 @@ export function RecurringFields({
         <label htmlFor={`${id}-due`} className="shrink-0">
           {form.nextDue}
         </label>
-        <Input
+        <DatePicker
           id={`${id}-due`}
-          type="date"
-          className="w-auto"
+          today={today}
           min={today}
           disabled={nextDueLocked}
           value={draftNextDue(draft, today)}
-          onChange={(event) => onChange({ nextDue: event.target.value })}
+          onChange={(nextDue) => onChange({ nextDue })}
         />
       </div>
       {nextDueLocked && (

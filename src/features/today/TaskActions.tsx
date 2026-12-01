@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { toast } from "sonner";
 
+import { DatePicker } from "@/components/date-picker";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -9,7 +10,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
 import { copy } from "@/copy";
 import { useItemActions, usePoolItems, useRecurring } from "@/data/queries";
 import { addDays, type DateString } from "@/domain/dates";
@@ -386,14 +386,12 @@ export function TaskActions({
               void confirmMove();
             }}
           >
-            <Input
-              type="date"
+            <DatePicker
               aria-label={copy.move.title}
-              className="w-auto"
+              today={today}
               min={today}
-              required
               value={date}
-              onChange={(event) => setDate(event.target.value)}
+              onChange={setDate}
             />
             <Button type="submit" className="ml-auto" disabled={busy}>
               {moveKind(item, today) === "adjust"

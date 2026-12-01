@@ -4,6 +4,7 @@ import {
   formatAverage,
   formatClock,
   formatLongDate,
+  formatPickedDate,
   formatPoolMeta,
   formatShortDate,
   formatDeadline,
@@ -11,6 +12,11 @@ import {
 } from "./format";
 
 const TODAY = "2026-11-10";
+
+test("formatPickedDate：日历选好的日子，不是今年的带年份", () => {
+  expect(formatPickedDate("2026-12-05", TODAY)).toBe("12月5日 周六");
+  expect(formatPickedDate("2027-01-05", TODAY)).toBe("2027年1月5日 周二");
+});
 
 test("formatLongDate：月日加星期", () => {
   expect(formatLongDate(TODAY)).toBe("11月10日 周二");

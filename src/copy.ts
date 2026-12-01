@@ -111,6 +111,18 @@ export const copy = {
     short: (month: number, day: number) => `${month}/${day}`,
     shortWithYear: (year: number, month: number, day: number) =>
       `${year}/${month}/${day}`,
+    /** 日历选好的日子（v0.4）：和今天不是同一年时带上年份 */
+    longWithYear: (year: number, long: string) => `${year}年${long}`,
+  },
+  /** 统一的日期选择（v0.4） */
+  datePicker: {
+    /** 空着时按钮上的字：没有更合适的说法时用它 */
+    empty: "选日期",
+    month: (year: number, month: number) => `${year}年${month}月`,
+    /** 星期一在最左边 */
+    weekdays: ["一", "二", "三", "四", "五", "六", "日"],
+    previousMonth: "上个月",
+    nextMonth: "下个月",
   },
   today: {
     quota: (count: number, limit: number) => `今天已排 ${count}/${limit}`,
@@ -164,6 +176,8 @@ export const copy = {
     label: "截止",
     field: "截止日期",
     clear: "不设截止日期",
+    /** 日历按钮空着时 */
+    none: "不设截止",
     on: (date: string) => `截止 ${date}`,
     left: (days: number) => (days > 0 ? `还有 ${days} 天` : "今天截止"),
     over: (days: number) => `已过截止 ${days} 天`,

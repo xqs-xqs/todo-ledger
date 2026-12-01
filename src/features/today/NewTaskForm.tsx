@@ -1,5 +1,6 @@
 import type { FormEvent } from "react";
 
+import { DatePicker } from "@/components/date-picker";
 import { DueDateField } from "@/components/due-date-field";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -114,18 +115,12 @@ export function NewTaskForm({
           inline ? "shrink-0" : "flex-wrap",
         )}
       >
-        <Input
-          type="date"
+        <DatePicker
           aria-label={copy.today.date}
-          className="w-auto"
+          today={today}
           min={today}
-          required
           value={date}
-          onChange={(event) =>
-            setPickedDate(
-              event.target.value === today ? "" : event.target.value,
-            )
-          }
+          onChange={(picked) => setPickedDate(picked === today ? "" : picked)}
         />
         <DueDateField value={due} onChange={setDue} min={today} />
         <Button type="submit" className="ml-auto" disabled={submitting}>
