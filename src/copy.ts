@@ -31,6 +31,10 @@ export const copy = {
     expand: "展开",
     collapse: "收起",
   },
+  /** 备注里的勾选清单（v0.4）：勾选框的读屏文字 */
+  note: {
+    check: (text: string) => (text === "" ? "清单项" : `清单项：${text}`),
+  },
   login: {
     email: "邮箱",
     password: "密码",

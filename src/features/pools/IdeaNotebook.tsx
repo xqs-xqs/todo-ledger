@@ -1,6 +1,7 @@
 import { useRef, useState, type KeyboardEvent } from "react";
 
 import { Fold, FoldToggle } from "@/components/fold";
+import { NoteText } from "@/components/note-text";
 import { StatusMessage } from "@/components/page";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -238,7 +239,8 @@ function IdeaEntry({
                   }
                 }}
               >
-                {item.title}
+                {/* 分点和编号列表照样显示；清单的方框不能点，要改就点进去改文字（v0.4） */}
+                <NoteText text={item.title} />
               </div>
             </Fold>
             {/* 在正文外面：点“展开”不会进入编辑 */}

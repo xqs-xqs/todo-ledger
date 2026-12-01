@@ -5,11 +5,14 @@ import { toast } from "sonner";
 import { CheckButton } from "@/components/check-button";
 import { Fold, FoldToggle } from "@/components/fold";
 import { ItemTitle } from "@/components/item-title";
+import { NoteText } from "@/components/note-text";
 import { Button } from "@/components/ui/button";
 import { copy } from "@/copy";
 import { useOffline } from "@/data/offline";
 import { useRecurring } from "@/data/queries";
 import type { DateString } from "@/domain/dates";
+import { toggleCheck } from "@/domain/note";
+import { editItem } from "@/domain/pools";
 import { completeTask, uncompleteTask } from "@/domain/schedule";
 import type { Item, Settings } from "@/domain/types";
 import type { DragHandle } from "@/features/drag/hooks";
@@ -33,7 +36,7 @@ interface Props {
 /**
  * 一条任务：勾选完成 / 取消完成，标题，“原定 · 已拖 · 改期”一行按拖延天数变色。
  * 从池子里排进来的，链接和备注照样带着：有链接的标题点了在新窗口打开，备注写在标题下面（和池子卡片一样）。
- * 标题或备注超过 6 行就折叠，下面“展开 / 收起”（v0.4）。
+ * 标题或备注超过 6 行就折叠，下面“展开 / 收起”（v0.4）。备注里的列表和清单按格式显示，清单能点着勾（v0.4）。
  * 没完成的右上角有“更多操作”：挪日期、拆分、放弃。它浮在角上，标题第二行起和备注占满宽度（v0.4）。
  * 周期事项的那一期：完成后提示下一期哪天到期（周期事项同时推到下一期）。
  */
@@ -53,6 +56,17 @@ export function TaskCard({ item, today, settings, items, drag }: Props) {
     if (saved && !done && next) {
       toast.success(copy.task.nextPeriod(formatShortDate(next, today)));
     }
+  }
+
+  // 勾备注里的清单（v0.4）：算编辑，带版本号；已完成的、离线时不能点
+  const checkable = item.state === "scheduled" && !offline;
+  async function check(line: number) {
+    const note = toggleCheck(item.note, line);
+    if (note === null) return;
+    const ctx = { now: new Date(), settings, items };
+    await run(editItem(item, { note }, ctx), {
+      retry: () => void check(line),
+    });
   }
 
   return (
@@ -104,7 +118,11 @@ export function TaskCard({ item, today, settings, items, drag }: Props) {
             part="note"
             className="text-muted-foreground text-sm"
           >
-            <p className="break-words whitespace-pre-wrap">{item.note}</p>
+            <NoteText
+              text={item.note}
+              onToggle={checkable ? (line) => void check(line) : undefined}
+              disabled={busy}
+            />
           </Fold>
         )}
         <FoldToggle fold={fold} />
