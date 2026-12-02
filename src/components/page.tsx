@@ -37,7 +37,8 @@ export function PageHeader({
 }: {
   /** 宽屏上视图切换和标题排在同一行，放在最左边；窄屏上切换单独一行，不经过这里 */
   nav?: ReactNode;
-  title: string;
+  /** 一般是一句字；今天列表顶部是能翻、能点开日历的日期（v0.4 2.2） */
+  title: ReactNode;
   subtitle?: string;
   /** 放在退出登录左边的按钮 */
   actions?: ReactNode;

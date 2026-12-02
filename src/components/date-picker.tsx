@@ -31,6 +31,10 @@ interface Props {
   today: DateString;
   /** 能选的最早一天，之前的灰掉、点不了；不给就不限 */
   min?: DateString;
+  /** 能选的最晚一天（v0.4 2.2，查看过去某天到今天为止），之后的灰掉；不给就不限 */
+  max?: DateString;
+  /** 按钮前面的日历图标：今天列表顶部的日期（v0.4 2.2）当标题用，不要图标 */
+  icon?: boolean;
   /** 空着时按钮上的字，比如“不设截止” */
   placeholder?: string;
   disabled?: boolean;
@@ -44,6 +48,8 @@ export function DatePicker({
   onChange,
   today,
   min,
+  max,
+  icon = true,
   placeholder = copy.datePicker.empty,
   disabled = false,
   id,
@@ -67,7 +73,7 @@ export function DatePicker({
           className,
         )}
       >
-        <CalendarDays className="text-muted-foreground size-4" />
+        {icon && <CalendarDays className="text-muted-foreground size-4" />}
         {label}
       </PopoverTrigger>
       <PopoverContent
@@ -86,6 +92,7 @@ export function DatePicker({
           value={value}
           today={today}
           min={min}
+          max={max}
           onPick={(date) => {
             onChange(date);
             setOpen(false);
@@ -108,8 +115,8 @@ const NAV_BUTTON =
   "hover:bg-accent focus-visible:ring-ring/50 inline-flex size-8 items-center justify-center rounded-md outline-none focus-visible:ring-[3px] disabled:pointer-events-none disabled:opacity-30";
 
 /**
- * 一个月的日历：上面翻月，下面一周一行、星期一在最左边。能选的最早一天之前的灰掉，
- * 那一月之前也翻不过去。键盘：方向键挪一天或一周（跨月自动翻过去），PageUp / PageDown 翻月，Enter 选中。
+ * 一个月的日历：上面翻月，下面一周一行、星期一在最左边。能选的最早一天之前、最晚一天之后的灰掉，
+ * 那一月之前、之后也翻不过去。键盘：方向键挪一天或一周（跨月自动翻过去），PageUp / PageDown 翻月，Enter 选中。
  * 只有一天能用 Tab 进来（选中的那天，没选的是今天），其余靠方向键，和一张表格的用法一样。
  */
 function Calendar({
@@ -117,22 +124,32 @@ function Calendar({
   value,
   today,
   min,
+  max,
   onPick,
 }: {
   gridRef: RefObject<HTMLDivElement | null>;
   value: DateString;
   today: DateString;
   min?: DateString;
+  max?: DateString;
   onPick: (date: DateString) => void;
 }) {
-  const start = value === "" ? today : value;
+  const allowed = (date: DateString) =>
+    (min === undefined || date >= min) && (max === undefined || date <= max);
+  /** 超出范围的换成最近的那一头 */
+  const clamp = (date: DateString) =>
+    min !== undefined && date < min
+      ? min
+      : max !== undefined && date > max
+        ? max
+        : date;
   // 键盘停在哪天；翻月时跟着翻
   const [focused, setFocused] = useState<DateString>(
-    min !== undefined && start < min ? min : start,
+    clamp(value === "" ? today : value),
   );
   const [month, setMonth] = useState<MonthString>(monthOf(focused));
   const earliestMonth = min === undefined ? undefined : monthOf(min);
-  const allowed = (date: DateString) => min === undefined || date >= min;
+  const latestMonth = max === undefined ? undefined : monthOf(max);
 
   function moveFocus(date: DateString) {
     if (!allowed(date)) return;
@@ -149,9 +166,8 @@ function Calendar({
   function turn(months: number) {
     const next = addMonths(month, months);
     setMonth(next);
-    // 焦点那天跟着到新的一月里同一个号，早于最早那天的用最早那天
-    const date = sameDayIn(focused, next);
-    setFocused(allowed(date) ? date : (min ?? date));
+    // 焦点那天跟着到新的一月里同一个号，超出范围的用最近的那一头
+    setFocused(clamp(sameDayIn(focused, next)));
   }
 
   function onKeyDown(event: KeyboardEvent) {
@@ -168,6 +184,7 @@ function Calendar({
 
   const [year, monthNumber] = month.split("-").map(Number) as [number, number];
   const canGoBack = earliestMonth === undefined || month > earliestMonth;
+  const canGoForward = latestMonth === undefined || month < latestMonth;
 
   return (
     <div className="w-[17.5rem] space-y-1">
@@ -188,6 +205,7 @@ function Calendar({
           type="button"
           className={NAV_BUTTON}
           aria-label={copy.datePicker.nextMonth}
+          disabled={!canGoForward}
           onClick={() => turn(1)}
         >
           <ChevronRight className="size-4" />
