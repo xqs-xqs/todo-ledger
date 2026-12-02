@@ -18,6 +18,7 @@ import { pb } from "./client";
 import { fetchActionsByItem } from "./deletion";
 import { fetchHeatmapData } from "./heatmap";
 import { fetchActiveItems, fetchPoolItems } from "./items";
+import { fetchPastDay } from "./pastDay";
 import { fetchRecurring } from "./recurring";
 import { searchItems } from "./search";
 import { fetchSettings } from "./settings";
@@ -192,7 +193,23 @@ export function useHeatmapData(today: DateString, reportDay: number) {
   });
 }
 
-/** 最早一条操作记录是哪天：周报最早能翻到它那一周。 */
+/**
+ * 过去某天要的数据（v0.4 2.2）：和那天有关的条目、它们的全部操作记录和编辑历史，交给 domain/pastDay.ts 推算。
+ * 键在 "events" 下面：条目和操作记录的推送、写入后都跟着重新取（realtime.ts、useSubmit）。
+ * 一天一天往前翻时先接着显示前一天的，不闪“加载中”。不存快照，和周报一样：离线时翻不了。
+ */
+export function usePastDayData(date: DateString) {
+  return useQuery({
+    queryKey: ["events", "past-day", date],
+    queryFn: () => {
+      requireAuth();
+      return fetchPastDay(pb, date).then((data) => ({ date, ...data }));
+    },
+    placeholderData: keepPreviousData,
+  });
+}
+
+/** 最早一条操作记录是哪天：周报最早能翻到它那一周，今天列表最早能翻到这天（v0.4 2.2）。 */
 export function useFirstEventDate() {
   return useQuery({
     queryKey: ["events", "first"],

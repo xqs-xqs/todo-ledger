@@ -153,6 +153,30 @@ export const copy = {
     noTarget: "不设",
     addedTo: (date: string) => `已加到 ${date}`,
   },
+  /** 查看过去某天（v0.4）：今天列表顶部往前翻，只能看 */
+  pastDay: {
+    previous: "前一天",
+    next: "后一天",
+    pick: "选一天看",
+    backToToday: "回到今天",
+    /** 翻到过去某天时，日期下面那一行 */
+    readOnly: "过去的日子，只能看",
+    empty: "这天没有日程",
+    loadFailed: "这天的日程没加载出来",
+    /** 卡片左边的勾（不能点），读屏用 */
+    done: "做完了",
+    notDone: "没做完",
+    /** 没做完的后来怎么样了 */
+    outcome: {
+      pending: "还没处理",
+      defer: (date: string) => `顺延到 ${date}`,
+      reschedule: (date: string) => `改期到 ${date}`,
+      adjust: (date: string) => `挪到 ${date}`,
+      abandon: "放弃",
+      return: "放回事项池",
+      split: "拆分",
+    },
+  },
   task: {
     /** 卡片上的“原定 11/3 · 已拖 6 天 · 改期 1 次” */
     original: (date: string) => `原定 ${date}`,
