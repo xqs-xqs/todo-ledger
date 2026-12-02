@@ -47,6 +47,8 @@ test("迁移建好的表，字段和 PRD 的数据模型一致", async () => {
       "original_date",
       "due_date",
       "done_date",
+      "target_count",
+      "done_count",
       "reschedule_count",
       "return_count",
       "defer_streak",
@@ -87,6 +89,8 @@ test("迁移建好的表，字段和 PRD 的数据模型一致", async () => {
     settings: ["id", "key", "value", "created", "updated"],
     // 邮件提醒发过没有（M37），只给钩子和后台用
     mail_log: ["id", "kind", "day", "time", "count", "created"],
+    // 编辑历史（v0.4），由钩子记，接口上只能读
+    item_edits: ["id", "item", "at", "before", "created"],
   });
 });
 

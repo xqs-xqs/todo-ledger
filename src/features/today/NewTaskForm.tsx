@@ -1,8 +1,11 @@
+import { NotebookPen } from "lucide-react";
 import type { FormEvent } from "react";
 
+import { DatePicker } from "@/components/date-picker";
 import { DueDateField } from "@/components/due-date-field";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { copy } from "@/copy";
 import { newRecordId } from "@/data/ids";
 import { pendingItems, useOutbox } from "@/data/outbox";
@@ -28,13 +31,19 @@ interface Props {
 /**
  * 写了一半的新任务，关掉程序再打开还在（存在本机）。date 是空字符串表示“今天”。
  * 提交前就定好的 id 也一起存着：重试时沿用，服务器不会存出两条，关掉再打开后重试也一样。
- * due（截止日期，v0.3）是后加的：以前存的草稿没有它，当作不设。
+ * due（截止日期，v0.3）、more / note / target（展开的备注和目标数，v0.4）是后加的：
+ * 以前存的草稿没有它们，当作不设、没展开。
  */
 interface Draft {
   id: string;
   title: string;
   date: string;
   due?: string;
+  /** 展开了“备注和目标数” */
+  more?: boolean;
+  note?: string;
+  /** 目标数输入框里的字，空的是不设 */
+  target?: string;
 }
 const newDraft = (): Draft => ({
   id: newRecordId(),
@@ -47,6 +56,7 @@ const isDraft = (value: unknown): value is Draft =>
 
 /**
  * 直接新建一条任务：默认今天，可以选今天及以后的日期；截止日期可以不设（v0.3）。
+ * “添加”左边的按钮展开备注和目标数（v0.4），不展开时和原来一样；加完收起来。
  * 离线时也能加，先存在本机（v0.2 M42）。
  */
 export function NewTaskForm({
@@ -68,6 +78,12 @@ export function NewTaskForm({
   const due = draft.due !== undefined && draft.due >= today ? draft.due : "";
   const setDue = (value: string) =>
     setDraft((current) => ({ ...current, due: value }));
+  // 备注和目标数（v0.4）：展开了才提交；收起来时写的字留在草稿里，再展开还在
+  const more = draft.more === true;
+  const note = draft.note ?? "";
+  const target = draft.target ?? "";
+  const setMore = (value: Partial<Pick<Draft, "more" | "note" | "target">>) =>
+    setDraft((current) => ({ ...current, ...value }));
   const { add, submitting } = useSubmit();
   // 离线时加了还没传上的也占名额（v0.2 M42）
   const pending = pendingItems(useOutbox());
@@ -76,7 +92,17 @@ export function NewTaskForm({
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
     const result = createTask(
-      { id, title, date, due },
+      {
+        id,
+        title,
+        date,
+        due,
+        ...(more && {
+          note,
+          // 空的是不设；“abc”“2.5”交给 domain 拒绝
+          target: target.trim() === "" ? 0 : Number(target),
+        }),
+      },
       { now: new Date(), settings, items: [...items, ...pending] },
     );
     // 失败时什么都不清，输入框里的内容留着，再点一次就是重试；
@@ -89,14 +115,46 @@ export function NewTaskForm({
           : undefined,
     });
     if (!outcome) return;
+    // 加完收起来，回到一行
     setDraft(newDraft());
   }
+
+  const extras = (
+    <div className={cn("space-y-2", inline && "basis-full")}>
+      <Textarea
+        aria-label={copy.today.note}
+        placeholder={copy.today.note}
+        value={note}
+        onChange={(event) => setMore({ note: event.target.value })}
+      />
+      <div className="flex items-center gap-1.5">
+        <label
+          className="text-muted-foreground shrink-0 text-sm"
+          htmlFor={`${id}-target`}
+        >
+          {copy.progress.target}
+        </label>
+        {/* 不用 type="number"：它的校验提示跟着系统语言走，见编辑表单的进度 */}
+        <Input
+          id={`${id}-target`}
+          type="text"
+          inputMode="numeric"
+          autoComplete="off"
+          className="w-20"
+          placeholder={copy.today.noTarget}
+          value={target}
+          onChange={(event) => setMore({ target: event.target.value })}
+        />
+      </div>
+    </div>
+  );
 
   return (
     <form
       className={cn(
         "bg-card rounded-xl border",
-        inline ? "flex items-center gap-2 p-2" : "space-y-2 p-3",
+        // 排成一行的展开后，备注和目标数折到下面一行
+        inline ? "flex flex-wrap items-center gap-2 p-2" : "space-y-2 p-3",
         className,
       )}
       onSubmit={(event) => void handleSubmit(event)}
@@ -104,9 +162,12 @@ export function NewTaskForm({
       <Input
         aria-label={copy.today.newTitle}
         placeholder={copy.today.newTitle}
+        className={cn(inline && "w-auto flex-1")}
         value={title}
         onChange={(event) => setTitle(event.target.value)}
       />
+      {/* 平时在标题下面；排成一行的（周视图上面）折到最下面一行 */}
+      {more && !inline && extras}
       {/* 窄屏上日期、截止、“添加”一行放不下时折行；排成一行的（周视图上面）不折 */}
       <div
         className={cn(
@@ -114,24 +175,34 @@ export function NewTaskForm({
           inline ? "shrink-0" : "flex-wrap",
         )}
       >
-        <Input
-          type="date"
+        <DatePicker
           aria-label={copy.today.date}
-          className="w-auto"
+          today={today}
           min={today}
-          required
           value={date}
-          onChange={(event) =>
-            setPickedDate(
-              event.target.value === today ? "" : event.target.value,
-            )
-          }
+          onChange={(picked) => setPickedDate(picked === today ? "" : picked)}
         />
         <DueDateField value={due} onChange={setDue} min={today} />
-        <Button type="submit" className="ml-auto" disabled={submitting}>
-          {copy.today.add}
-        </Button>
+        {/* 这两个一起折行、靠右 */}
+        <div className="ml-auto flex items-center gap-2">
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            className={more ? "text-primary" : "text-muted-foreground"}
+            aria-label={copy.today.more}
+            title={copy.today.more}
+            aria-expanded={more}
+            onClick={() => setMore({ more: !more })}
+          >
+            <NotebookPen />
+          </Button>
+          <Button type="submit" disabled={submitting}>
+            {copy.today.add}
+          </Button>
+        </div>
       </div>
+      {more && inline && extras}
     </form>
   );
 }

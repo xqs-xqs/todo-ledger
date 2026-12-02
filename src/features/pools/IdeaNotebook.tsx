@@ -1,5 +1,8 @@
 import { useRef, useState, type KeyboardEvent } from "react";
 
+import { Fold, FoldToggle } from "@/components/fold";
+import { NoteText } from "@/components/note-text";
+import { ProgressBar } from "@/components/progress-bar";
 import { StatusMessage } from "@/components/page";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -17,6 +20,7 @@ import {
 import type { ListRef } from "@/features/drag/lists";
 import { SortableList } from "@/features/drag/SortableList";
 import { useRestoredState } from "@/hooks/useRestoredState";
+import { useFold } from "@/hooks/useFold";
 import { useSubmit } from "@/hooks/useSubmit";
 import { hasStrings } from "@/lib/devicePrefs";
 import { cn } from "@/lib/utils";
@@ -158,6 +162,7 @@ function DraggableIdeaEntry(props: Omit<EntryProps, "drag">) {
 
 /**
  * 记事本里的一条：平时是一段文字，点了变成输入框，保存或取消（Esc）后变回来。
+ * 超过 6 行折叠，下面“展开 / 收起”在正文外面，点它不进入编辑（v0.4）。
  * 在看板里能拖，正在编辑时不能（不然在输入框里拖着选字会把它拖走）。
  */
 function IdeaEntry({
@@ -171,6 +176,7 @@ function IdeaEntry({
   const [draft, setDraft] = useState<string | null>(null);
   const { run, busy } = useSubmit();
   const { complete } = useCompleteItem(settings);
+  const fold = useFold(item.id);
   // 离线时只能看（v0.2）：点了不进编辑
   const offline = useOffline();
 
@@ -202,15 +208,46 @@ function IdeaEntry({
     >
       <div className="min-w-0 flex-1 space-y-0.5">
         {draft === null ? (
-          <button
-            type="button"
-            aria-label={copy.pools.ideas.edit}
-            className="w-full cursor-text text-left break-words whitespace-pre-wrap disabled:cursor-default"
-            disabled={offline}
-            onClick={() => setDraft(item.title)}
-          >
-            {item.title}
-          </button>
+          <>
+            {/* 浮在右上角：第一行让开它们，第二行起文字占满宽度（v0.4） */}
+            <div className="float-right my-0 ml-1 flex">
+              <ItemButtons
+                item={item}
+                today={today}
+                settings={settings}
+                items={items}
+                scheduleItems={scheduleItems}
+                onComplete={() => void complete(item)}
+              />
+            </div>
+            {/* 不用 <button>：按钮自成一块，不会绕着浮动的图标排，第二行起占不满宽度 */}
+            <Fold fold={fold} part="title">
+              <div
+                role={offline ? undefined : "button"}
+                tabIndex={offline ? undefined : 0}
+                aria-label={offline ? undefined : copy.pools.ideas.edit}
+                className={cn(
+                  "break-words whitespace-pre-wrap",
+                  !offline &&
+                    "focus-visible:ring-ring/50 cursor-text rounded-sm outline-none focus-visible:ring-[3px]",
+                )}
+                onClick={offline ? undefined : () => setDraft(item.title)}
+                onKeyDown={(event) => {
+                  if (offline || event.target !== event.currentTarget) return;
+                  if (event.key === "Enter" || event.key === " ") {
+                    event.preventDefault();
+                    setDraft(item.title);
+                  }
+                }}
+              >
+                {/* 分点和编号列表照样显示；清单的方框不能点，要改就点进去改文字（v0.4） */}
+                <NoteText text={item.title} />
+              </div>
+            </Fold>
+            {/* 在正文外面：点“展开”不会进入编辑 */}
+            <FoldToggle fold={fold} />
+            <ProgressBar item={item} />
+          </>
         ) : (
           <form
             className="space-y-2"
@@ -253,16 +290,6 @@ function IdeaEntry({
         )}
         <PoolMeta item={item} today={today} settings={settings} />
       </div>
-      {draft === null && (
-        <ItemButtons
-          item={item}
-          today={today}
-          settings={settings}
-          items={items}
-          scheduleItems={scheduleItems}
-          onComplete={() => void complete(item)}
-        />
-      )}
     </li>
   );
 }

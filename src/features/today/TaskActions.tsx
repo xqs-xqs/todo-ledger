@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { toast } from "sonner";
 
+import { DatePicker } from "@/components/date-picker";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -9,7 +10,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
 import { copy } from "@/copy";
 import { useItemActions, usePoolItems, useRecurring } from "@/data/queries";
 import { addDays, type DateString } from "@/domain/dates";
@@ -36,7 +36,11 @@ import type { Item, NewTag, Settings, Tag } from "@/domain/types";
 import { DeleteButton } from "@/features/deletion/DeleteButton";
 import { DeleteRecurringButton } from "@/features/deletion/DeleteRecurringButton";
 import { EditItemForm } from "@/features/pools/EditItemForm";
-import { editValues, type EditValues } from "@/features/pools/editValues";
+import {
+  editValues,
+  toItemEdit,
+  type EditValues,
+} from "@/features/pools/editValues";
 import { EvictPicker } from "@/features/pools/EvictPicker";
 import { useSubmit } from "@/hooks/useSubmit";
 import { formatShortDate } from "@/lib/format";
@@ -130,7 +134,7 @@ export function TaskActions({
   }
 
   async function saveEdit() {
-    const result = editItem(item, values, ctx());
+    const result = editItem(item, toItemEdit(values), ctx());
     if (result.ok && result.updates.length === 0) {
       onClose();
       return;
@@ -386,14 +390,12 @@ export function TaskActions({
               void confirmMove();
             }}
           >
-            <Input
-              type="date"
+            <DatePicker
               aria-label={copy.move.title}
-              className="w-auto"
+              today={today}
               min={today}
-              required
               value={date}
-              onChange={(event) => setDate(event.target.value)}
+              onChange={setDate}
             />
             <Button type="submit" className="ml-auto" disabled={busy}>
               {moveKind(item, today) === "adjust"

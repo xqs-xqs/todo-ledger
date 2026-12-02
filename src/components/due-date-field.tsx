@@ -1,8 +1,8 @@
 import { X } from "lucide-react";
 import { useId } from "react";
 
+import { DatePicker } from "@/components/date-picker";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { copy } from "@/copy";
 import type { DateString } from "@/domain/dates";
 import { cn } from "@/lib/utils";
@@ -19,7 +19,8 @@ interface Props {
 }
 
 /**
- * 截止日期的输入框（v0.3）：“截止 [日期]”，可以不设。设了以后旁边有一个叉，点了清掉。
+ * 截止日期的输入框（v0.3）：“截止 [日期]”，可以不设（写“不设截止”）。设了以后旁边有一个叉，点了清掉。
+ * v0.4 起日期用统一的日历（DatePicker）。
  * 新建日程任务、往池子里加、编辑都用它。
  */
 export function DueDateField({
@@ -35,15 +36,15 @@ export function DueDateField({
       <label className="text-muted-foreground shrink-0 text-sm" htmlFor={id}>
         {copy.due.label}
       </label>
-      <Input
+      <DatePicker
         id={id}
-        type="date"
         aria-label={copy.due.field}
-        className="w-auto"
+        today={min}
         min={value !== "" && value < min ? value : min}
+        placeholder={copy.due.none}
         disabled={disabled}
         value={value}
-        onChange={(event) => onChange(event.target.value)}
+        onChange={onChange}
       />
       {value !== "" && !disabled && (
         <Button

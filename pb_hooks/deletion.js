@@ -40,9 +40,21 @@ function deleteBlocker(item, events) {
   return misAbandoned ? null : "processed";
 }
 
-/** 先删操作记录（它们的 item 必填、指向它），再删条目。走正常的删除：别的设备开着的会收到推送 */
+/**
+ * 先删操作记录和编辑历史（v0.4；它们的 item 必填、指向它），再删条目。
+ * 走正常的删除：别的设备开着的会收到推送
+ */
 function deleteWithEvents(txApp, item, events) {
   for (const event of events) txApp.delete(event);
+  const edits = txApp.findRecordsByFilter(
+    "item_edits",
+    "item = {:item}",
+    "",
+    0,
+    0,
+    { item: item.id },
+  );
+  for (const edit of edits) txApp.delete(edit);
   txApp.delete(item);
 }
 
@@ -50,7 +62,7 @@ module.exports = {
   deleteBlocker,
 
   /**
-   * 在事务里核对后删掉一条：先删操作记录（它们的 item 必填、指向它），再删条目。
+   * 在事务里核对后删掉一条：先删操作记录和编辑历史（它们的 item 必填、指向它），再删条目。
    * 不能删时抛错：处理过的是 409（多半是别处刚处理过，应用按“别处改过”刷新），周期事项的那一期是 400。
    */
   deleteItem(txApp, itemId) {

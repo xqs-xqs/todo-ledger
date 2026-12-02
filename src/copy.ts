@@ -26,6 +26,24 @@ export const copy = {
     loading: "加载中…",
     retry: "重试",
   },
+  /** 长内容折叠（v0.4）：标题或备注超过 6 行时卡片末尾的开关 */
+  fold: {
+    expand: "展开",
+    collapse: "收起",
+  },
+  /** 进度（v0.4）：卡片上的“3 / 20”和编辑里的两个数 */
+  progress: {
+    label: "进度",
+    count: (done: number, target: number) => `${done} / ${target}`,
+    done: "已完成",
+    target: "目标数",
+    /** 目标数没填时已完成数不能填 */
+    targetFirst: "先填目标数",
+  },
+  /** 备注里的勾选清单（v0.4）：勾选框的读屏文字 */
+  note: {
+    check: (text: string) => (text === "" ? "清单项" : `清单项：${text}`),
+  },
   login: {
     email: "邮箱",
     password: "密码",
@@ -102,6 +120,18 @@ export const copy = {
     short: (month: number, day: number) => `${month}/${day}`,
     shortWithYear: (year: number, month: number, day: number) =>
       `${year}/${month}/${day}`,
+    /** 日历选好的日子（v0.4）：和今天不是同一年时带上年份 */
+    longWithYear: (year: number, long: string) => `${year}年${long}`,
+  },
+  /** 统一的日期选择（v0.4） */
+  datePicker: {
+    /** 空着时按钮上的字：没有更合适的说法时用它 */
+    empty: "选日期",
+    month: (year: number, month: number) => `${year}年${month}月`,
+    /** 星期一在最左边 */
+    weekdays: ["一", "二", "三", "四", "五", "六", "日"],
+    previousMonth: "上个月",
+    nextMonth: "下个月",
   },
   today: {
     quota: (count: number, limit: number) => `今天已排 ${count}/${limit}`,
@@ -117,6 +147,10 @@ export const copy = {
     newTitle: "新任务",
     date: "日期",
     add: "添加",
+    /** 新建时展开的备注和目标数（v0.4） */
+    more: "写备注和目标数",
+    note: "备注",
+    noTarget: "不设",
     addedTo: (date: string) => `已加到 ${date}`,
   },
   task: {
@@ -155,6 +189,8 @@ export const copy = {
     label: "截止",
     field: "截止日期",
     clear: "不设截止日期",
+    /** 日历按钮空着时 */
+    none: "不设截止",
     on: (date: string) => `截止 ${date}`,
     left: (days: number) => (days > 0 ? `还有 ${days} 天` : "今天截止"),
     over: (days: number) => `已过截止 ${days} 天`,
@@ -793,5 +829,6 @@ export const copy = {
     recurring_item: "周期事项不能拆分、不能放回事项池，截止日期也改不了",
     recurring_unknown: "周期事项还没加载出来，稍后再试",
     recurring_active: "这一期已经在日程里，处理完再改到期日；要挪就在日程里挪",
+    invalid_progress: "进度只能填 0 或正整数",
   } satisfies Record<RejectReason, string>,
 } as const;

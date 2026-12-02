@@ -140,6 +140,8 @@ test("savedItem：改动生效，版本号 +1，其余字段不动", () => {
     original_date: "2026-11-09",
     due_date: "",
     done_date: "",
+    target_count: 0,
+    done_count: 0,
     reschedule_count: 0,
     return_count: 0,
     defer_streak: 0,

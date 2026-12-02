@@ -3,15 +3,21 @@ import { useState } from "react";
 import { toast } from "sonner";
 
 import { CheckButton } from "@/components/check-button";
+import { Fold, FoldToggle } from "@/components/fold";
 import { ItemTitle } from "@/components/item-title";
+import { NoteText } from "@/components/note-text";
+import { ProgressBar } from "@/components/progress-bar";
 import { Button } from "@/components/ui/button";
 import { copy } from "@/copy";
 import { useOffline } from "@/data/offline";
 import { useRecurring } from "@/data/queries";
 import type { DateString } from "@/domain/dates";
+import { toggleCheck } from "@/domain/note";
+import { editItem } from "@/domain/pools";
 import { completeTask, uncompleteTask } from "@/domain/schedule";
 import type { Item, Settings } from "@/domain/types";
 import type { DragHandle } from "@/features/drag/hooks";
+import { useFold } from "@/hooks/useFold";
 import { useSubmit } from "@/hooks/useSubmit";
 import { formatShortDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -31,7 +37,8 @@ interface Props {
 /**
  * 一条任务：勾选完成 / 取消完成，标题，“原定 · 已拖 · 改期”一行按拖延天数变色。
  * 从池子里排进来的，链接和备注照样带着：有链接的标题点了在新窗口打开，备注写在标题下面（和池子卡片一样）。
- * 没完成的右边有“更多操作”：挪日期、拆分、放弃。
+ * 标题或备注超过 6 行就折叠，下面“展开 / 收起”（v0.4）。备注里的列表和清单按格式显示，清单能点着勾（v0.4）。
+ * 没完成的右上角有“更多操作”：挪日期、拆分、放弃。它浮在角上，标题第二行起和备注占满宽度（v0.4）。
  * 周期事项的那一期：完成后提示下一期哪天到期（周期事项同时推到下一期）。
  */
 export function TaskCard({ item, today, settings, items, drag }: Props) {
@@ -40,6 +47,7 @@ export function TaskCard({ item, today, settings, items, drag }: Props) {
   const recurring = useRecurring().data;
   const offline = useOffline();
   const done = item.state === "done";
+  const fold = useFold(item.id);
 
   async function toggle() {
     const ctx = { now: new Date(), settings, items, recurring };
@@ -49,6 +57,17 @@ export function TaskCard({ item, today, settings, items, drag }: Props) {
     if (saved && !done && next) {
       toast.success(copy.task.nextPeriod(formatShortDate(next, today)));
     }
+  }
+
+  // 勾备注里的清单（v0.4）：算编辑，带版本号；已完成的、离线时不能点
+  const checkable = item.state === "scheduled" && !offline;
+  async function check(line: number) {
+    const note = toggleCheck(item.note, line);
+    if (note === null) return;
+    const ctx = { now: new Date(), settings, items };
+    await run(editItem(item, { note }, ctx), {
+      retry: () => void check(line),
+    });
   }
 
   return (
@@ -69,35 +88,48 @@ export function TaskCard({ item, today, settings, items, drag }: Props) {
         onClick={() => void toggle()}
       />
       <div className="min-w-0 flex-1 space-y-0.5">
-        <ItemTitle
-          item={item}
-          className={cn(
-            done &&
-              (item.url
-                ? "line-through opacity-60"
-                : "text-muted-foreground line-through"),
-          )}
-        />
-        {item.note && (
-          <p className="text-muted-foreground line-clamp-3 text-sm break-words whitespace-pre-wrap">
-            {item.note}
-          </p>
+        {!done && (
+          // 浮在右上角：标题第一行让开它，第二行起和备注一起占满宽度（v0.4）
+          <Button
+            variant="ghost"
+            size="icon"
+            className="text-muted-foreground float-right -my-1.5 -mr-1.5 ml-1"
+            aria-label={copy.task.more}
+            title={copy.task.more}
+            disabled={offline}
+            onClick={() => setActionsOpen(true)}
+          >
+            <Ellipsis />
+          </Button>
         )}
+        <Fold fold={fold} part="title">
+          <ItemTitle
+            item={item}
+            className={cn(
+              done &&
+                (item.url
+                  ? "line-through opacity-60"
+                  : "text-muted-foreground line-through"),
+            )}
+          />
+        </Fold>
+        {item.note && (
+          <Fold
+            fold={fold}
+            part="note"
+            className="text-muted-foreground text-sm"
+          >
+            <NoteText
+              text={item.note}
+              onToggle={checkable ? (line) => void check(line) : undefined}
+              disabled={busy}
+            />
+          </Fold>
+        )}
+        <FoldToggle fold={fold} />
+        <ProgressBar item={item} />
         <TaskMeta item={item} today={today} settings={settings} />
       </div>
-      {!done && (
-        <Button
-          variant="ghost"
-          size="icon"
-          className="text-muted-foreground -my-1.5 -mr-1.5"
-          aria-label={copy.task.more}
-          title={copy.task.more}
-          disabled={offline}
-          onClick={() => setActionsOpen(true)}
-        >
-          <Ellipsis />
-        </Button>
-      )}
       {actionsOpen && (
         <TaskActions
           item={item}

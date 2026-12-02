@@ -1,9 +1,17 @@
 import { CheckButton } from "@/components/check-button";
+import { Fold, FoldToggle } from "@/components/fold";
 import { ItemTitle } from "@/components/item-title";
+import { NoteText } from "@/components/note-text";
+import { ProgressBar } from "@/components/progress-bar";
 import { copy } from "@/copy";
+import { useOffline } from "@/data/offline";
 import type { DateString } from "@/domain/dates";
+import { toggleCheck } from "@/domain/note";
+import { editItem } from "@/domain/pools";
 import type { Item, Settings } from "@/domain/types";
 import type { DragHandle } from "@/features/drag/hooks";
+import { useFold } from "@/hooks/useFold";
+import { useSubmit } from "@/hooks/useSubmit";
 import { cn } from "@/lib/utils";
 
 import { ItemButtons } from "./ItemButtons";
@@ -28,8 +36,9 @@ interface Props {
 }
 
 /**
- * 池子里的一条：勾选完成（提示里可以撤销），标题、备注、“入池 · 已放 · 续期 · 曾放回”一行（过期的标橙）；有链接的标题点了在新窗口打开。
- * 右边“安排到”（排进今天、明天或某一天）和“更多操作”（编辑、换池、放弃）。
+ * 池子里的一条：勾选完成（提示里可以撤销），标题、备注（超过 6 行折叠，列表和清单按格式显示、清单能点着勾，v0.4）、“入池 · 已放 · 续期 · 曾放回”一行（过期的标橙）；有链接的标题点了在新窗口打开。
+ * 右上角“安排到”（排进今天、明天或某一天）和“更多操作”（编辑、换池、放弃），浮在角上，
+ * 标题第二行起和备注占满宽度（v0.4）。
  */
 export function PoolItemCard({
   item,
@@ -41,6 +50,18 @@ export function PoolItemCard({
   compact = false,
 }: Props) {
   const { complete, busy } = useCompleteItem(settings);
+  const fold = useFold(item.id);
+  // 勾备注里的清单（v0.4）：算编辑，带版本号；离线时不能点
+  const { run, busy: submitting } = useSubmit();
+  const offline = useOffline();
+  async function check(line: number) {
+    const note = toggleCheck(item.note, line);
+    if (note === null) return;
+    const ctx = { now: new Date(), settings, items };
+    await run(editItem(item, { note }, ctx), {
+      retry: () => void check(line),
+    });
+  }
   const buttons = (
     <ItemButtons
       item={item}
@@ -70,15 +91,31 @@ export function PoolItemCard({
         onClick={() => void complete(item)}
       />
       <div className="min-w-0 flex-1 space-y-0.5">
-        <ItemTitle item={item} />
-        {item.note && (
-          <p className="text-muted-foreground line-clamp-3 text-sm break-words whitespace-pre-wrap">
-            {item.note}
-          </p>
+        {!compact && (
+          // 浮在右上角：标题第一行让开它们，第二行起和备注一起占满宽度（v0.4）
+          <div className="float-right my-0 ml-1 flex">{buttons}</div>
         )}
+        <Fold fold={fold} part="title">
+          <ItemTitle item={item} />
+        </Fold>
+        {item.note && (
+          <Fold
+            fold={fold}
+            part="note"
+            className="text-muted-foreground text-sm"
+          >
+            <NoteText
+              text={item.note}
+              onToggle={offline ? undefined : (line) => void check(line)}
+              disabled={submitting}
+            />
+          </Fold>
+        )}
+        <FoldToggle fold={fold} />
+        <ProgressBar item={item} />
         <PoolMeta item={item} today={today} settings={settings} />
       </div>
-      {compact ? (
+      {compact && (
         <div
           className={cn(
             "bg-card absolute top-1.5 right-1.5 flex rounded-lg shadow-xs transition-opacity [&>button]:m-0",
@@ -87,8 +124,6 @@ export function PoolItemCard({
         >
           {buttons}
         </div>
-      ) : (
-        buttons
       )}
     </li>
   );

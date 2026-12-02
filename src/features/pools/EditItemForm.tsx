@@ -1,3 +1,5 @@
+import { useId } from "react";
+
 import { DueDateField } from "@/components/due-date-field";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -32,6 +34,7 @@ interface Props {
  * 待看视频、待看文章的链接框能粘分享文字；待看回答能改是哪个 AI 的回答（v0.3 M25）。
  * 灵感和本来就有换行的标题用多行输入，单行输入框会把换行吞掉。
  * 截止日期（v0.3）每个池子都能设，改它不记操作记录；周期事项的那一期改不了，下面写原因。
+ * 进度（v0.4）也是每个池子都能设：“进度 [已完成] / [目标数]”，目标数空着就是不设，已完成数先不能填。
  */
 export function EditItemForm({
   values,
@@ -106,6 +109,17 @@ export function EditItemForm({
           {copy.due.recurringLocked}
         </p>
       )}
+      <ProgressFields
+        target={values.target_count}
+        done={values.done_count}
+        // 清掉目标数时已完成数一起清掉（domain 也会清）
+        onChange={(target_count, done_count) =>
+          set({
+            target_count,
+            done_count: target_count.trim() === "" ? "" : done_count,
+          })
+        }
+      />
       <div className="flex items-center gap-2">
         {!poolLocked && (
           <PoolSelect value={values.pool} onChange={(pool) => set({ pool })} />
@@ -149,5 +163,55 @@ function PoolSelect({
         ))}
       </select>
     </>
+  );
+}
+
+/** 进度的两个数（v0.4）：弹数字键盘，校验在 domain（不是非负整数的保存时拒绝） */
+function ProgressFields({
+  target,
+  done,
+  onChange,
+}: {
+  target: string;
+  done: string;
+  onChange: (target: string, done: string) => void;
+}) {
+  const id = useId();
+  const noTarget = target.trim() === "";
+  // 不用 type="number"：它自带的校验提示跟着系统语言走（Windows 上是英文），
+  // 也会拦下 2.5 这类输入不让提交；这里只要数字键盘，不对的由 domain 拒绝、提示中文
+  const numberProps = {
+    type: "text",
+    inputMode: "numeric",
+    autoComplete: "off",
+    className: "w-20",
+  } as const;
+  return (
+    <div className="flex items-center gap-1.5">
+      <label
+        className="text-muted-foreground shrink-0 text-sm"
+        htmlFor={`${id}-done`}
+      >
+        {copy.progress.label}
+      </label>
+      <Input
+        {...numberProps}
+        id={`${id}-done`}
+        aria-label={copy.progress.done}
+        placeholder={noTarget ? "" : "0"}
+        title={noTarget ? copy.progress.targetFirst : undefined}
+        disabled={noTarget}
+        value={done}
+        onChange={(event) => onChange(target, event.target.value)}
+      />
+      <span className="text-muted-foreground">/</span>
+      <Input
+        {...numberProps}
+        aria-label={copy.progress.target}
+        placeholder={copy.progress.target}
+        value={target}
+        onChange={(event) => onChange(event.target.value, done)}
+      />
+    </div>
   );
 }

@@ -19,6 +19,15 @@ export function formatLongDate(date: DateString): string {
   return copy.dates.long(month, day, copy.dates.weekdays[weekday(date)]!);
 }
 
+/** 日历选好的日子（v0.4）：“12月5日 周六”；和今天不是同一年时带上年份，“2027年1月5日 周二”。 */
+export function formatPickedDate(date: DateString, today: DateString): string {
+  const { year } = parts(date);
+  const long = formatLongDate(date);
+  return year === parts(today).year
+    ? long
+    : copy.dates.longWithYear(year, long);
+}
+
 /** “11/3”；和今天不是同一年时带上年份，“2025/12/28”。 */
 export function formatShortDate(date: DateString, today: DateString): string {
   const { year, month, day } = parts(date);

@@ -81,6 +81,7 @@ export default defineConfig([
         onBackupCreate: "readonly",
         cronAdd: "readonly",
         MailerMessage: "readonly",
+        DateTime: "readonly",
         $app: "readonly",
         $os: "readonly",
         $apis: "readonly",

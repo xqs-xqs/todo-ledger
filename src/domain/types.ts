@@ -82,6 +82,10 @@ export interface Item {
   due_date: DateString;
   /** 完成那天（按日界线算），没完成是空字符串 */
   done_date: DateString;
+  /** 进度的目标数（v0.4，见 progress.ts）：0 是没设进度 */
+  target_count: number;
+  /** 进度的已完成数：编辑里直接改数字，可以超过目标数 */
+  done_count: number;
   reschedule_count: number;
   /** 曾放回次数 */
   return_count: number;
@@ -194,6 +198,7 @@ export type NewItem = Pick<
       | "parent"
       | "recurring"
       | "due_date"
+      | "target_count"
     >
   >;
 
@@ -257,7 +262,8 @@ export type RejectReason =
   | "invalid_remind_days" // 提前提醒的天数不对
   | "recurring_item" // 周期事项的任务不能拆分、不能放回事项池、不能改截止日期
   | "recurring_unknown" // 这条任务的周期事项还没取到（或者不在了）
-  | "recurring_active"; // 这一期已经在日程里，不能改到期日
+  | "recurring_active" // 这一期已经在日程里，不能改到期日
+  | "invalid_progress"; // 进度的数不是非负整数（v0.4）
 
 /**
  * 一个动作的结果：要么是一组一起提交的写入，要么是拒绝原因。

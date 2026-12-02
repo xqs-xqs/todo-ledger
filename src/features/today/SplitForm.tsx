@@ -1,5 +1,6 @@
 import { Plus, X } from "lucide-react";
 
+import { DatePicker } from "@/components/date-picker";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { copy } from "@/copy";
@@ -83,16 +84,12 @@ export function SplitForm({
                 </Button>
               </div>
               <div className="flex items-center gap-2">
-                <Input
-                  type="date"
+                <DatePicker
                   aria-label={copy.today.date}
-                  className="w-auto"
+                  today={today}
                   min={today}
-                  required
                   value={part.date}
-                  onChange={(event) =>
-                    update(index, { date: event.target.value })
-                  }
+                  onChange={(date) => update(index, { date })}
                 />
                 {load !== null && (
                   <span

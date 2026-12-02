@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { toast } from "sonner";
 
+import { DatePicker } from "@/components/date-picker";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -9,7 +10,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
 import { copy } from "@/copy";
 import { addDays, type DateString } from "@/domain/dates";
 import { isPastDeadline } from "@/domain/due";
@@ -98,14 +98,12 @@ export function ScheduleDialog({
             void schedule(date);
           }}
         >
-          <Input
-            type="date"
+          <DatePicker
             aria-label={copy.schedule.title}
-            className="w-auto"
+            today={today}
             min={today}
-            required
             value={date}
-            onChange={(event) => setDate(event.target.value)}
+            onChange={setDate}
           />
           {date && (
             <span className="text-muted-foreground text-xs">{load(date)}</span>
