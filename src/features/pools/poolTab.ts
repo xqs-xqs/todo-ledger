@@ -9,3 +9,8 @@ export type PoolTab = Pool | typeof RECURRING_TAB;
 export function isPoolTab(value: unknown): value is PoolTab {
   return value === RECURRING_TAB || isPool(value);
 }
+
+/** 宽屏上停在哪个池子自己的一页（v0.5 1.6），null 是在看板上。 */
+export function isPoolTabOrNull(value: unknown): value is PoolTab | null {
+  return value === null || isPoolTab(value);
+}

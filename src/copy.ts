@@ -81,6 +81,13 @@ export const copy = {
     tomorrow: "明天",
     noTasks: "这天还没有任务",
     /** 看板上面的缩略图：每个池子一根竖条，高度是名额用了多少 */
+    /** 单个池子一页（v0.5 1.6） */
+    page: {
+      open: (name: string) => `打开${name}这一页`,
+      back: "回到看板",
+      quota: (count: number, limit: number) => `名额 ${count}/${limit}`,
+      recurring: (count: number) => `在用 ${count} 条`,
+    },
     overview: {
       label: "各池子用了多少名额，点一个跳到那一列",
       bar: (pool: string, count: number, limit: number) =>

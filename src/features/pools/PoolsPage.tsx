@@ -155,8 +155,11 @@ export function PoolsPage({
   );
 }
 
-/** 池子里的条目，能长按拖着排顺序（只能在 BoardDnd 里面用）；刚排完、还在提交时按拖到的顺序显示。 */
-function PoolItems({
+/**
+ * 池子里的条目，能长按拖着排顺序（只能在 BoardDnd 里面用）；刚排完、还在提交时按拖到的顺序显示。
+ * 宽屏上单个池子一页（v0.5 1.6）也用它。
+ */
+export function PoolItems({
   pool,
   card,
 }: {

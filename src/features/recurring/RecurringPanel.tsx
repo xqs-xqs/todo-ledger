@@ -32,11 +32,14 @@ export function RecurringColumn({
   scrollKey,
   className,
   style,
+  onOpen,
 }: Props & {
   scrollKey: string;
   className?: string;
   /** 看板格子里排在哪一行 */
   style?: CSSProperties;
+  /** 给了的话列头的名字能点，进周期事项自己的一页（v0.5 1.6） */
+  onOpen?: () => void;
 }) {
   const query = useRecurring();
   const [adding, setAdding] = useRestoredState(
@@ -52,6 +55,8 @@ export function RecurringColumn({
   return (
     <BoardColumn
       title={copy.recurring.name}
+      onOpen={onOpen}
+      openLabel={copy.board.page.open(copy.recurring.name)}
       count={active === undefined ? undefined : String(active)}
       className={className}
       style={style}

@@ -27,6 +27,7 @@ import { IdeaNotebook } from "./IdeaNotebook";
 import { NewPoolItemForm } from "./NewPoolItemForm";
 import { poolColumnId } from "./poolColumnId";
 import { PoolItemCard } from "./PoolItemCard";
+import { RECURRING_TAB, type PoolTab } from "./poolTab";
 import { useBoardColumns } from "./useBoardColumns";
 import { useBoardSplits } from "./useBoardSplits";
 
@@ -39,6 +40,8 @@ interface Props {
   scrollKey: string;
   className?: string;
   style?: CSSProperties;
+  /** 给了的话列头的池子名能点，进这个池子自己的一页（v0.5 1.6）；组合视图不给 */
+  onOpenPool?: (tab: PoolTab) => void;
 }
 
 /**
@@ -51,6 +54,7 @@ interface Props {
  * 拖宽灵感后格子照旧不窄于 208px，放不下就横着滚。只有一排时没有上下的分界线。
  * 事项池视图和组合视图的左边都用它（只能在 BoardDnd 里面用）；手机上是按池子分页（PoolsPage）。
  * 卡片能拖到别的池子（换池），组合视图里还能拖进今天、明天。
+ * 事项池视图里列头的池子名能点，进这个池子自己的一页（v0.5 1.6，PoolPage）；组合视图里不能。
  */
 export function PoolBoard({
   today,
@@ -59,6 +63,7 @@ export function PoolBoard({
   scrollKey,
   className,
   style,
+  onOpenPool,
 }: Props) {
   const query = usePoolItems();
   const layout = useBoardColumns();
@@ -85,6 +90,7 @@ export function PoolBoard({
       scrollKey={`${scrollKey}:${pool}`}
       className={className}
       style={style}
+      onOpenPool={onOpenPool}
     />
   );
   const grid = visibleGrid(layout);
@@ -138,6 +144,7 @@ export function PoolBoard({
                 scrollKey={`${scrollKey}:recurring`}
                 className="min-h-0"
                 style={place}
+                onOpen={onOpenPool && (() => onOpenPool(RECURRING_TAB))}
               />
             ) : (
               column(id, "min-h-0", place)
@@ -170,6 +177,7 @@ function PoolColumn({
   scrollKey,
   className,
   style,
+  onOpenPool,
 }: Props & { pool: Pool; items: readonly Item[] }) {
   // 展开着的添加表单关掉再打开还展开着
   const [adding, setAdding] = useRestoredState(
@@ -194,6 +202,8 @@ function PoolColumn({
       className={className}
       style={style}
       id={poolColumnId(pool)}
+      onOpen={onOpenPool && (() => onOpenPool(pool))}
+      openLabel={copy.board.page.open(name)}
       dropRef={drop.ref}
       highlight={drop.verdict && "accept"}
       scrollKey={scrollKey}
