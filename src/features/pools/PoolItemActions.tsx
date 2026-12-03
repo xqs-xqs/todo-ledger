@@ -42,6 +42,8 @@ interface Props {
   items: readonly Item[];
   /** 给了就在菜单里放一个“完成”（灵感没有勾选框）；点了关掉对话框，由调用方提交 */
   onComplete?: () => void;
+  /** 从哪一步开始：“更多操作”从菜单开始，点卡片直接到编辑（v0.5 1.1） */
+  start?: "menu" | "edit";
   onClose: () => void;
 }
 
@@ -49,6 +51,7 @@ interface Props {
  * 池子里一条的“更多操作”：编辑（改文字、换池）、完成（只有灵感）、放弃（选标签即提交），
  * 建了以后没处理过的还有删除（v0.3 M53，点两次确认）。
  * 换进满了的池子时，先在那个池子里完成或放弃一条，和换池一起提交。失败时对话框不关，改到一半的内容留着。
+ * 点卡片打开时直接是编辑（v0.5 1.1），“返回”就是关掉。
  */
 export function PoolItemActions({
   item,
@@ -56,13 +59,16 @@ export function PoolItemActions({
   settings,
   items,
   onComplete,
+  start = "menu",
   onClose,
 }: Props) {
-  const [step, setStep] = useState<Step>({ kind: "menu" });
+  const [step, setStep] = useState<Step>({ kind: start });
   const [values, setValues] = useState<EditValues>(() => editValues(item));
   const { run, busy } = useSubmit();
   // 能不能删要看操作记录（v0.3 M53）
-  const actions = useItemActions([item.id]).data?.get(item.id);
+  const actions = useItemActions(start === "menu" ? [item.id] : []).data?.get(
+    item.id,
+  );
   const ctx = () => ({ now: new Date(), settings, items });
 
   async function abandon(tag: Tag, create: NewTag | null) {
@@ -202,7 +208,9 @@ export function PoolItemActions({
             variant="ghost"
             size="sm"
             className="justify-self-start"
-            onClick={() => setStep({ kind: "menu" })}
+            onClick={() =>
+              step.kind === start ? onClose() : setStep({ kind: "menu" })
+            }
           >
             {copy.tags.back}
           </Button>

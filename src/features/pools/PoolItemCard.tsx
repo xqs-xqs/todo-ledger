@@ -1,3 +1,5 @@
+import { useState } from "react";
+
 import { CheckButton } from "@/components/check-button";
 import { Fold, FoldToggle } from "@/components/fold";
 import { ItemTitle } from "@/components/item-title";
@@ -12,9 +14,11 @@ import type { Item, Settings } from "@/domain/types";
 import type { DragHandle } from "@/features/drag/hooks";
 import { useFold } from "@/hooks/useFold";
 import { useSubmit } from "@/hooks/useSubmit";
+import { cardOpenProps } from "@/lib/cardOpen";
 import { cn } from "@/lib/utils";
 
 import { ItemButtons } from "./ItemButtons";
+import { PoolItemActions } from "./PoolItemActions";
 import { PoolMeta } from "./PoolMeta";
 import { useCompleteItem } from "./useCompleteItem";
 
@@ -39,6 +43,7 @@ interface Props {
  * 池子里的一条：勾选完成（提示里可以撤销），标题、备注（超过 6 行折叠，列表和清单按格式显示、清单能点着勾，v0.4）、“入池 · 已放 · 续期 · 曾放回”一行（过期的标橙）；有链接的标题点了在新窗口打开。
  * 右上角“安排到”（排进今天、明天或某一天）和“更多操作”（编辑、换池、放弃），浮在角上，
  * 标题第二行起和备注占满宽度（v0.4）。
+ * 点卡片空白处（包括那一行小字）直接打开编辑，和“更多操作 → 编辑”是同一个（v0.5 1.1）。
  */
 export function PoolItemCard({
   item,
@@ -62,6 +67,9 @@ export function PoolItemCard({
       retry: () => void check(line),
     });
   }
+  const [editing, setEditing] = useState(false);
+  // 离线时只能看（v0.2），和“更多操作”一样不能点开
+  const open = cardOpenProps(offline ? undefined : () => setEditing(true));
   const buttons = (
     <ItemButtons
       item={item}
@@ -77,8 +85,12 @@ export function PoolItemCard({
       ref={drag?.ref}
       {...drag?.listeners}
       style={drag?.style}
+      tabIndex={open.tabIndex}
+      onClick={open.onClick}
+      onKeyDown={open.onKeyDown}
       className={cn(
         "bg-card text-card-foreground flex items-start gap-3 rounded-xl border p-3",
+        open.className,
         compact && "group relative",
         drag?.className,
         drag?.dimmed && "opacity-40",
@@ -124,6 +136,16 @@ export function PoolItemCard({
         >
           {buttons}
         </div>
+      )}
+      {editing && (
+        <PoolItemActions
+          item={item}
+          today={today}
+          settings={settings}
+          items={items}
+          start="edit"
+          onClose={() => setEditing(false)}
+        />
       )}
     </li>
   );
