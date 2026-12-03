@@ -280,8 +280,14 @@ export const copy = {
           ? "今天到期"
           : `逾期 ${-days} 天`,
     due: (date: string) => `${date} 到期`,
-    remind: (days: readonly number[]) =>
-      days.length === 0 ? "到期那天才进日程" : `提前 ${days.join("、")} 天提醒`,
+    /** 提前天数从大到小，0 写“到期那天”（v0.5 1.3）：“提前 3、1 天提醒”“提前 3 天、到期那天提醒” */
+    remind: (days: readonly number[]) => {
+      if (days.length === 0) return "到期那天才进日程";
+      const ahead = days.filter((day) => day > 0);
+      const parts = ahead.length > 0 ? [`提前 ${ahead.join("、")} 天`] : [];
+      if (days.includes(0)) parts.push("到期那天");
+      return `${parts.join("、")}提醒`;
+    },
     /** 这一期已经进了日程 */
     inSchedule: "已在日程里",
     stoppedTitle: "已停用",
