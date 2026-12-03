@@ -573,11 +573,13 @@ export const copy = {
       return: "放回",
       abandon: "放弃",
     } as Partial<Record<EventAction, string>>,
-    /** 标签不在了（不该发生）时原因那里写什么 */
+    /** 没选标签也没写说明（标签不在了，不该发生）时原因那里写什么 */
     noTag: "没写原因",
     reasons: {
       title: "原因排行",
-      none: "本周没有选过标签",
+      none: "本周没有交代过原因",
+      /** 只写了说明、没选标签的合成的那一行（v0.5） */
+      untagged: "没选标签",
       count: (count: number) => `${count} 次`,
     },
     longest: {
@@ -763,6 +765,47 @@ export const copy = {
     discardConfirm: "再点一次丢弃",
     addedAt: (time: string) => `${time} 加的`,
   },
+  /** 一条的操作记录（v0.5 2.3）：“更多操作”里、点卡片上那一行小字打开 */
+  history: {
+    title: "操作记录",
+    open: "操作记录",
+    /** 卡片上那一行小字是个按钮，读屏念这个 */
+    openMeta: "看操作记录",
+    empty: "还没有操作记录",
+    loadFailed: "操作记录没加载出来",
+    actions: {
+      create: "新建",
+      schedule: "排期",
+      adjust: "调整计划",
+      complete: "完成",
+      uncomplete: "取消完成",
+      defer: "顺延",
+      reschedule: "改期",
+      split: "拆分",
+      return: "放回",
+      abandon: "放弃",
+      move_pool: "换池",
+      renew: "续期",
+      archive: "归档",
+    } satisfies Record<EventAction, string>,
+    /** 日期、池子的变化 */
+    change: (from: string, to: string) => `${from} → ${to}`,
+    placedOn: (date: string) => `排在 ${date}`,
+    enteredPool: (pool: string) => `进了${pool}`,
+    wasOn: (date: string) => `原排 ${date}`,
+    wasIn: (pool: string) => `原在${pool}`,
+    addNote: "补写说明",
+    editNote: "改说明",
+    noteLabel: "说明",
+    save: "保存",
+    cancel: "取消",
+    saved: "说明存上了",
+    stale: "这条说明别处刚改过，已刷新，再改一次",
+    /** 正在改的时候别处存了新的：写在说明框上面 */
+    changedElsewhere: (note: string) =>
+      note === "" ? "别处把说明清空了" : `别处改成了：${note}`,
+    offline: "离线时不能改说明",
+  },
   /** 删除建错的条目（v0.3 M53）：卡片“更多操作”里的删除、新建后提示里的撤销、搜索里误放弃的删除 */
   deletion: {
     delete: "删除",
@@ -804,15 +847,19 @@ export const copy = {
       renew: "为什么续期？",
       archive: "为什么归档？",
     },
-    input: "输入新标签，或从下面选一个",
+    input: "输入新标签，或从下面选几个",
     create: (name: string) => `新建「${name}」`,
     empty: "还没有标签，在上面输入一个",
+    /** 说明框（v0.5）：选了标签可以不写 */
+    note: "说明：这一次的具体情况",
+    atLeastOne: "选标签或写说明，至少一样",
+    confirm: "确定",
     loadFailed: "标签没加载出来",
     back: "返回",
     /** 合并（v0.2，M40）：设置页里的一块 */
     merge: {
       title: "标签",
-      hint: "把一个标签并进另一个（比如「时间不够」并进「没时间」）：历史记录一起改过去，周报的原因排行合在一起。点了马上生效，不用保存。",
+      hint: "合并：把一个标签并进另一个（比如「时间不够」并进「没时间」），周报的原因排行合在一起。转成说明：一整句话的标签挪进用过它的记录的说明，可以挂一个短标签。两样都改历史记录，点了马上生效，不用保存。",
       uses: (count: number) => `用过 ${count} 次`,
       button: "合并到…",
       dialogTitle: (name: string) => `把「${name}」合并到`,
@@ -838,6 +885,28 @@ export const copy = {
         tag_merged: "这个标签刚在别处合并过，已刷新",
       },
     },
+    /** 转成说明（v0.5 2.5）：设置页“标签”里每个标签一个按钮 */
+    toNote: {
+      button: "转成说明",
+      dialogTitle: (name: string) => `把「${name}」转成说明`,
+      dialogHint: (count: number) =>
+        `用过它的 ${count} 条记录，这句话挪进说明；原来有说明的，放在最前面。转完这个标签就没了，不能撤回。`,
+      /** 有并进它的旧标签时多一句 */
+      mergedHint: (names: string) =>
+        `并进它的${names}：挂了短标签的改算短标签，不挂的一起删掉。`,
+      attach: "挂一个短标签（可以不挂）",
+      attachInput: "输入新的短标签，或从下面选一个",
+      confirm: (attach: string | null) =>
+        attach === null ? "转成说明，不挂标签" : `转成说明，挂上「${attach}」`,
+      converting: "转换中…",
+      cancel: "取消",
+      done: (name: string, count: number) =>
+        `已把「${name}」转成说明，改了 ${count} 条记录`,
+      rejections: {
+        same_tag: "不能挂它自己",
+        tag_merged: "这个标签刚在别处合并过，已刷新",
+      },
+    },
   },
   /** 写入失败的提示，见 src/hooks/useSubmit.ts */
   errors: {
@@ -856,7 +925,7 @@ export const copy = {
     same_date: "还是原来那天",
     day_full: "那天已经排满了",
     wrong_state: "这条已经处理过了，已刷新",
-    tag_required: "要选一个标签",
+    reason_required: "选一个标签或写几句说明",
     not_due: "还没到计划日期，不能顺延",
     defer_limit: "到了顺延的上限，不能再顺延",
     no_parts: "至少写一条子任务",

@@ -76,7 +76,7 @@ async function fetchByIds(
     pb.collection("items").getFullList<Item>({ filter: anyOf("id") }),
     pb.collection("events").getFullList<PastEvent>({
       filter: anyOf("item"),
-      fields: "item,action,at,logical_date,from_date,to_date",
+      fields: "item,action,at,logical_date,from_date,to_date,tags,note",
     }),
     pb.collection("item_edits").getFullList<PastEdit>({
       filter: anyOf("item"),

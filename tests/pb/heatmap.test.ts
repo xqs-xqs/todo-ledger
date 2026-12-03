@@ -81,7 +81,7 @@ test("取回来的条目和记录，交给 domain 算出每天的完成率", asy
   await submit(completeTask(await fetchItem(done), at("2027-03-08")));
   const late = await task("顺延后补勾", "2027-03-08");
   await submit(
-    deferTask(await fetchItem(late), { tag: tag.id }, at("2027-03-08")),
+    deferTask(await fetchItem(late), { tags: [tag.id] }, at("2027-03-08")),
   );
   await submit(completeTask(await fetchItem(late), at("2027-03-10")));
   expect((await fetchItem(late)).done_date).toBe("2027-03-09");
@@ -101,7 +101,7 @@ test("取回来的条目和记录，交给 domain 算出每天的完成率", asy
   await submit(completeTask(await fetchItem(undone), at("2027-03-09")));
   await submit(uncompleteTask(await fetchItem(undone), at("2027-03-09")));
   await submit(
-    abandonTask(await fetchItem(undone), { tag: tag.id }, at("2027-03-09")),
+    abandonTask(await fetchItem(undone), { tags: [tag.id] }, at("2027-03-09")),
   );
 
   // 排在 3/12、还没到期就放弃的：不是那天没做成
@@ -109,7 +109,7 @@ test("取回来的条目和记录，交给 domain 算出每天的完成率", asy
   await submit(
     abandonTask(
       { ...(await fetchItem(early)), planned_date: "2027-03-12" },
-      { tag: tag.id },
+      { tags: [tag.id] },
       at("2027-03-09"),
     ),
   );
@@ -189,7 +189,7 @@ test("流量：取 6 个月（每天 5 条任务，各有新建、顺延、完�
         action: "defer",
         from_date: date,
         to_date: date,
-        tag: tag.id,
+        tags: [tag.id],
       });
       batch.collection("events").create({ ...event, action: "complete" });
     }

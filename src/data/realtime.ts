@@ -15,6 +15,8 @@ export const REFETCH_ON_CHANGE = {
   recurring: [["recurring"]],
   // 标签（v0.2）：别处合并了标签，选择器、使用次数、周报的原因都要重新取
   tags: [["tags"], ["tag-uses"], ["events"]],
+  // 操作记录（v0.5 2.3）：别处改了说明只改它，开着的操作记录、周报要重新取。别的动作条目那边也会推来
+  events: [["events"]],
 } as const;
 
 type Watched = keyof typeof REFETCH_ON_CHANGE;

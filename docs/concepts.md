@@ -27,7 +27,7 @@
 | 原子提交（atomic batch） | 条目改了，操作记录没写上，或者反过来 | `src/data/writes.ts` 的 `batchSteps`；测试“batch 里版本号旧了：整批失败，操作记录也不落库”；同一批里的先后也有讲究，见 `tests/pb/pool-hooks.test.ts` 的“一进一出：同一个 batch 里先关掉一条再进新的，成功；顺序反了整批失败” |
 | 幂等重试（idempotency） | 请求其实存上了但回复丢了，重试后存出两份 | `src/data/ids.ts` 的 `newRecordId`（设备先生成 id）；`src/data/errors.ts` 的 `already_saved`；`src/hooks/useSubmit.ts`；`pb_hooks/items_checks.js` 的 `alreadyExists`（重试时先认出是同一条，名额检查才不会把“重复”掩盖成“满了”）。离线新增的待传队列也靠它不重复：`src/data/outbox.ts` |
 | 服务端复核（server-side validation，不信任客户端） | 绕过界面，或两台设备同时操作，突破每日上限和池子名额 | `pb_hooks/items_checks.js` 的 `day_full`、`pool_full` |
-| 按字段比对旧值再合并（three-way merge；防的那类问题叫丢失更新 lost update） | 两台设备各改了一个池子的上限，后保存的把整份上限写回去，先保存的那个改动悄悄没了 | `src/domain/settings.ts` 的 `saveSettings`（草稿记着每一格开始改时的值）；测试 `tests/pb/settings.test.ts` 的“别处改了别的格子：合并；别处改了同一格：拒绝，什么都不写”。设置表没有版本号，比对和写入不在一个事务里，和乐观锁比是弱一档的做法 |
+| 按字段比对旧值再合并（three-way merge；防的那类问题叫丢失更新 lost update） | 两台设备各改了一个池子的上限，后保存的把整份上限写回去，先保存的那个改动悄悄没了 | `src/domain/settings.ts` 的 `saveSettings`（草稿记着每一格开始改时的值）；测试 `tests/pb/settings.test.ts` 的“别处改了别的格子：合并；别处改了同一格：拒绝，什么都不写”。设置表没有版本号，比对和写入不在一个事务里，和乐观锁比是弱一档的做法。只有一个字段时直接比旧值（compare-and-set）：改操作记录的说明（v0.5）带上改之前的说明，服务器在一个事务里比对再写，`pb_hooks/event_notes.pb.js`；测试 `tests/pb/event-notes.test.ts` 的“两台设备同时改：……” |
 | 两处实现保持一致 | 界面数名额和服务器数名额的方法不一样，界面说能加、服务器拒绝 | 测试“钩子和 domain 数名额的方法一致”（`tests/pb/items-hooks.test.ts`、`tests/pb/pool-hooks.test.ts` 各一条） |
 | 可重试和不可重试的错误（error classification） | 所有失败都提示“重试”，而版本冲突重试只会再失败一次 | `src/data/errors.ts`：`network`、`stale`、`day_full`、`pool_full`、`already_saved`、`auth`、`unknown` |
 
@@ -35,8 +35,8 @@
 
 | 概念（通用叫法） | 防的是什么问题 | 在项目里的位置 |
 | --- | --- | --- |
-| 只增不改的迁移（schema migration） | 已经有数据的库，表结构和新代码对不上 | `pb_migrations/` 下按编号排的文件；`1794312003_items_done_date.js` 和 `1794312005_events_pools.js` 是给已有的表加字段的例子 |
-| 只增的操作记录（append-only log、audit log） | 统计功能后加时没有历史数据；记录能被改就不可信 | `pb_migrations/1794312000_create_collections.js` 里 `events` 表的 `updateRule: null`、`deleteRule: null`；例外只有两处，都只能经服务器的一个接口、在一个事务里做：标签合并改历史记录的标签（`pb_hooks/tags.pb.js`），删除建错的条目连同它的记录一起删（`pb_hooks/deletion.pb.js`）；`1794312005_events_pools.js` 在写入时就记下原池和新池，统计时直接数，不用回放历史；周报不另外存，每次从这张表现算（`src/domain/weekly.ts` 的 `weeklyReport`），所以以前的周也能翻 |
+| 只增不改的迁移（schema migration） | 已经有数据的库，表结构和新代码对不上 | `pb_migrations/` 下按编号排的文件；`1794312003_items_done_date.js` 和 `1794312005_events_pools.js` 是给已有的表加字段的例子；`1794312015_event_reasons.js` 把一个标签改成几个，已有的值怎么转由 `tests/pb/event-reasons.test.ts` 验证：建库只跑到前一个迁移，放进旧格式的记录，再跑这个迁移看结果（`tests/pb/server.ts` 的 `migrateUpTo`） |
+| 只增的操作记录（append-only log、audit log） | 统计功能后加时没有历史数据；记录能被改就不可信 | `pb_migrations/1794312000_create_collections.js` 里 `events` 表的 `updateRule: null`、`deleteRule: null`；例外只有三处，都只能经服务器的一个接口、在一个事务里做：标签合并、转成说明（v0.5）改历史记录的标签和说明（`pb_hooks/tags.pb.js`），删除建错的条目连同它的记录一起删（`pb_hooks/deletion.pb.js`），补写、修改说明只改说明这一个字段（`pb_hooks/event_notes.pb.js`，v0.5）；`1794312005_events_pools.js` 在写入时就记下原池和新池，统计时直接数，不用回放历史；周报不另外存，每次从这张表现算（`src/domain/weekly.ts` 的 `weeklyReport`），所以以前的周也能翻 |
 | 在服务器的写入路径上记旧值（history table；数据库里常用触发器做，叫 trigger-based audit） | 改字的入口有好几处（编辑、勾清单、放回时清空截止日期、后台），各处自己记总有漏的，漏一处那天就还原不出来 | `pb_hooks/item_edits.js` 的 `changedBefore`，由 `pb_hooks/items.pb.js` 在条目的更新请求里调用，和修改同一个事务；只记改之前的值，某一天的值就是那天以后第一次改它时记下的旧值。测试 `tests/pb/item-edits.test.ts` 的“放回事项池时清空截止日期：也记”“在后台直接改：也记” |
 | 从操作记录回放出过去的状态（event sourcing 的 replay；按时间点查叫 point-in-time / time travel query） | 想看过去某天的列表：每天存一份快照的话只能从做好那天起看，补做、离线补传、删除建错的条目还会让存好的那份和实际对不上 | `src/domain/pastDay.ts` 的 `pastDay`（每条任务从新建起把记录推一遍，看那天在不在列表上、最后一次离开是哪条记录）和 `restoreTracked`（改字的部分用上一条的旧值往回还原）；测试 `src/domain/pastDay.test.ts` 的“那天没收尾、第二天补做的：按补做那次写……”。只回放和那天有关的几条，`src/data/pastDay.ts` 的 `fetchPastDay` 先找出这几条再取它们各自的全部记录，翻多远取的量都差不多（`tests/pb/past-day.test.ts` 的“流量：……”） |
 | 用计算代替定时任务（derived state） | 定时任务漏跑，或者两台设备各跑一次 | `src/domain/today.ts` 的 `isPendingToday`、`todayList`：顺延不改数据，今天列表是按日期算出来的 |

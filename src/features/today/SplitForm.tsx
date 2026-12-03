@@ -20,7 +20,7 @@ interface Props {
   today: DateString;
   settings: Settings;
   items: readonly Item[];
-  /** 写到一半的行由外面保管：去选标签再返回、提交失败，内容都还在 */
+  /** 写到一半的行由外面保管：去交代原因再返回、提交失败，内容都还在 */
   parts: readonly SplitPart[];
   onChange: (parts: SplitPart[]) => void;
   onNext: () => void;

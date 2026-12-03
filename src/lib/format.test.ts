@@ -8,6 +8,7 @@ import {
   formatPoolMeta,
   formatShortDate,
   formatDeadline,
+  formatEventChange,
   formatTaskMeta,
 } from "./format";
 
@@ -233,4 +234,48 @@ test("周期事项的那一期（v0.3 起有截止日期）：和截止日期一
   expect(formatTaskMeta({ ...period, due_date: "" }, 0, TODAY)).toBe(
     "还有 3 天到期",
   );
+});
+
+test("formatEventChange：操作记录里日期、池子的变化", () => {
+  const none = {
+    from_date: "",
+    to_date: "",
+    from_pool: "",
+    to_pool: "",
+  } as const;
+  // 改期、顺延
+  expect(
+    formatEventChange(
+      { ...none, from_date: "2026-11-09", to_date: "2026-11-12" },
+      TODAY,
+    ),
+  ).toBe("11/9 → 11/12");
+  // 从池子排进日程、放回、换池
+  expect(
+    formatEventChange({ ...none, from_pool: "want", to_date: TODAY }, TODAY),
+  ).toBe("想做 → 11/10");
+  expect(
+    formatEventChange(
+      { ...none, from_date: TODAY, to_pool: "unscheduled" },
+      TODAY,
+    ),
+  ).toBe("11/10 → 待安排");
+  expect(
+    formatEventChange({ ...none, from_pool: "want", to_pool: "buy" }, TODAY),
+  ).toBe("想做 → 待买");
+  // 只有一头的：新建、放弃、归档
+  expect(formatEventChange({ ...none, to_date: "2027-01-02" }, TODAY)).toBe(
+    "排在 2027/1/2",
+  );
+  expect(formatEventChange({ ...none, to_pool: "idea" }, TODAY)).toBe(
+    "进了灵感",
+  );
+  expect(formatEventChange({ ...none, from_date: TODAY }, TODAY)).toBe(
+    "原排 11/10",
+  );
+  expect(formatEventChange({ ...none, from_pool: "idea" }, TODAY)).toBe(
+    "原在灵感",
+  );
+  // 完成、续期：没有变化可写
+  expect(formatEventChange(none, TODAY)).toBe("");
 });

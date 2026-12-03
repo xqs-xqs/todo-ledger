@@ -144,7 +144,7 @@ test("离线新增补传（M42）：按顺序传上；那天满了的留在队�
   expect(item).toMatchObject({ title: "离线一", planned_date: day });
   const tag = { id: newRecordId(), name: "腾名额" };
   await submitWrites(pb, {
-    ...writesOf(abandonTask(item, { tag: tag.id }, ctx())),
+    ...writesOf(abandonTask(item, { tags: [tag.id] }, ctx())),
     tags: [tag],
   });
   reopened.setFailure(queued[1]!.creates[0]!.id, undefined);
@@ -238,7 +238,7 @@ test("当场新建的标签和改期一起提交；之后按使用次数排在�
 
   const result = moveTask(
     item,
-    { date: "2027-05-06", tag: picked!.tag.id },
+    { date: "2027-05-06", tags: [picked!.tag.id] },
     ctx(),
   );
   await submitWrites(pb, { ...writesOf(result), tags: [picked!.create!] });
@@ -263,7 +263,7 @@ test("动作失败时，当场新建的标签也不落库", async () => {
 
   // 还拿着完成之前的那份去放弃：版本冲突，整批回滚
   const failure = await trySubmit({
-    ...writesOf(abandonTask(item, { tag: tag.id }, ctx())),
+    ...writesOf(abandonTask(item, { tags: [tag.id] }, ctx())),
     tags: [tag],
   });
 
@@ -276,7 +276,7 @@ test("放弃：状态变已放弃，操作记录带标签", async () => {
   const tag = { id: newRecordId(), name: "不想做了" };
 
   await submitWrites(pb, {
-    ...writesOf(abandonTask(item, { tag: tag.id }, ctx())),
+    ...writesOf(abandonTask(item, { tags: [tag.id] }, ctx())),
     tags: [tag],
   });
 
@@ -313,7 +313,7 @@ test("顺延：挪到明天、连续顺延次数 +1、原定日期不动；明�
   const tag = { id: newRecordId(), name: "今天太累" };
 
   await submitWrites(pb, {
-    ...writesOf(deferTask(item, { tag: tag.id }, deferCtx(now))),
+    ...writesOf(deferTask(item, { tags: [tag.id] }, deferCtx(now))),
     tags: [tag],
   });
 
@@ -333,7 +333,7 @@ test("顺延：挪到明天、连续顺延次数 +1、原定日期不动；明�
   try {
     expect(
       await trySubmit(
-        writesOf(deferTask(other, { tag: tag.id }, deferCtx(now))),
+        writesOf(deferTask(other, { tags: [tag.id] }, deferCtx(now))),
       ),
     ).toEqual({ kind: "day_full" });
   } finally {
@@ -384,7 +384,7 @@ test("拆分：原任务先关闭、让出名额，满额那天也能拆一条�
   try {
     // 7/1 已经有原任务和另一条，正好 2 条满；拆一条回 7/1、一条去 7/2
     const parts = [part("列提纲", "2027-07-01"), part("写正文", "2027-07-02")];
-    const result = splitTask(parent, { parts, tag: tag.id }, splitCtx);
+    const result = splitTask(parent, { parts, tags: [tag.id] }, splitCtx);
     expect(await trySubmit({ ...writesOf(result), tags: [tag] })).toBeNull();
 
     expect((await pb.collection("items").getOne<Item>(parent.id)).state).toBe(
@@ -408,7 +408,7 @@ test("拆分：原任务先关闭、让出名额，满额那天也能拆一条�
     ]);
     const events = await pb
       .collection("events")
-      .getFullList<{ item: string; action: string; tag: string }>({
+      .getFullList<{ item: string; action: string; tags: string[] }>({
         filter: pb.filter("item = {:a} || item = {:b} || item = {:c}", {
           a: parent.id,
           b: parts[0]!.id,
@@ -422,14 +422,16 @@ test("拆分：原任务先关闭、让出名额，满额那天也能拆一条�
         [parts[1]!.id, "create"],
       ]),
     );
-    expect(events.find((event) => event.action === "split")?.tag).toBe(tag.id);
+    expect(events.find((event) => event.action === "split")?.tags).toEqual([
+      tag.id,
+    ]);
 
     // 7/3 也满了：拆两条都回 7/3，第一条占回原任务的名额，第二条被服务器拦下，整批不生效
     const tooMany = splitTask(
       crowded,
       {
         parts: [part("一", "2027-07-03"), part("二", "2027-07-03")],
-        tag: tag.id,
+        tags: [tag.id],
       },
       splitCtx,
     );
@@ -484,7 +486,7 @@ const eventsOf = (id: string) =>
     action: string;
     from_pool: string;
     to_pool: string;
-    tag: string;
+    tags: string[];
   }>({ filter: pb.filter("item = {:id}", { id }), sort: "created" });
 
 test("池子：新建进池子、排进日程、放回；操作记录写上原池和新池", async () => {
@@ -509,7 +511,7 @@ test("池子：新建进池子、排进日程、放回；操作记录写上原�
   item = await pb.collection("items").getOne<Item>(id);
   const tag = { id: newRecordId(), name: "排不开" };
   await submitWrites(pb, {
-    ...writesOf(returnToPool(item, { tag: tag.id }, await poolCtx("want"))),
+    ...writesOf(returnToPool(item, { tags: [tag.id] }, await poolCtx("want"))),
     tags: [tag],
   });
 
@@ -575,13 +577,13 @@ test("池满时一进一出：放回时当场放弃最旧的一条，两件事�
 
     // 不腾名额：domain 拒绝；本机数据旧了没拦住的，服务器拦下
     const full = await poolCtx("ponder", limits);
-    expect(returnToPool(scheduled, { tag: tag.id }, full)).toEqual({
+    expect(returnToPool(scheduled, { tags: [tag.id] }, full)).toEqual({
       ok: false,
       reason: "pool_full",
     });
     const stale = returnToPool(
       scheduled,
-      { tag: tag.id },
+      { tags: [tag.id] },
       {
         ...full,
         items: [],
@@ -592,10 +594,10 @@ test("池满时一进一出：放回时当场放弃最旧的一条，两件事�
     });
 
     const oldItem = await pb.collection("items").getOne<Item>(old);
-    const result = returnToPool(scheduled, { tag: tag.id }, full, {
+    const result = returnToPool(scheduled, { tags: [tag.id] }, full, {
       item: oldItem,
       action: "abandon",
-      tag: tag.id,
+      tags: [tag.id],
     });
     expect(await trySubmit({ ...writesOf(result), tags: [tag] })).toBeNull();
     expect((await inPool("ponder")).map((item) => item.id)).toEqual([
@@ -694,7 +696,7 @@ test("过期：续期记下续期那天、次数 +1，带标签；灵感归档�
   const item = await pb.collection("items").getOne<Item>(id);
   expect(item).toMatchObject({ renew_count: 0, renewed_date: "" });
   await submitWrites(pb, {
-    ...writesOf(renewItem(item, { tag: tag.id }, later)),
+    ...writesOf(renewItem(item, { tags: [tag.id] }, later)),
     tags: [tag],
   });
   const renewed = await pb.collection("items").getOne<Item>(id);
@@ -706,7 +708,7 @@ test("过期：续期记下续期那天、次数 +1，带标签；灵感归档�
 
   await submitWrites(
     pb,
-    writesOf(archiveIdea(renewed, { tag: tag.id }, later)),
+    writesOf(archiveIdea(renewed, { tags: [tag.id] }, later)),
   );
   expect((await pb.collection("items").getOne<Item>(id)).state).toBe(
     "archived",
@@ -716,7 +718,7 @@ test("过期：续期记下续期那天、次数 +1，带标签；灵感归档�
     (await eventsOf(id)).map((event) => [
       event.action,
       event.from_pool,
-      event.tag === tag.id,
+      event.tags.includes(tag.id),
     ]),
   ).toEqual([
     ["create", "", false],

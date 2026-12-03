@@ -26,6 +26,7 @@ import { hasStrings } from "@/lib/devicePrefs";
 import { cn } from "@/lib/utils";
 
 import { ItemButtons } from "./ItemButtons";
+import { PoolItemActions } from "./PoolItemActions";
 import { PoolMeta } from "./PoolMeta";
 import { useCompleteItem } from "./useCompleteItem";
 import { usePoolAdd } from "./usePoolAdd";
@@ -164,6 +165,7 @@ function DraggableIdeaEntry(props: Omit<EntryProps, "drag">) {
  * 记事本里的一条：平时是一段文字，点了变成输入框，保存或取消（Esc）后变回来。
  * 超过 6 行折叠，下面“展开 / 收起”在正文外面，点它不进入编辑（v0.4）。
  * 在看板里能拖，正在编辑时不能（不然在输入框里拖着选字会把它拖走）。
+ * 点“入池 · 已放”那一行小字打开操作记录（v0.5 2.3）。
  */
 function IdeaEntry({
   item,
@@ -174,6 +176,7 @@ function IdeaEntry({
   drag,
 }: EntryProps) {
   const [draft, setDraft] = useState<string | null>(null);
+  const [history, setHistory] = useState(false);
   const { run, busy } = useSubmit();
   const { complete } = useCompleteItem(settings);
   const fold = useFold(item.id);
@@ -292,8 +295,23 @@ function IdeaEntry({
             </div>
           </form>
         )}
-        <PoolMeta item={item} today={today} settings={settings} />
+        <PoolMeta
+          item={item}
+          today={today}
+          settings={settings}
+          onOpen={() => setHistory(true)}
+        />
       </div>
+      {history && (
+        <PoolItemActions
+          item={item}
+          today={today}
+          settings={settings}
+          items={items}
+          start="history"
+          onClose={() => setHistory(false)}
+        />
+      )}
     </li>
   );
 }

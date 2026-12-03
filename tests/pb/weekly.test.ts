@@ -91,7 +91,11 @@ test("取回来的记录和条目，交给 domain 算出周报", async () => {
     ),
   );
   await submit(
-    deferTask(await fetchItem(task), { tag: tag.id }, at("2027-03-09")),
+    deferTask(
+      await fetchItem(task),
+      { tags: [tag.id], note: "开会到很晚" },
+      at("2027-03-09"),
+    ),
   );
 
   const end = "2027-03-14";
@@ -105,8 +109,9 @@ test("取回来的记录和条目，交给 domain 算出周报", async () => {
       item: task,
       title: "写周报",
       action: "defer",
-      tag: tag.id,
-      tagName: "没时间",
+      tags: [tag.id],
+      tagNames: ["没时间"],
+      note: "开会到很晚",
     },
   ]);
   expect(report.completed).toBe(1);
@@ -184,7 +189,8 @@ test("流量：取 6 周的记录（每天 15 条，标题十来个字），压�
         action: "defer",
         from_date: date,
         to_date: date,
-        tag: tag.id,
+        tags: [tag.id],
+        note: "开会到很晚，没来得及",
       });
       batch.collection("events").create({ ...event, action: "complete" });
     }
@@ -206,7 +212,7 @@ test("流量：取 6 周的记录（每天 15 条，标题十来个字），压�
     sort: "at,created",
     expand: "item",
     fields:
-      "item,action,logical_date,from_date,from_pool,to_pool,tag," +
+      "item,action,logical_date,from_date,from_pool,to_pool,tags,note," +
       "expand.item.id,expand.item.title,expand.item.pool,expand.item.state," +
       "expand.item.original_date,expand.item.pooled_at",
   });

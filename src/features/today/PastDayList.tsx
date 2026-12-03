@@ -7,9 +7,14 @@ import { NoteText } from "@/components/note-text";
 import { StatusMessage } from "@/components/page";
 import { ProgressBar } from "@/components/progress-bar";
 import { copy } from "@/copy";
-import { usePastDayData } from "@/data/queries";
+import { usePastDayData, useTags } from "@/data/queries";
 import type { DateString } from "@/domain/dates";
-import { pastDay, type PastOutcome, type PastTask } from "@/domain/pastDay";
+import {
+  pastDay,
+  type PastOutcome,
+  type PastReason,
+  type PastTask,
+} from "@/domain/pastDay";
 import type { Settings } from "@/domain/types";
 import { useFold } from "@/hooks/useFold";
 import { formatShortDate } from "@/lib/format";
@@ -29,6 +34,7 @@ interface Props {
  */
 export function PastDayList({ date, today, settings }: Props) {
   const query = usePastDayData(date);
+  const tags = useTags().tags.data;
   if (query.isPending) return <StatusMessage text={copy.common.loading} />;
   if (query.isError && !query.data) {
     return (
@@ -45,7 +51,9 @@ export function PastDayList({ date, today, settings }: Props) {
     dayBoundary: settings.day_boundary,
     ...data,
   });
-  const card = { date: shown, today, settings };
+  // 标签名还没取到时先不写标签，取到了再补上
+  const tagNames = new Map(tags?.map((tag) => [tag.id, tag.name]));
+  const card = { date: shown, today, settings, tagNames };
   return (
     <div
       className={cn(
@@ -82,20 +90,22 @@ export function PastDayList({ date, today, settings }: Props) {
 /**
  * 那天的一条任务：和今天列表的卡片长得一样，只是左边的勾不能点、没有“更多操作”，备注里的清单也不能勾。
  * “原定 · 已拖 · 改期”和截止日期按那天算（拖延算到那天，做完的定格在完成那天）。
- * 没做完的最下面一行写后来怎么样了。
+ * 没做完的最下面一行写后来怎么样了，后面跟着那次选的标签和说明的开头（v0.5 2.4）。
  */
 function PastTaskCard({
   task,
   date,
   today,
   settings,
+  tagNames,
 }: {
   task: PastTask;
   date: DateString;
   today: DateString;
   settings: Settings;
+  tagNames: ReadonlyMap<string, string>;
 }) {
-  const { item, outcome } = task;
+  const { item, outcome, reason } = task;
   const done = outcome.kind === "done";
   const fold = useFold(item.id);
   return (
@@ -137,13 +147,36 @@ function PastTaskCard({
         <ProgressBar item={item} />
         <TaskMeta item={item} today={date} settings={settings} />
         {!done && (
-          <p className="text-muted-foreground text-sm">
-            {outcomeText(outcome, today)}
+          <p className="text-muted-foreground line-clamp-2 text-sm break-words">
+            {[
+              outcomeText(outcome, today),
+              ...reasonParts(reason, tagNames),
+            ].join(copy.task.separator)}
           </p>
         )}
       </div>
     </li>
   );
+}
+
+/**
+ * 后来怎么样了后面跟的原因：标签名用“、”连起来，再是说明（换行换成空格）。
+ * 整行最多两行，长的说明只看得到开头。
+ */
+function reasonParts(
+  reason: PastReason | undefined,
+  tagNames: ReadonlyMap<string, string>,
+): string[] {
+  if (!reason) return [];
+  const names = reason.tags.flatMap((tag) => {
+    const name = tagNames.get(tag);
+    return name === undefined ? [] : [name];
+  });
+  const note = reason.note.replace(/\s+/g, " ");
+  return [
+    ...(names.length > 0 ? [names.join("、")] : []),
+    ...(note !== "" ? [note] : []),
+  ];
 }
 
 function outcomeText(outcome: PastOutcome, today: DateString): string {

@@ -1,11 +1,14 @@
 import type { ReactNode } from "react";
 
+import { LinkedText } from "@/components/linked-text";
 import { StatusMessage } from "@/components/page";
 import { copy } from "@/copy";
 import { useTags, useWeekData } from "@/data/queries";
 import type { DateString } from "@/domain/dates";
 import {
+  UNTAGGED,
   weeklyReport,
+  type Leftover,
   type PoolFlow,
   type WeeklyReport as Report,
 } from "@/domain/weekly";
@@ -117,15 +120,18 @@ function ReportBody({
               {day.leftovers.length > 0 && (
                 <ul className="space-y-0.5">
                   {day.leftovers.map((left) => (
-                    <li
-                      key={left.item}
-                      className="flex justify-between gap-3 text-sm"
-                    >
-                      <span className="min-w-0 truncate">{left.title}</span>
-                      <span className="text-muted-foreground shrink-0">
-                        {weekly.actions[left.action]} ·{" "}
-                        {left.tagName || weekly.noTag}
-                      </span>
+                    <li key={left.item} className="text-sm">
+                      <p className="flex justify-between gap-3">
+                        <span className="min-w-0 truncate">{left.title}</span>
+                        <span className="text-muted-foreground max-w-[65%] truncate text-right">
+                          {leftoverReason(left)}
+                        </span>
+                      </p>
+                      {left.note !== "" && (
+                        <p className="text-muted-foreground text-xs break-words whitespace-pre-wrap">
+                          <LinkedText text={left.note} />
+                        </p>
+                      )}
                     </li>
                   ))}
                 </ul>
@@ -143,7 +149,11 @@ function ReportBody({
             {report.reasons.map((reason) => (
               <Line
                 key={reason.tag}
-                label={reason.name || weekly.noTag}
+                label={
+                  reason.tag === UNTAGGED
+                    ? weekly.reasons.untagged
+                    : reason.name || weekly.noTag
+                }
                 value={weekly.reasons.count(reason.count)}
                 note={average(reason.average)}
               />
@@ -307,6 +317,15 @@ function Line({
       </span>
     </li>
   );
+}
+
+/** “每天剩几条”右边：怎么处理的、选的标签；只写了说明的只写怎么处理的（说明在下一行） */
+function leftoverReason(left: Leftover): string {
+  const { weekly } = copy;
+  const names = left.tagNames.filter((name) => name !== "").join("、");
+  const action = weekly.actions[left.action] ?? "";
+  if (names !== "") return `${action} · ${names}`;
+  return left.note !== "" ? action : `${action} · ${weekly.noTag}`;
 }
 
 function Empty({ text }: { text: string }) {

@@ -15,10 +15,11 @@ import { savedItem } from "@/data/writes";
 import type { DateString } from "@/domain/dates";
 import { archiveIdea, renewBlocker, renewItem } from "@/domain/expiry";
 import { abandonTask, completeTask, uncompleteTask } from "@/domain/schedule";
-import type { ActionResult, Item, NewTag, Settings, Tag } from "@/domain/types";
+import type { ActionResult, Item, Settings } from "@/domain/types";
 import { PoolMeta } from "@/features/pools/PoolMeta";
 import { ScheduleDialog } from "@/features/pools/ScheduleDialog";
-import { TagPicker } from "@/features/today/TagPicker";
+import { ReasonPicker } from "@/features/today/ReasonPicker";
+import { reasonOf, type ReasonDraft } from "@/features/today/reasonDraft";
 import { useSubmit } from "@/hooks/useSubmit";
 import { cn } from "@/lib/utils";
 
@@ -59,11 +60,11 @@ export function ExpiredStep({ queue, today, settings, scheduleItems }: Props) {
   );
 }
 
-/** 要选标签的三个动作 */
+/** 要交代原因的三个动作 */
 type TagAction = "renew" | "abandon" | "archive";
 
 /**
- * 过期的一条：写着在哪个池子、放了多久；动作按钮直接摆在上面，选动作、选标签两次点击处理完。
+ * 过期的一条：写着在哪个池子、放了多久；动作按钮直接摆在上面，选动作、交代原因、确定三次点击处理完。
  * 安排到（今天、明天或某一天）、完成（提示里可以撤销）、续期、放弃，灵感多一个归档。
  * 续期不能点时置灰，下面写原因（到了续期上限）。
  */
@@ -96,8 +97,8 @@ function ExpiredCard({
     await run(uncompleteTask(done, ctx()), { retry: () => void undo(done) });
   }
 
-  async function pick(action: TagAction, tag: Tag, create: NewTag | null) {
-    const input = { tag: tag.id };
+  async function confirm(action: TagAction, draft: ReasonDraft) {
+    const input = reasonOf(draft);
     const result: ActionResult =
       action === "renew"
         ? renewItem(item, input, ctx())
@@ -105,8 +106,8 @@ function ExpiredCard({
           ? archiveIdea(item, input, ctx())
           : abandonTask(item, input, ctx());
     const saved = await run(result, {
-      tags: create ? [create] : [],
-      retry: () => void pick(action, tag, create),
+      tags: draft.creates,
+      retry: () => void confirm(action, draft),
     });
     if (saved) setTagging(null);
   }
@@ -197,10 +198,10 @@ function ExpiredCard({
                 {item.title}
               </DialogDescription>
             </DialogHeader>
-            <TagPicker
+            <ReasonPicker
               action={tagging}
               busy={busy}
-              onPick={(tag, create) => void pick(tagging, tag, create)}
+              onConfirm={(draft) => void confirm(tagging, draft)}
             />
           </DialogContent>
         </Dialog>

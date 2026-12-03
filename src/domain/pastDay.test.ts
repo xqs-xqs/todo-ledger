@@ -2,6 +2,7 @@
 // 操作记录和编辑历史就是应用会写进库里的那些；编辑历史按 pb_hooks/item_edits.js 的规则在这里记。
 import { describe, expect, test } from "vitest";
 
+import type { Reason } from "./reason";
 import { addToPool, editItem, returnToPool } from "./pools";
 import {
   pastDay,
@@ -132,7 +133,7 @@ class Ledger {
     this.write(scheduleItem(this.get(id), { date }, this.ctx()));
   }
   move(id: string, date: string) {
-    this.write(moveTask(this.get(id), { date, tag: "tag" }, this.ctx()));
+    this.write(moveTask(this.get(id), { date, tags: ["tag"] }, this.ctx()));
   }
   complete(id: string) {
     this.write(completeTask(this.get(id), this.ctx()));
@@ -140,19 +141,19 @@ class Ledger {
   uncomplete(id: string) {
     this.write(uncompleteTask(this.get(id), this.ctx()));
   }
-  defer(id: string) {
-    this.write(deferTask(this.get(id), { tag: "tag" }, this.ctx()));
+  defer(id: string, reason: Reason = { tags: ["tag"] }) {
+    this.write(deferTask(this.get(id), reason, this.ctx()));
   }
   abandon(id: string) {
-    this.write(abandonTask(this.get(id), { tag: "tag" }, this.ctx()));
+    this.write(abandonTask(this.get(id), { tags: ["tag"] }, this.ctx()));
   }
   giveBack(id: string) {
-    this.write(returnToPool(this.get(id), { tag: "tag" }, this.ctx()));
+    this.write(returnToPool(this.get(id), { tags: ["tag"] }, this.ctx()));
   }
   split(id: string, parts: { title: string; date: string }[]) {
     const withIds = parts.map((part) => ({ ...part, id: `s${++this.seq}` }));
     this.write(
-      splitTask(this.get(id), { parts: withIds, tag: "tag" }, this.ctx()),
+      splitTask(this.get(id), { parts: withIds, tags: ["tag"] }, this.ctx()),
     );
     return withIds.map((part) => part.id);
   }
@@ -344,6 +345,32 @@ describe("列哪些、后来怎么样了", () => {
     db.defer(a);
     expect(db.outcomes("2026-11-02")).toEqual([
       [a, { kind: "defer", date: "2026-11-03" }],
+    ]);
+  });
+
+  test("后来怎么样了带上原因：那次选的标签和写的说明；做完的、调整计划的没有", () => {
+    const db = new Ledger().at("2026-11-02", 9);
+    const a = db.create("写周报", "2026-11-02");
+    const b = db.create("回邮件", "2026-11-02");
+    const c = db.create("体检", "2026-11-04");
+    db.move(c, "2026-11-06");
+    db.complete(b);
+    db.at("2026-11-02", 22).defer(a, {
+      tags: ["busy", "tired"],
+      note: "开会到很晚",
+    });
+    db.at("2026-11-03", 22).defer(a, { note: "还是没空" });
+
+    const reasons = (date: string) => {
+      const { pending, done } = db.day(date);
+      return [...pending, ...done].map((task) => [task.item.id, task.reason]);
+    };
+    expect(reasons("2026-11-02")).toEqual([
+      [a, { tags: ["busy", "tired"], note: "开会到很晚" }],
+      [b, undefined],
+    ]);
+    expect(reasons("2026-11-03")).toEqual([
+      [a, { tags: [], note: "还是没空" }],
     ]);
   });
 

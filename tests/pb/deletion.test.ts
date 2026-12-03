@@ -148,7 +148,7 @@ describe("能删的：条目和它的操作记录一起没了", () => {
   test("误放弃的：只有新建、放弃两条，连同记录删掉，原因排行里少一次", async () => {
     const tag = await newTag("其实不用做");
     const task = await newTask();
-    await submit(abandonTask(task, { tag }, ctx));
+    await submit(abandonTask(task, { tags: [tag] }, ctx));
     const usesOf = async () =>
       (await fetchTagUses(pb)).filter((use) => use.tag === tag).length;
     expect(await usesOf()).toBe(1);
@@ -173,7 +173,7 @@ describe("能删的：条目和它的操作记录一起没了", () => {
             { id: first, title: "列提纲", date: DAY },
             { id: second, title: "写正文", date: DAY },
           ],
-          tag,
+          tags: [tag],
         },
         ctx,
       ),
@@ -196,7 +196,7 @@ describe("不能删的：服务器拦下，什么都不动", () => {
     const moved = await newTask("2027-03-11");
     await submit(moveTask(moved, { date: "2027-03-12" }, ctx));
     const deferred = await newTask();
-    await submit(deferTask(deferred, { tag }, ctx));
+    await submit(deferTask(deferred, { tags: [tag] }, ctx));
     const done = await newTask();
     await submit(completeTask(done, ctx));
     const scheduled = await newPoolItem();
@@ -213,8 +213,8 @@ describe("不能删的：服务器拦下，什么都不动", () => {
   test("放弃前顺延过的：不算误放弃", async () => {
     const tag = await newTag("算了");
     const task = await newTask();
-    await submit(deferTask(task, { tag }, ctx));
-    await submit(abandonTask(await read(task.id), { tag }, ctx));
+    await submit(deferTask(task, { tags: [tag] }, ctx));
+    await submit(abandonTask(await read(task.id), { tags: [tag] }, ctx));
     expect(await domainSays(task.id)).toBe(false);
     expect(await deleteFailure(task.id)).toEqual({ kind: "stale" });
     expect(await eventCount(task.id)).toBe(3);
@@ -364,7 +364,7 @@ describe("整条删除周期事项（M54）", () => {
     await submit(
       abandonTask(
         second,
-        { tag },
+        { tags: [tag] },
         { ...on(2), recurring: [await readRecurring(water.id)] },
       ),
     );

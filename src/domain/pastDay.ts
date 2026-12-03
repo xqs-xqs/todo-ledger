@@ -17,6 +17,8 @@
 //   标题、备注、链接、来源、截止日期、进度用那天结束时的值：那天以后第一次改它时记下的旧值，
 //   那天以后没改过就是现在的值。所以那天放回事项池的，截止日期是放回后清空的样子：编辑历史的时间是
 //   服务器收到的时间，操作记录的是设备上做的时间（离线补传时差几个小时），同一天里排不出先后。
+// - **原因**（v0.5 2.4）：离开那天列表的那条记录选的标签、写的说明，跟在“后来怎么样了”后面。
+//   调整计划不要原因，没有；v0.5 以前的只有标签。
 // - **顺序**：手动拖过的顺序不记，按规则排：原定日期早的在前，一样的按新建的先后。
 //
 // 还原不了的（PRD“查看过去某天”）：v0.4 以前做过的编辑没记；手动拖过的顺序；删掉的建错条目。
@@ -39,10 +41,17 @@ export const TRACKED_FIELDS = [
 
 type Tracked = (typeof TRACKED_FIELDS)[number];
 
-/** 推算要用的操作记录字段。服务器上没填的日期是空字符串 */
+/** 推算要用的操作记录字段。服务器上没填的日期是空字符串；标签、说明（v0.5）只用来写原因 */
 export type PastEvent = Pick<
   NewEvent,
-  "item" | "action" | "at" | "logical_date" | "from_date" | "to_date"
+  | "item"
+  | "action"
+  | "at"
+  | "logical_date"
+  | "from_date"
+  | "to_date"
+  | "tags"
+  | "note"
 >;
 
 /** item_edits 的一行：at 是服务器收到修改的时间，before 是这次变了的那几项改之前的值 */
@@ -59,10 +68,18 @@ export type PastOutcome =
   | { kind: "defer" | "reschedule" | "adjust"; date: DateString } // 顺延到、改期到、挪到
   | { kind: "abandon" | "return" | "split" }; // 放弃、放回事项池、拆分
 
+/** 离开那天列表时交代的原因（v0.5 2.4）：标签的记录 id、说明 */
+export interface PastReason {
+  tags: string[];
+  note: string;
+}
+
 export interface PastTask {
   /** 那天的样子：状态、计划日期、完成日期、原定日期、改期次数、放回次数、编辑历史记的几项都换成那天的 */
   item: Item;
   outcome: PastOutcome;
+  /** 后来怎么样了的原因；没有原因的（做完、还没处理、调整计划）不带 */
+  reason?: PastReason;
 }
 
 export interface PastDay {
@@ -101,7 +118,7 @@ export function pastDay(input: {
     const events = [...(eventsOf.get(item.id) ?? [])].sort(byLogicalTime);
     const found = replay(item, events, date);
     if (found === null) continue;
-    const { track, outcome } = found;
+    const { track, outcome, reason } = found;
     tasks.push({
       item: {
         ...item,
@@ -114,6 +131,7 @@ export function pastDay(input: {
         return_count: track.returns,
       },
       outcome,
+      ...(reason && { reason }),
       since: events[0] ? parseTimestamp(events[0].at).getTime() : 0,
     });
   }
@@ -123,7 +141,8 @@ export function pastDay(input: {
       a.since - b.since ||
       compare(a.item.id, b.item.id),
   );
-  const strip = ({ item, outcome }: PastTask): PastTask => ({ item, outcome });
+  const strip = ({ item, outcome, reason }: PastTask): PastTask =>
+    reason ? { item, outcome, reason } : { item, outcome };
   return {
     pending: tasks.filter((task) => task.outcome.kind !== "done").map(strip),
     done: tasks.filter((task) => task.outcome.kind === "done").map(strip),
@@ -145,7 +164,7 @@ function replay(
   item: Item,
   events: readonly PastEvent[],
   date: DateString,
-): { track: Track; outcome: PastOutcome } | null {
+): { track: Track; outcome: PastOutcome; reason?: PastReason } | null {
   const seed = splitSeed(item, events);
   const start = events.findIndex((event) => event.logical_date >= date);
   const before = start === -1 ? events : events.slice(0, start);
@@ -181,7 +200,16 @@ function replay(
     };
   }
   const outcome = outcomeOf(leftBy);
-  return outcome === null ? null : { track: last, outcome };
+  if (outcome === null) return null;
+  const reason = reasonOf(leftBy);
+  return reason ? { track: last, outcome, reason } : { track: last, outcome };
+}
+
+/** 那条记录交代的原因；没选标签也没写说明的（不要原因的动作）是 null */
+function reasonOf(event: PastEvent): PastReason | null {
+  const tags = event.tags ?? [];
+  const note = event.note ?? "";
+  return tags.length === 0 && note === "" ? null : { tags, note };
 }
 
 /** 离开那天列表的那条记录说明了什么；取消完成离开的（提前做完又取消）不列，是 null */

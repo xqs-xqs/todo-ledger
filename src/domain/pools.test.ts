@@ -273,14 +273,14 @@ describe("addToPool：新建进池子", () => {
 
     expect(add({ item: items[1]!, action: "abandon" })).toEqual({
       ok: false,
-      reason: "tag_required",
+      reason: "reason_required",
     });
-    const result = add({ item: items[1]!, action: "abandon", tag: "tag1" });
+    const result = add({ item: items[1]!, action: "abandon", tags: ["tag1"] });
     expect(result.ok && result.events[0]).toMatchObject({
       item: items[1]!.id,
       action: "abandon",
       from_pool: "unscheduled",
-      tag: "tag1",
+      tags: ["tag1"],
     });
   });
 
@@ -314,7 +314,7 @@ describe("evictItem：只腾名额", () => {
     const item = pooled();
     expect(
       evictItem({ item, action: "complete" }, ctx()).ok &&
-        evictItem({ item, action: "abandon", tag: "tag1" }, ctx()).ok,
+        evictItem({ item, action: "abandon", tags: ["tag1"] }, ctx()).ok,
     ).toBe(true);
   });
 
@@ -343,12 +343,12 @@ describe("returnToPool：放回事项池", () => {
 
   test("周期事项的那一期不能放回（没有来的池子）", () => {
     expect(
-      returnToPool({ ...task, recurring: "rent1" }, { tag: "tag1" }, ctx()),
+      returnToPool({ ...task, recurring: "rent1" }, { tags: ["tag1"] }, ctx()),
     ).toEqual({ ok: false, reason: "recurring_item" });
   });
 
   test("回到它来的池子：清掉计划日期和截止日期，入池时间重新记，曾放回次数 +1，续期清零；记一条放回，带标签", () => {
-    expect(returnToPool(task, { tag: "tag1" }, ctx())).toEqual({
+    expect(returnToPool(task, { tags: ["tag1"] }, ctx())).toEqual({
       ok: true,
       creates: [],
       updates: [
@@ -375,19 +375,21 @@ describe("returnToPool：放回事项池", () => {
           logical_date: TODAY,
           from_date: "2026-11-09",
           to_pool: "want",
-          tag: "tag1",
+          tags: ["tag1"],
         },
       ],
     });
   });
 
-  test("要选标签；只能放回日程里还没处理的任务", () => {
+  test("要交代原因；只能放回日程里还没处理的任务", () => {
     expect(returnToPool(task, {}, ctx())).toEqual({
       ok: false,
-      reason: "tag_required",
+      reason: "reason_required",
     });
     for (const state of ["pooled", "done", "abandoned"] as const) {
-      expect(returnToPool({ ...task, state }, { tag: "tag1" }, ctx())).toEqual({
+      expect(
+        returnToPool({ ...task, state }, { tags: ["tag1"] }, ctx()),
+      ).toEqual({
         ok: false,
         reason: "wrong_state",
       });
@@ -398,14 +400,14 @@ describe("returnToPool：放回事项池", () => {
     const items = poolWith(2, "want");
     const full = ctx(items, { want: 2 });
 
-    expect(returnToPool(task, { tag: "tag1" }, full)).toEqual({
+    expect(returnToPool(task, { tags: ["tag1"] }, full)).toEqual({
       ok: false,
       reason: "pool_full",
     });
-    const result = returnToPool(task, { tag: "tag1" }, full, {
+    const result = returnToPool(task, { tags: ["tag1"] }, full, {
       item: items[0]!,
       action: "abandon",
-      tag: "tag2",
+      tags: ["tag2"],
     });
     expect(
       result.ok && result.updates.map((update) => update.changes.state),
@@ -413,7 +415,7 @@ describe("returnToPool：放回事项池", () => {
   });
 
   test("放回后再排进日程：原定日期和改期次数重新算，曾放回次数留着", () => {
-    const result = returnToPool(task, { tag: "tag1" }, ctx());
+    const result = returnToPool(task, { tags: ["tag1"] }, ctx());
     if (!result.ok) throw new Error(result.reason);
     const back = { ...task, ...result.updates[0]!.changes, version: 3 };
 
@@ -670,7 +672,7 @@ describe("顺序值：进入池子时按入池时间插进那个池子的列表"
       planned_date: TODAY,
     });
 
-    const result = returnToPool(task, { tag: "tag1" }, ctx(items));
+    const result = returnToPool(task, { tags: ["tag1"] }, ctx(items));
 
     expect(result.ok && result.updates[0]?.changes.rank).toBe(0);
   });

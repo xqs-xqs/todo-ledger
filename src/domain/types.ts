@@ -237,8 +237,10 @@ export interface NewEvent {
   from_pool?: Pool;
   /** 进了哪个池子（新建进池子、放回、换池、池子里的取消完成） */
   to_pool?: Pool;
-  /** 标签的记录 id */
-  tag?: string;
+  /** 标签的记录 id（v0.5 起能有几个，以前的是只有一个的一组） */
+  tags?: string[];
+  /** 说明（v0.5）：这一次的具体情况。事后能补、能改（见 reason.ts） */
+  note?: string;
 }
 
 export type RejectReason =
@@ -248,7 +250,7 @@ export type RejectReason =
   | "same_date" // 挪到的还是原来那天
   | "day_full" // 那天已经到每日上限
   | "wrong_state" // 条目当前的状态不能做这个动作
-  | "tag_required" // 这个动作要选标签
+  | "reason_required" // 这个动作要交代原因：标签和说明至少一样（v0.5 以前是必须选标签）
   | "not_due" // 还没到计划日期，不能顺延
   | "defer_limit" // 到了顺延阈值，不能再顺延
   | "no_parts" // 拆分时一条子任务都没写

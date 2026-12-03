@@ -27,16 +27,20 @@ import {
 import type { Tag } from "@/domain/types";
 import { reportFailure } from "@/hooks/useSubmit";
 
+import { TagToNoteDialog } from "./TagToNoteDialog";
+
 /**
- * 设置页里“标签”那一块的内容（v0.2，M40）：列出没被合并的标签和各自用过几次，点“合并到…”选一个并进去。
+ * 设置页里“标签”那一块的内容（v0.2，M40）：列出没被合并的标签和各自用过几次，点“合并到…”选一个并进去，
+ * 点“转成说明”（v0.5 2.5）把一整句话的标签挪进记录的说明（TagToNoteDialog）。
  * 不经过设置页的“保存”：点了确定就提交，服务器在一个事务里改完（pb_hooks/tags.pb.js）。
  * 改过去的历史记录改不回，所以选好目标后还要再点一次确定。
  * 下面列出已合并的，能恢复成独立的（以后要单独用这个名字时），点了马上生效：恢复不碰历史记录，想反悔再合并一次。
- * 离线时两样都不能点。
+ * 离线时都不能点。
  */
 export function TagMergeSection() {
   const { tags, uses } = useTags();
   const [merging, setMerging] = useState<Tag | null>(null);
+  const [converting, setConverting] = useState<Tag | null>(null);
   const offline = useOffline();
   const { merge: text } = copy.tags;
 
@@ -69,13 +73,15 @@ export function TagMergeSection() {
             {listed.map((tag) => (
               <li
                 key={tag.id}
-                className="flex items-center justify-between gap-3 text-sm"
+                className="flex items-center justify-between gap-2 text-sm"
               >
-                <span className="min-w-0 truncate">{tag.name}</span>
-                <span className="flex shrink-0 items-center gap-2">
-                  <span className="text-muted-foreground text-xs tabular-nums">
+                <span className="min-w-0">
+                  <span className="block truncate">{tag.name}</span>
+                  <span className="text-muted-foreground block text-xs tabular-nums">
                     {text.uses(countOf(tag))}
                   </span>
+                </span>
+                <span className="flex shrink-0 items-center">
                   <Button
                     type="button"
                     variant="ghost"
@@ -84,6 +90,15 @@ export function TagMergeSection() {
                     onClick={() => setMerging(tag)}
                   >
                     {text.button}
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    disabled={offline}
+                    onClick={() => setConverting(tag)}
+                  >
+                    {copy.tags.toNote.button}
                   </Button>
                 </span>
               </li>
@@ -97,6 +112,14 @@ export function TagMergeSection() {
             targets={listed.filter((tag) => tag.id !== merging.id)}
             uses={countOf(merging)}
             onClose={() => setMerging(null)}
+          />
+        )}
+        {converting && (
+          <TagToNoteDialog
+            tag={converting}
+            tags={tags.data}
+            uses={countOf(converting)}
+            onClose={() => setConverting(null)}
           />
         )}
       </>

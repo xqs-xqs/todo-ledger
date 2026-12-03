@@ -128,8 +128,8 @@ export function useDropActions({ settings, today, scheduleItems }: Options) {
     const intent = dropIntent(dragged.from, to);
     if (intent === "move" && to.kind === "day") {
       const result = moveTask(item, { date: to.date }, ctx);
-      // 改期要标签：日期本身没问题时 domain 才会走到这一步
-      if (!result.ok && result.reason === "tag_required") {
+      // 改期要交代原因：日期本身没问题时 domain 才会走到这一步
+      if (!result.ok && result.reason === "reason_required") {
         setRescheduling({ item, date: to.date });
         return;
       }

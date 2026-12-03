@@ -26,6 +26,7 @@ import {
   weekEndOf,
   weeklyReport,
   weekStartOf,
+  UNTAGGED,
   type WeekEvent,
   type WeekItem,
 } from "./weekly";
@@ -146,7 +147,8 @@ function toWeekEvent(event: NewEvent): WeekEvent {
     from_date: event.from_date ?? "",
     from_pool: event.from_pool ?? "",
     to_pool: event.to_pool ?? "",
-    tag: event.tag ?? "",
+    tags: event.tags ?? [],
+    note: event.note ?? "",
   };
 }
 
@@ -164,7 +166,7 @@ const leftoverTitles = (ledger: Ledger) =>
   Object.fromEntries(
     report(ledger).days.map((day) => [
       day.date,
-      day.leftovers.map((left) => `${left.title}·${left.tagName}`),
+      day.leftovers.map((left) => `${left.title}·${left.tagNames.join("、")}`),
     ]),
   );
 
@@ -183,7 +185,7 @@ function sampleWeek() {
   );
   const old = ledger.task("2026-11-12", "回邮件");
   ledger.apply(
-    deferTask(ledger.get(old), { tag: "t_busy" }, ledger.at("2026-11-12")),
+    deferTask(ledger.get(old), { tags: ["t_busy"] }, ledger.at("2026-11-12")),
   );
   ledger.apply(completeTask(ledger.get(old), ledger.at("2026-11-13")));
 
@@ -198,30 +200,42 @@ function sampleWeek() {
   ledger.apply(completeTask(ledger.get(video), ledger.at("2026-11-16")));
   const weekly = ledger.task("2026-11-16", "写周报");
   ledger.apply(
-    deferTask(ledger.get(weekly), { tag: "t_busy" }, ledger.at("2026-11-16")),
+    deferTask(
+      ledger.get(weekly),
+      { tags: ["t_busy"] },
+      ledger.at("2026-11-16"),
+    ),
   );
 
   // 周二：又顺延；交水费不用交了，放弃
   ledger.apply(
-    deferTask(ledger.get(weekly), { tag: "t_busy" }, ledger.at("2026-11-17")),
+    deferTask(
+      ledger.get(weekly),
+      { tags: ["t_busy"] },
+      ledger.at("2026-11-17"),
+    ),
   );
   const water = ledger.task("2026-11-17", "交水费");
   ledger.apply(
     abandonTask(
       ledger.get(water),
-      { tag: "t_needless" },
+      { tags: ["t_needless"] },
       ledger.at("2026-11-17"),
     ),
   );
 
   // 周三晚上忘了收尾，周四补做（顺延到周四），晚上改期到周六
   ledger.apply(
-    deferTask(ledger.get(weekly), { tag: "t_forgot" }, ledger.at("2026-11-19")),
+    deferTask(
+      ledger.get(weekly),
+      { tags: ["t_forgot"] },
+      ledger.at("2026-11-19"),
+    ),
   );
   ledger.apply(
     moveTask(
       ledger.get(weekly),
-      { date: "2026-11-21", tag: "t_busy" },
+      { date: "2026-11-21", tags: ["t_busy"] },
       ledger.at("2026-11-19"),
     ),
   );
@@ -236,14 +250,14 @@ function sampleWeek() {
   ledger.apply(
     returnToPool(
       ledger.get(weekly),
-      { tag: "t_later" },
+      { tags: ["t_later"] },
       ledger.at("2026-11-21"),
     ),
   );
   ledger.apply(
     archiveIdea(
       ledger.get(idea),
-      { tag: "t_thought" },
+      { tags: ["t_thought"] },
       ledger.at("2026-11-21"),
     ),
   );
@@ -257,13 +271,17 @@ function sampleWeek() {
   ledger.apply(
     abandonTask(
       ledger.get(misclick),
-      { tag: "t_needless" },
+      { tags: ["t_needless"] },
       ledger.at("2026-11-22"),
     ),
   );
   const late = ledger.task("2026-11-22", "约体检");
   ledger.apply(
-    deferTask(ledger.get(late), { tag: "t_forgot" }, ledger.at("2026-11-23")),
+    deferTask(
+      ledger.get(late),
+      { tags: ["t_forgot"] },
+      ledger.at("2026-11-23"),
+    ),
   );
   return ledger;
 }
@@ -330,7 +348,7 @@ describe("每天剩几条、是哪些、原因", () => {
     ledger.apply(
       abandonTask(
         ledger.get(dropped),
-        { tag: "t_needless" },
+        { tags: ["t_needless"] },
         ledger.at("2026-11-18"),
       ),
     );
@@ -354,12 +372,16 @@ describe("每天剩几条、是哪些、原因", () => {
     const id = ledger.task("2026-11-18", "整理发票");
     // 补做时先顺延到今天，当晚又改期：前一天、当天各算一次
     ledger.apply(
-      deferTask(ledger.get(id), { tag: "t_forgot" }, ledger.at("2026-11-19")),
+      deferTask(
+        ledger.get(id),
+        { tags: ["t_forgot"] },
+        ledger.at("2026-11-19"),
+      ),
     );
     ledger.apply(
       moveTask(
         ledger.get(id),
-        { date: "2026-11-21", tag: "t_busy" },
+        { date: "2026-11-21", tags: ["t_busy"] },
         ledger.at("2026-11-19"),
       ),
     );
@@ -380,6 +402,49 @@ describe("原因排行", () => {
       ["先放放", 1],
       ["想过了", 1],
     ]);
+  });
+
+  test("一次选了几个标签各算一次；只写了说明的合成“没选标签”，排在最后", () => {
+    const ledger = new Ledger();
+    const a = ledger.task("2026-11-17", "整理发票");
+    ledger.apply(
+      deferTask(
+        ledger.get(a),
+        { tags: ["t_busy", "t_forgot"], note: "开会到很晚" },
+        ledger.at("2026-11-17"),
+      ),
+    );
+    const b = ledger.task("2026-11-18", "交水费");
+    ledger.apply(
+      deferTask(ledger.get(b), { note: "等账单" }, ledger.at("2026-11-18")),
+    );
+    const c = ledger.task("2026-11-19", "倒垃圾");
+    ledger.apply(
+      deferTask(ledger.get(c), { note: "下雨" }, ledger.at("2026-11-19")),
+    );
+
+    expect(
+      report(ledger).reasons.map((reason) => [reason.tag, reason.count]),
+    ).toEqual([
+      ["t_busy", 1],
+      ["t_forgot", 1],
+      [UNTAGGED, 2],
+    ]);
+  });
+
+  test("每天剩几条带上说明", () => {
+    const ledger = new Ledger();
+    const id = ledger.task("2026-11-17", "整理发票");
+    ledger.apply(
+      deferTask(
+        ledger.get(id),
+        { tags: ["t_busy"], note: "开会到很晚" },
+        ledger.at("2026-11-17"),
+      ),
+    );
+    const left = report(ledger).days[1]?.leftovers[0];
+    expect(left?.tagNames).toEqual(["没时间"]);
+    expect(left?.note).toBe("开会到很晚");
   });
 
   test("上周的不算进本周，用来求过去的平均", () => {
@@ -433,7 +498,11 @@ describe("拖延最久的几条", () => {
     for (let index = 0; index < 7; index++) {
       const id = ledger.task("2026-11-16", `任务 ${index}`);
       ledger.apply(
-        deferTask(ledger.get(id), { tag: "t_busy" }, ledger.at("2026-11-16")),
+        deferTask(
+          ledger.get(id),
+          { tags: ["t_busy"] },
+          ledger.at("2026-11-16"),
+        ),
       );
     }
     expect(report(ledger).longest).toHaveLength(5);
@@ -486,7 +555,7 @@ describe("完成几条、各池新进和消化", () => {
     ledger.apply(
       abandonTask(
         ledger.get(c),
-        { tag: "t_needless" },
+        { tags: ["t_needless"] },
         ledger.at("2026-11-16"),
       ),
     );
@@ -507,7 +576,7 @@ describe("完成几条、各池新进和消化", () => {
     ledger.apply(
       abandonTask(
         ledger.get(a),
-        { tag: "t_needless" },
+        { tags: ["t_needless"] },
         ledger.at("2026-11-16"),
       ),
     );
@@ -542,7 +611,7 @@ describe("和过去四周的平均比", () => {
       for (let n = 0; n < (counts[index] ?? 0); n++) {
         const id = ledger.task(monday, `第 ${index} 周 ${n}`);
         ledger.apply(
-          deferTask(ledger.get(id), { tag: "t_busy" }, ledger.at(monday)),
+          deferTask(ledger.get(id), { tags: ["t_busy"] }, ledger.at(monday)),
         );
       }
     });

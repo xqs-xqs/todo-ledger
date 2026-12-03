@@ -94,7 +94,7 @@ test("搜一条已完成的任务：搜得到，状态是已完成；放弃的�
   const dropped = await task("交水电费的发票");
   const tag = { id: newRecordId(), name: "不用了" };
   await submitWrites(pb, {
-    ...writesOf(abandonTask(dropped, { tag: tag.id }, ctx)),
+    ...writesOf(abandonTask(dropped, { tags: [tag.id] }, ctx)),
     tags: [tag],
   });
 

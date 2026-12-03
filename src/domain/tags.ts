@@ -1,4 +1,4 @@
-// 标签：除“完成”外每个处理动作都要选一个。可以当场新建；
+// 标签：除“完成”外每个处理动作都要交代原因，标签能选几个（v0.5）。可以当场新建；
 // 列表按“这个动作下用过几次”排，不预选任何一个，免得顺手点第一个。
 // 合并（v0.2，M40）：把一个标签并进另一个，历史操作记录的标签一起改过去（在服务器的钩子里，
 // pb_hooks/tags.pb.js）。被并掉的标签留着、记下并进了哪个：选择器里不显示，
@@ -107,4 +107,36 @@ export function pickTagByName(
   if (existing) return { tag: resolveTag(tags, existing), create: null };
   const created = { id: newId, name: normalized };
   return { tag: created, create: created };
+}
+
+// 转成说明（v0.5 2.5）：v0.5 以前只能选标签，有些标签其实是一整句话。把它转成说明：用过它的每条记录，
+// 这句话挪进说明（原来有说明的放在最前面，换行接原来的）；可以顺手挂一个短标签，换掉它，也可以不挂。
+// 转完这个标签就删掉。以前并进它的标签：挂了短标签的改指向短标签，没挂的一起删掉。
+// 和合并一样改的是历史记录，在服务器的钩子里一个事务做完（pb_hooks/tags.pb.js），转了不能撤回。
+
+/** 能不能把 tag 转成说明、挂上 attach（不挂是 null）。被并掉的标签不在列表里，不能转，也不能挂。 */
+export function toNoteBlocker(
+  tag: Tag,
+  attach: Tag | null,
+): MergeBlocker | null {
+  if (tag.merged_into) return "tag_merged";
+  return attach ? mergeBlocker(tag, attach) : null;
+}
+
+/**
+ * 转成说明后，一条用过 tag 的记录的标签和说明。标签里的 tag 换成 attach（不挂就去掉），
+ * 换完重复的只留一个、位置取靠前的；说明是这句话，原来有说明的换行接在后面。
+ */
+export function convertedReason(
+  event: { tags: readonly string[]; note: string },
+  tag: Tag,
+  attach: string | null,
+): { tags: string[]; note: string } {
+  const tags = event.tags.flatMap((id) =>
+    id !== tag.id ? [id] : attach ? [attach] : [],
+  );
+  return {
+    tags: [...new Set(tags)],
+    note: event.note === "" ? tag.name : `${tag.name}\n${event.note}`,
+  };
 }

@@ -24,7 +24,7 @@ export function newEvent(
   today: DateString,
   extra: Pick<
     NewEvent,
-    "from_date" | "to_date" | "from_pool" | "to_pool" | "tag"
+    "from_date" | "to_date" | "from_pool" | "to_pool" | "tags" | "note"
   > = {},
 ): NewEvent {
   return {

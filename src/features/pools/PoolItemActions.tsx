@@ -19,9 +19,11 @@ import {
 } from "@/domain/pools";
 import type { DateString } from "@/domain/dates";
 import { abandonTask } from "@/domain/schedule";
-import type { Item, NewTag, Pool, Settings, Tag } from "@/domain/types";
+import type { Item, NewTag, Pool, Settings } from "@/domain/types";
 import { DeleteButton } from "@/features/deletion/DeleteButton";
-import { TagPicker } from "@/features/today/TagPicker";
+import { ItemHistory } from "@/features/history/ItemHistory";
+import { ReasonPicker } from "@/features/today/ReasonPicker";
+import { reasonOf, type ReasonDraft } from "@/features/today/reasonDraft";
 import { useSubmit } from "@/hooks/useSubmit";
 
 import { EditItemForm } from "./EditItemForm";
@@ -32,7 +34,9 @@ type Step =
   | { kind: "menu" }
   | { kind: "edit" }
   | { kind: "evict"; pool: Pool }
-  | { kind: "abandon" };
+  | { kind: "abandon" }
+  /** 操作记录（v0.5 2.3） */
+  | { kind: "history" };
 
 interface Props {
   item: Item;
@@ -42,16 +46,19 @@ interface Props {
   items: readonly Item[];
   /** 给了就在菜单里放一个“完成”（灵感没有勾选框）；点了关掉对话框，由调用方提交 */
   onComplete?: () => void;
-  /** 从哪一步开始：“更多操作”从菜单开始，点卡片直接到编辑（v0.5 1.1） */
-  start?: "menu" | "edit";
+  /**
+   * 从哪一步开始：“更多操作”从菜单开始，点卡片直接到编辑（v0.5 1.1），
+   * 点那一行小字直接到操作记录（v0.5 2.3）
+   */
+  start?: "menu" | "edit" | "history";
   onClose: () => void;
 }
 
 /**
- * 池子里一条的“更多操作”：编辑（改文字、换池）、完成（只有灵感）、放弃（选标签即提交），
+ * 池子里一条的“更多操作”：编辑（改文字、换池）、完成（只有灵感）、放弃（交代原因、点确定提交），
  * 建了以后没处理过的还有删除（v0.3 M53，点两次确认）。
  * 换进满了的池子时，先在那个池子里完成或放弃一条，和换池一起提交。失败时对话框不关，改到一半的内容留着。
- * 点卡片打开时直接是编辑（v0.5 1.1），“返回”就是关掉。
+ * 点卡片打开时直接是编辑（v0.5 1.1），点那一行小字直接是操作记录（v0.5 2.3），“返回”就是关掉。
  */
 export function PoolItemActions({
   item,
@@ -71,10 +78,10 @@ export function PoolItemActions({
   );
   const ctx = () => ({ now: new Date(), settings, items });
 
-  async function abandon(tag: Tag, create: NewTag | null) {
-    const saved = await run(abandonTask(item, { tag: tag.id }, ctx()), {
-      tags: create ? [create] : [],
-      retry: () => void abandon(tag, create),
+  async function abandon(draft: ReasonDraft) {
+    const saved = await run(abandonTask(item, reasonOf(draft), ctx()), {
+      tags: draft.creates,
+      retry: () => void abandon(draft),
     });
     if (saved) onClose();
   }
@@ -102,6 +109,8 @@ export function PoolItemActions({
     switch (step.kind) {
       case "abandon":
         return copy.tags.prompts.abandon;
+      case "history":
+        return copy.history.title;
       case "edit":
         return copy.pools.edit;
       case "evict":
@@ -118,6 +127,7 @@ export function PoolItemActions({
   const description = (): string => {
     switch (step.kind) {
       case "abandon":
+      case "history":
         return item.title;
       case "evict": {
         const limit = settings.pool_limits[step.pool];
@@ -170,6 +180,12 @@ export function PoolItemActions({
             >
               {copy.pools.abandon}
             </Button>
+            <Button
+              variant="secondary"
+              onClick={() => setStep({ kind: "history" })}
+            >
+              {copy.history.open}
+            </Button>
             <DeleteButton item={item} actions={actions} onDeleted={onClose} />
           </div>
         )}
@@ -196,14 +212,20 @@ export function PoolItemActions({
         )}
 
         {step.kind === "abandon" && (
-          <TagPicker
+          <ReasonPicker
             action="abandon"
             busy={busy}
-            onPick={(tag, create) => void abandon(tag, create)}
+            onConfirm={(draft) => void abandon(draft)}
           />
         )}
 
-        {(step.kind === "edit" || step.kind === "abandon") && (
+        {step.kind === "history" && (
+          <ItemHistory item={item.id} today={today} />
+        )}
+
+        {(step.kind === "edit" ||
+          step.kind === "abandon" ||
+          step.kind === "history") && (
           <Button
             variant="ghost"
             size="sm"
