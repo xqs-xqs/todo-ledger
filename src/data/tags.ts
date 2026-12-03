@@ -30,10 +30,18 @@ export async function restoreTag(pb: PocketBase, id: string): Promise<void> {
   await pb.collection("tags").update(id, { merged_into: "" });
 }
 
-/** 带标签的操作记录，只取排序要用的两个字段。 */
-export function fetchTagUses(pb: PocketBase): Promise<TagUse[]> {
-  return pb.collection("events").getFullList<TagUse>({
-    filter: "tag != ''",
-    fields: "tag,action",
-  });
+/**
+ * 标签的每次使用：带标签的操作记录只取排序要用的两个字段，一条记录选了几个标签就拆成几次（v0.5）。
+ * 拆开再给 domain，存在本机的快照（snapshot.ts）也还是 v0.5 以前那样一次一个标签，更新后没网时照样能读。
+ */
+export async function fetchTagUses(pb: PocketBase): Promise<TagUse[]> {
+  const rows = await pb
+    .collection("events")
+    .getFullList<{ tags: string[]; action: TagUse["action"] }>({
+      filter: "tags:length > 0",
+      fields: "tags,action",
+    });
+  return rows.flatMap(({ tags, action }) =>
+    tags.map((tag) => ({ tag, action })),
+  );
 }

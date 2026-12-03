@@ -382,7 +382,7 @@ describe("moveTask：挪日期", () => {
   test("到期当天挪：改期，原定日期不变，改期次数 +1，连续顺延清零，带标签", () => {
     const due = task({ reschedule_count: 1, defer_streak: 2 });
 
-    const result = moveTask(due, { date: TOMORROW, tag: "tag1" }, ctx());
+    const result = moveTask(due, { date: TOMORROW, tags: ["tag1"] }, ctx());
 
     expect(result).toEqual({
       ok: true,
@@ -407,7 +407,7 @@ describe("moveTask：挪日期", () => {
           logical_date: TODAY,
           from_date: TODAY,
           to_date: TOMORROW,
-          tag: "tag1",
+          tags: ["tag1"],
         },
       ],
     });
@@ -416,7 +416,7 @@ describe("moveTask：挪日期", () => {
   test("过期没处理的任务挪到今天也是改期", () => {
     const overdue = task({ planned_date: YESTERDAY, original_date: YESTERDAY });
 
-    const result = moveTask(overdue, { date: TODAY, tag: "tag1" }, ctx());
+    const result = moveTask(overdue, { date: TODAY, tags: ["tag1"] }, ctx());
 
     expect(result.ok && result.events[0]?.action).toBe("reschedule");
   });
@@ -430,7 +430,7 @@ describe("moveTask：挪日期", () => {
 
     const result = moveTask(
       rescheduled,
-      { date: "2026-11-20", tag: "tag1" },
+      { date: "2026-11-20", tags: ["tag1"] },
       ctx(),
     );
 
@@ -440,23 +440,25 @@ describe("moveTask：挪日期", () => {
   test("改期不选标签被拒绝", () => {
     expect(moveTask(task(), { date: TOMORROW }, ctx())).toEqual({
       ok: false,
-      reason: "tag_required",
+      reason: "reason_required",
     });
   });
 
   test("挪到原来那天、挪到过去、挪到已满的那天，都被拒绝", () => {
-    expect(moveTask(task(), { date: TODAY, tag: "tag1" }, ctx())).toEqual({
+    expect(moveTask(task(), { date: TODAY, tags: ["tag1"] }, ctx())).toEqual({
       ok: false,
       reason: "same_date",
     });
-    expect(moveTask(task(), { date: YESTERDAY, tag: "tag1" }, ctx())).toEqual({
+    expect(
+      moveTask(task(), { date: YESTERDAY, tags: ["tag1"] }, ctx()),
+    ).toEqual({
       ok: false,
       reason: "past_date",
     });
     expect(
       moveTask(
         task(),
-        { date: TOMORROW, tag: "tag1" },
+        { date: TOMORROW, tags: ["tag1"] },
         ctx({ items: dayWith(8, TOMORROW) }),
       ),
     ).toEqual({ ok: false, reason: "day_full" });
@@ -464,7 +466,11 @@ describe("moveTask：挪日期", () => {
 
   test("不在日程里的条目不能挪", () => {
     expect(
-      moveTask(task({ state: "done" }), { date: TOMORROW, tag: "tag1" }, ctx()),
+      moveTask(
+        task({ state: "done" }),
+        { date: TOMORROW, tags: ["tag1"] },
+        ctx(),
+      ),
     ).toEqual({ ok: false, reason: "wrong_state" });
   });
 });
@@ -636,7 +642,7 @@ describe("abandonTask：放弃", () => {
   test("状态变已放弃，计划日期不动，记一条放弃，带标签和原来排的日期", () => {
     const overdue = task({ planned_date: YESTERDAY, original_date: YESTERDAY });
 
-    expect(abandonTask(overdue, { tag: "tag1" }, ctx())).toEqual({
+    expect(abandonTask(overdue, { tags: ["tag1"] }, ctx())).toEqual({
       ok: true,
       creates: [],
       updates: [{ id: "task1", version: 3, changes: { state: "abandoned" } }],
@@ -647,16 +653,16 @@ describe("abandonTask：放弃", () => {
           at: NOON.toISOString(),
           logical_date: TODAY,
           from_date: YESTERDAY,
-          tag: "tag1",
+          tags: ["tag1"],
         },
       ],
     });
   });
 
-  test("要选标签", () => {
+  test("要交代原因", () => {
     expect(abandonTask(task(), {}, ctx())).toEqual({
       ok: false,
-      reason: "tag_required",
+      reason: "reason_required",
     });
   });
 
@@ -668,7 +674,7 @@ describe("abandonTask：放弃", () => {
       original_date: "",
     });
 
-    expect(abandonTask(pooled, { tag: "tag1" }, ctx())).toEqual({
+    expect(abandonTask(pooled, { tags: ["tag1"] }, ctx())).toEqual({
       ok: true,
       creates: [],
       updates: [{ id: "task1", version: 3, changes: { state: "abandoned" } }],
@@ -680,7 +686,7 @@ describe("abandonTask：放弃", () => {
           logical_date: TODAY,
           from_date: "",
           from_pool: "buy",
-          tag: "tag1",
+          tags: ["tag1"],
         },
       ],
     });
@@ -688,7 +694,7 @@ describe("abandonTask：放弃", () => {
 
   test("只能放弃日程里还没处理的任务和池子里的条目", () => {
     for (const state of ["done", "abandoned", "split"] as const) {
-      expect(abandonTask(task({ state }), { tag: "tag1" }, ctx())).toEqual({
+      expect(abandonTask(task({ state }), { tags: ["tag1"] }, ctx())).toEqual({
         ok: false,
         reason: "wrong_state",
       });
@@ -733,7 +739,7 @@ describe("顺延", () => {
         defer_streak: 1,
       });
 
-      expect(deferTask(due, { tag: "tag1" }, deferCtx())).toEqual({
+      expect(deferTask(due, { tags: ["tag1"] }, deferCtx())).toEqual({
         ok: true,
         creates: [],
         updates: [
@@ -751,7 +757,7 @@ describe("顺延", () => {
             logical_date: TODAY,
             from_date: TODAY,
             to_date: TOMORROW,
-            tag: "tag1",
+            tags: ["tag1"],
           },
         ],
       });
@@ -763,7 +769,7 @@ describe("顺延", () => {
         original_date: YESTERDAY,
       });
 
-      const result = deferTask(overdue, { tag: "tag1" }, deferCtx());
+      const result = deferTask(overdue, { tags: ["tag1"] }, deferCtx());
 
       expect(result.ok && result.updates[0]?.changes.planned_date).toBe(TODAY);
       expect(result.ok && result.events[0]).toMatchObject({
@@ -772,10 +778,41 @@ describe("顺延", () => {
       });
     });
 
-    test("要选标签", () => {
+    test("要交代原因：标签和说明都空着不行", () => {
       expect(deferTask(task(), {}, deferCtx())).toEqual({
         ok: false,
-        reason: "tag_required",
+        reason: "reason_required",
+      });
+      expect(deferTask(task(), { tags: [], note: "  " }, deferCtx())).toEqual({
+        ok: false,
+        reason: "reason_required",
+      });
+    });
+
+    test("只写说明、不选标签也能顺延（v0.5）", () => {
+      const result = deferTask(
+        task(),
+        { note: " 今天开会到很晚 " },
+        deferCtx(),
+      );
+
+      expect(result.ok && result.events[0]).toMatchObject({
+        action: "defer",
+        tags: [],
+        note: "今天开会到很晚",
+      });
+    });
+
+    test("能选几个标签，再写说明；重复的标签只记一次", () => {
+      const result = deferTask(
+        task(),
+        { tags: ["tag1", "tag2", "tag1"], note: "两个原因都有" },
+        deferCtx(),
+      );
+
+      expect(result.ok && result.events[0]).toMatchObject({
+        tags: ["tag1", "tag2"],
+        note: "两个原因都有",
       });
     });
 
@@ -886,7 +923,7 @@ describe("拆分", () => {
           part("child1", " 列提纲 ", TODAY),
           part("child2", "写正文", "2026-11-12"),
         ],
-        tag: "tag1",
+        tags: ["tag1"],
       },
       ctx(),
     );
@@ -927,7 +964,7 @@ describe("拆分", () => {
           at: NOON.toISOString(),
           logical_date: TODAY,
           from_date: TODAY,
-          tag: "tag1",
+          tags: ["tag1"],
         },
         {
           item: "child1",
@@ -960,7 +997,7 @@ describe("拆分", () => {
           part("child1", "一", "2026-11-15"),
           part("child2", "二", "2026-11-20"),
         ],
-        tag: "tag1",
+        tags: ["tag1"],
       },
       ctx(),
     );
@@ -973,7 +1010,7 @@ describe("拆分", () => {
   test("可以只拆成一条：换成一个更小的第一步，拖延接着算", () => {
     const result = splitTask(
       task({ original_date: YESTERDAY, planned_date: YESTERDAY }),
-      { parts: [part("child1", "先打开文档", TODAY)], tag: "tag1" },
+      { parts: [part("child1", "先打开文档", TODAY)], tags: ["tag1"] },
       ctx(),
     );
 
@@ -986,7 +1023,7 @@ describe("拆分", () => {
       task(),
       {
         parts: [part("child1", "写正文", TODAY), part("child2", "  ", TODAY)],
-        tag: "tag1",
+        tags: ["tag1"],
       },
       ctx(),
     );
@@ -998,7 +1035,7 @@ describe("拆分", () => {
     expect(
       splitTask(
         task(),
-        { parts: [part("child1", " ", TODAY)], tag: "tag1" },
+        { parts: [part("child1", " ", TODAY)], tags: ["tag1"] },
         ctx(),
       ),
     ).toEqual({ ok: false, reason: "no_parts" });
@@ -1012,13 +1049,16 @@ describe("拆分", () => {
     const roomy = ctx({ settings: { day_boundary: "04:00", daily_limit: 50 } });
 
     expect(
-      splitTask(task(), { parts: parts(MAX_SPLIT_PARTS), tag: "tag1" }, roomy)
-        .ok,
+      splitTask(
+        task(),
+        { parts: parts(MAX_SPLIT_PARTS), tags: ["tag1"] },
+        roomy,
+      ).ok,
     ).toBe(true);
     expect(
       splitTask(
         task(),
-        { parts: parts(MAX_SPLIT_PARTS + 1), tag: "tag1" },
+        { parts: parts(MAX_SPLIT_PARTS + 1), tags: ["tag1"] },
         roomy,
       ),
     ).toEqual({ ok: false, reason: "too_many_parts" });
@@ -1028,14 +1068,14 @@ describe("拆分", () => {
     expect(
       splitTask(
         task(),
-        { parts: [part("child1", "一", YESTERDAY)], tag: "tag1" },
+        { parts: [part("child1", "一", YESTERDAY)], tags: ["tag1"] },
         ctx(),
       ),
     ).toEqual({ ok: false, reason: "past_date" });
     expect(
       splitTask(
         task(),
-        { parts: [part("child1", "一", "2026-11-31")], tag: "tag1" },
+        { parts: [part("child1", "一", "2026-11-31")], tags: ["tag1"] },
         ctx(),
       ),
     ).toEqual({ ok: false, reason: "invalid_date" });
@@ -1048,7 +1088,7 @@ describe("拆分", () => {
     expect(
       splitTask(
         task(),
-        { parts: [part("child1", "一", TODAY)], tag: "tag1" },
+        { parts: [part("child1", "一", TODAY)], tags: ["tag1"] },
         ctx({ items }),
       ).ok,
     ).toBe(true);
@@ -1057,7 +1097,7 @@ describe("拆分", () => {
         task(),
         {
           parts: [part("child1", "一", TODAY), part("child2", "二", TODAY)],
-          tag: "tag1",
+          tags: ["tag1"],
         },
         ctx({ items }),
       ),
@@ -1067,7 +1107,7 @@ describe("拆分", () => {
         task(),
         {
           parts: [part("child1", "一", TODAY), part("child2", "二", TOMORROW)],
-          tag: "tag1",
+          tags: ["tag1"],
         },
         ctx({ items }),
       ).ok,
@@ -1091,10 +1131,10 @@ describe("拆分", () => {
     ).toEqual([4, null, 5, 9]);
   });
 
-  test("要选标签；日期的问题先于标签", () => {
+  test("要交代原因；日期的问题先于原因", () => {
     expect(
       splitTask(task(), { parts: [part("child1", "一", TODAY)] }, ctx()),
-    ).toEqual({ ok: false, reason: "tag_required" });
+    ).toEqual({ ok: false, reason: "reason_required" });
     expect(
       splitTask(task(), { parts: [part("child1", "一", YESTERDAY)] }, ctx()),
     ).toEqual({ ok: false, reason: "past_date" });
@@ -1105,7 +1145,7 @@ describe("拆分", () => {
       expect(
         splitTask(
           task({ state }),
-          { parts: [part("child1", "一", TODAY)], tag: "tag1" },
+          { parts: [part("child1", "一", TODAY)], tags: ["tag1"] },
           ctx(),
         ),
       ).toEqual({ ok: false, reason: "wrong_state" });
@@ -1139,7 +1179,7 @@ describe("顺序值：进入某一天时按原定日期插进那天的列表", (
 
     const result = deferTask(
       due,
-      { tag: "tag1" },
+      { tags: ["tag1"] },
       { ...ctx({ items }), settings },
     );
 
@@ -1157,7 +1197,7 @@ describe("顺序值：进入某一天时按原定日期插进那天的列表", (
           { id: "child1", title: "列提纲", date: TOMORROW },
           { id: "child2", title: "写正文", date: TOMORROW },
         ],
-        tag: "tag1",
+        tags: ["tag1"],
       },
       ctx({ items: [due, ...items] }),
     );
@@ -1226,7 +1266,7 @@ describe("周期事项的那一期（v0.2）", () => {
   });
 
   test("放弃就是跳过这一期：同样推到下一期", () => {
-    const result = abandonTask(period(), { tag: "tag1" }, withRent());
+    const result = abandonTask(period(), { tags: ["tag1"] }, withRent());
 
     expect(result.ok && result.recurringUpdates).toEqual([
       { id: "rent1", version: 5, changes: { next_due: "2026-12-13" } },
@@ -1249,7 +1289,7 @@ describe("周期事项的那一期（v0.2）", () => {
       ok: false,
       reason: "recurring_unknown",
     });
-    expect(abandonTask(period(), { tag: "tag1" }, ctx())).toEqual({
+    expect(abandonTask(period(), { tags: ["tag1"] }, ctx())).toEqual({
       ok: false,
       reason: "recurring_unknown",
     });
@@ -1271,17 +1311,17 @@ describe("周期事项的那一期（v0.2）", () => {
     });
   });
 
-  test("过了到期日按普通任务：改期要标签", () => {
+  test("过了到期日按普通任务：改期要交代原因", () => {
     const overdue = period({ planned_date: TODAY, original_date: YESTERDAY });
     expect(moveTask(overdue, { date: TOMORROW }, withRent())).toEqual({
       ok: false,
-      reason: "tag_required",
+      reason: "reason_required",
     });
   });
 
   test("不能拆分", () => {
     const parts = [{ id: "p1", title: "先转一半", date: TODAY }];
-    expect(splitTask(period(), { parts, tag: "tag1" }, withRent())).toEqual({
+    expect(splitTask(period(), { parts, tags: ["tag1"] }, withRent())).toEqual({
       ok: false,
       reason: "recurring_item",
     });

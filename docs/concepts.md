@@ -35,7 +35,7 @@
 
 | 概念（通用叫法） | 防的是什么问题 | 在项目里的位置 |
 | --- | --- | --- |
-| 只增不改的迁移（schema migration） | 已经有数据的库，表结构和新代码对不上 | `pb_migrations/` 下按编号排的文件；`1794312003_items_done_date.js` 和 `1794312005_events_pools.js` 是给已有的表加字段的例子 |
+| 只增不改的迁移（schema migration） | 已经有数据的库，表结构和新代码对不上 | `pb_migrations/` 下按编号排的文件；`1794312003_items_done_date.js` 和 `1794312005_events_pools.js` 是给已有的表加字段的例子；`1794312015_event_reasons.js` 把一个标签改成几个，已有的值怎么转由 `tests/pb/event-reasons.test.ts` 验证：建库只跑到前一个迁移，放进旧格式的记录，再跑这个迁移看结果（`tests/pb/server.ts` 的 `migrateUpTo`） |
 | 只增的操作记录（append-only log、audit log） | 统计功能后加时没有历史数据；记录能被改就不可信 | `pb_migrations/1794312000_create_collections.js` 里 `events` 表的 `updateRule: null`、`deleteRule: null`；例外只有两处，都只能经服务器的一个接口、在一个事务里做：标签合并改历史记录的标签（`pb_hooks/tags.pb.js`），删除建错的条目连同它的记录一起删（`pb_hooks/deletion.pb.js`）；`1794312005_events_pools.js` 在写入时就记下原池和新池，统计时直接数，不用回放历史；周报不另外存，每次从这张表现算（`src/domain/weekly.ts` 的 `weeklyReport`），所以以前的周也能翻 |
 | 在服务器的写入路径上记旧值（history table；数据库里常用触发器做，叫 trigger-based audit） | 改字的入口有好几处（编辑、勾清单、放回时清空截止日期、后台），各处自己记总有漏的，漏一处那天就还原不出来 | `pb_hooks/item_edits.js` 的 `changedBefore`，由 `pb_hooks/items.pb.js` 在条目的更新请求里调用，和修改同一个事务；只记改之前的值，某一天的值就是那天以后第一次改它时记下的旧值。测试 `tests/pb/item-edits.test.ts` 的“放回事项池时清空截止日期：也记”“在后台直接改：也记” |
 | 从操作记录回放出过去的状态（event sourcing 的 replay；按时间点查叫 point-in-time / time travel query） | 想看过去某天的列表：每天存一份快照的话只能从做好那天起看，补做、离线补传、删除建错的条目还会让存好的那份和实际对不上 | `src/domain/pastDay.ts` 的 `pastDay`（每条任务从新建起把记录推一遍，看那天在不在列表上、最后一次离开是哪条记录）和 `restoreTracked`（改字的部分用上一条的旧值往回还原）；测试 `src/domain/pastDay.test.ts` 的“那天没收尾、第二天补做的：按补做那次写……”。只回放和那天有关的几条，`src/data/pastDay.ts` 的 `fetchPastDay` 先找出这几条再取它们各自的全部记录，翻多远取的量都差不多（`tests/pb/past-day.test.ts` 的“流量：……”） |

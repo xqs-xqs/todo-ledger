@@ -107,7 +107,7 @@ describe("过期", () => {
 
   test("放了很久才第一次续期的，续完不会马上又过期", () => {
     const old = pooled({ pooled_at: pooledAt(9, 1) });
-    const result = renewItem(old, { tag: "tag1" }, ctx());
+    const result = renewItem(old, { tags: ["tag1"] }, ctx());
     expect(result.ok).toBe(true);
     const renewed = {
       ...old,
@@ -147,7 +147,7 @@ describe("续期", () => {
     expect(
       renewItem(
         pooled({ renew_count: 1, renewed_date: "2026-11-02" }),
-        { tag: "tag1" },
+        { tags: ["tag1"] },
         ctx(),
       ),
     ).toEqual({
@@ -166,23 +166,23 @@ describe("续期", () => {
           action: "renew",
           at: NOON.toISOString(),
           logical_date: TODAY,
-          tag: "tag1",
+          tags: ["tag1"],
         },
       ],
     });
   });
 
-  test("要选标签", () => {
+  test("要交代原因", () => {
     expect(renewItem(pooled(), {}, ctx())).toEqual({
       ok: false,
-      reason: "tag_required",
+      reason: "reason_required",
     });
   });
 
   test("还没过期的不能续", () => {
     const fresh = pooled({ pooled_at: pooledAt(11, 18) });
     expect(renewBlocker(fresh, ctx())).toBe("not_expired");
-    expect(renewItem(fresh, { tag: "tag1" }, ctx())).toEqual({
+    expect(renewItem(fresh, { tags: ["tag1"] }, ctx())).toEqual({
       ok: false,
       reason: "not_expired",
     });
@@ -193,7 +193,9 @@ describe("续期", () => {
     expect(renewBlocker(item, ctx())).toBeNull();
     expect(renewBlocker(item, ctx({ renew_limit: 4 }))).toBeNull();
     expect(renewBlocker(item, ctx({ renew_limit: 3 }))).toBe("renew_limit");
-    expect(renewItem(item, { tag: "tag1" }, ctx({ renew_limit: 3 }))).toEqual({
+    expect(
+      renewItem(item, { tags: ["tag1"] }, ctx({ renew_limit: 3 })),
+    ).toEqual({
       ok: false,
       reason: "renew_limit",
     });
@@ -201,7 +203,7 @@ describe("续期", () => {
 
   test("只有池子里的能续", () => {
     const task = pooled({ state: "scheduled", planned_date: TODAY });
-    expect(renewItem(task, { tag: "tag1" }, ctx())).toEqual({
+    expect(renewItem(task, { tags: ["tag1"] }, ctx())).toEqual({
       ok: false,
       reason: "wrong_state",
     });
@@ -212,7 +214,7 @@ describe("归档", () => {
   const idea = pooled({ pool: "idea" });
 
   test("灵感归档：状态改成已归档，记一条归档，写上原池和标签", () => {
-    expect(archiveIdea(idea, { tag: "tag1" }, ctx())).toEqual({
+    expect(archiveIdea(idea, { tags: ["tag1"] }, ctx())).toEqual({
       ok: true,
       creates: [],
       updates: [{ id: "item1", version: 4, changes: { state: "archived" } }],
@@ -223,23 +225,23 @@ describe("归档", () => {
           at: NOON.toISOString(),
           logical_date: TODAY,
           from_pool: "idea",
-          tag: "tag1",
+          tags: ["tag1"],
         },
       ],
     });
   });
 
-  test("要选标签；只有灵感能归档；已经处理过的不能再归档", () => {
+  test("要交代原因；只有灵感能归档；已经处理过的不能再归档", () => {
     expect(archiveIdea(idea, {}, ctx())).toEqual({
       ok: false,
-      reason: "tag_required",
+      reason: "reason_required",
     });
-    expect(archiveIdea(pooled(), { tag: "tag1" }, ctx())).toEqual({
+    expect(archiveIdea(pooled(), { tags: ["tag1"] }, ctx())).toEqual({
       ok: false,
       reason: "not_idea",
     });
     expect(
-      archiveIdea({ ...idea, state: "archived" }, { tag: "tag1" }, ctx()),
+      archiveIdea({ ...idea, state: "archived" }, { tags: ["tag1"] }, ctx()),
     ).toEqual({ ok: false, reason: "wrong_state" });
   });
 });

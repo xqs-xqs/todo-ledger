@@ -64,7 +64,7 @@ async function deferredWith(day: number, tag: Tag) {
   const date = `2027-02-${String(day).padStart(2, "0")}`;
   await submit(createTask({ id, title: `任务 ${day}`, date }, at(day)));
   const item = await pb.collection("items").getOne<Item>(id);
-  await submit(deferTask(item, { tag: tag.id }, at(day)));
+  await submit(deferTask(item, { tags: [tag.id] }, at(day)));
   return id;
 }
 
@@ -162,7 +162,7 @@ test("没登录不能合并；操作记录在接口上照样不能改", async ()
   const patch = await server.user(
     "PATCH",
     `/api/collections/events/records/${event.id}`,
-    { tag: b.id },
+    { tags: [b.id] },
   );
   expect(patch.status).toBe(403);
 });
@@ -173,7 +173,7 @@ test("放弃的记录也一起改（不只是顺延）", async () => {
   const id = newRecordId();
   await submit(createTask({ id, title: "放弃的", date: "2027-02-12" }, at(12)));
   const item = await pb.collection("items").getOne<Item>(id);
-  await submit(abandonTask(item, { tag: a.id }, at(12)));
+  await submit(abandonTask(item, { tags: [a.id] }, at(12)));
   expect(await mergeTags(pb, a.id, b.id)).toEqual({ events: 1 });
 });
 
@@ -230,4 +230,41 @@ test("merged_into 只能经合并接口设上：普通的记录接口只能清�
     },
   );
   expect(rename.status).toBe(200);
+});
+
+test("一条记录里有几个标签：只换掉被并的那个；合并后两个一样的只留一个（v0.5）", async () => {
+  const tired = await newTag("累了");
+  const sleepy = await newTag("困了");
+  const meeting = await newTag("开会");
+  const both = newRecordId();
+  await submit(
+    createTask({ id: both, title: "两个都选", date: "2027-02-16" }, at(16)),
+  );
+  await submit(
+    deferTask(
+      await pb.collection("items").getOne<Item>(both),
+      { tags: [sleepy.id, meeting.id, tired.id], note: "开完会就困了" },
+      at(16),
+    ),
+  );
+  const one = await deferredWith(17, sleepy);
+
+  expect(await mergeTags(pb, sleepy.id, tired.id)).toEqual({ events: 2 });
+
+  const tagsOf = async (item: string) =>
+    (
+      await pb
+        .collection("events")
+        .getFirstListItem<{ tags: string[]; note: string }>(
+          pb.filter("item = {:item} && action = 'defer'", { item }),
+        )
+    ).tags;
+  // 换成“累了”后和原来的“累了”重复，只留靠前的那个位置；说明不动
+  expect(await tagsOf(both)).toEqual([tired.id, meeting.id]);
+  expect(await tagsOf(one)).toEqual([tired.id]);
+
+  // 标签的使用次数：一条记录里一个标签算一次
+  const uses = await fetchTagUses(pb);
+  expect(uses.filter((use) => use.tag === tired.id)).toHaveLength(2);
+  expect(uses.filter((use) => use.tag === sleepy.id)).toEqual([]);
 });

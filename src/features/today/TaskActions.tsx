@@ -144,8 +144,8 @@ export function TaskActions({
 
   async function confirmMove() {
     const result = moveTask(item, { date }, ctx());
-    // 改期要标签：日期本身没问题时 domain 才会走到这一步
-    if (!result.ok && result.reason === "tag_required") {
+    // 改期要交代原因：日期本身没问题时 domain 才会走到这一步
+    if (!result.ok && result.reason === "reason_required") {
       setStep({ kind: "tag", action: "reschedule" });
       return;
     }
@@ -156,8 +156,8 @@ export function TaskActions({
 
   async function confirmSplit() {
     const result = splitTask(item, { parts }, ctx());
-    // 拆分总要标签：子任务都没问题时 domain 才会走到这一步
-    if (!result.ok && result.reason === "tag_required") {
+    // 拆分总要交代原因：子任务都没问题时 domain 才会走到这一步
+    if (!result.ok && result.reason === "reason_required") {
       setStep({ kind: "tag", action: "split" });
       return;
     }
@@ -165,17 +165,18 @@ export function TaskActions({
   }
 
   function actionResult(action: TagAction, tag: string) {
+    const tags = [tag];
     switch (action) {
       case "reschedule":
-        return moveTask(item, { date, tag }, ctx());
+        return moveTask(item, { date, tags }, ctx());
       case "defer":
-        return deferTask(item, { tag }, ctx());
+        return deferTask(item, { tags }, ctx());
       case "split":
-        return splitTask(item, { parts, tag }, ctx());
+        return splitTask(item, { parts, tags }, ctx());
       case "return":
-        return returnToPool(item, { tag }, poolCtx());
+        return returnToPool(item, { tags }, poolCtx());
       case "abandon":
-        return abandonTask(item, { tag }, ctx());
+        return abandonTask(item, { tags }, ctx());
     }
   }
 
@@ -199,7 +200,7 @@ export function TaskActions({
     evict: Eviction,
     evictTags: NewTag[],
   ) {
-    const result = returnToPool(item, { tag: tag.id }, poolCtx(), evict);
+    const result = returnToPool(item, { tags: [tag.id] }, poolCtx(), evict);
     if (!result.ok && result.reason === "pool_full") {
       await run(evictItem(evict, poolCtx()), { tags: evictTags });
       return;

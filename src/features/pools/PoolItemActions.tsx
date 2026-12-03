@@ -72,7 +72,7 @@ export function PoolItemActions({
   const ctx = () => ({ now: new Date(), settings, items });
 
   async function abandon(tag: Tag, create: NewTag | null) {
-    const saved = await run(abandonTask(item, { tag: tag.id }, ctx()), {
+    const saved = await run(abandonTask(item, { tags: [tag.id] }, ctx()), {
       tags: create ? [create] : [],
       retry: () => void abandon(tag, create),
     });

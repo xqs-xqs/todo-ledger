@@ -151,7 +151,7 @@ describe("记下改之前的值", () => {
     const item = await newPoolItem();
     await submit(editItem(item, { due_date: "2027-03-20" }, ctx));
     await submit(scheduleItem(await read(item.id), { date: DAY }, ctx));
-    await submit(returnToPool(await read(item.id), { tag: tag.id }, ctx));
+    await submit(returnToPool(await read(item.id), { tags: [tag.id] }, ctx));
 
     const edits = await editsOf(item.id);
     expect(edits.map((edit) => edit.before)).toEqual([

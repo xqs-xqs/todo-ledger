@@ -1,7 +1,7 @@
 // 集成测试用：起一个真实的 PocketBase（临时数据目录、随机端口），跑仓库里的迁移和钩子。
 import { execFile, spawn } from "node:child_process";
 import { once } from "node:events";
-import { mkdtemp, rm } from "node:fs/promises";
+import { cp, mkdtemp, readdir, rm } from "node:fs/promises";
 import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -45,6 +45,13 @@ export async function startPocketBase(
     publicDir?: string;
     /** 给 PocketBase 进程额外的环境变量，比如备份文件夹、时区 */
     env?: Record<string, string>;
+    /**
+     * 测迁移怎么转已有的记录：建库时只跑到这个迁移（文件名，含它），
+     * 然后 beforeServe 往库里放旧格式的数据，服务器启动时把后面的迁移跑完。
+     */
+    migrateUpTo?: string;
+    /** 建好库、服务器启动前做点什么，拿到的是数据目录 */
+    beforeServe?: (dataDir: string) => void | Promise<void>;
   } = {},
 ): Promise<TestServer> {
   const exePath = await ensurePocketBase();
@@ -53,14 +60,17 @@ export async function startPocketBase(
   // 同一个参数给两次，后面的生效
   if (options.publicDir) args.push(`--publicDir=${options.publicDir}`);
 
-  // 建超级用户；这一步也会把迁移跑完
-  await promisify(execFile)(exePath, [
-    "superuser",
-    "upsert",
-    SUPERUSER.email,
-    SUPERUSER.password,
-    ...args,
-  ]);
+  const run = (command: string[], extra: string[] = []) =>
+    promisify(execFile)(exePath, [...command, ...args, ...extra]);
+  // 建超级用户。这一步只跑 PocketBase 自己的迁移，仓库里的在 serve 启动时跑
+  await run(["superuser", "upsert", SUPERUSER.email, SUPERUSER.password]);
+  if (options.migrateUpTo !== undefined) {
+    const migrations = await migrationsUpTo(options.migrateUpTo);
+    // 同一个参数给两次，后面的生效
+    await run(["migrate", "up"], [`--migrationsDir=${migrations}`]);
+    await rm(migrations, { recursive: true, force: true });
+  }
+  await options.beforeServe?.(dataDir);
 
   const baseUrl = `http://127.0.0.1:${await freePort()}`;
   const server = spawn(
@@ -95,6 +105,17 @@ export async function startPocketBase(
     await stop();
     throw error;
   }
+}
+
+/** 仓库里到 last 为止（含）的迁移，拷进一个临时目录。 */
+async function migrationsUpTo(last: string): Promise<string> {
+  const source = path.resolve(import.meta.dirname, "../../pb_migrations");
+  const files = (await readdir(source)).filter((file) => file <= last);
+  if (!files.includes(last)) throw new Error(`没有这个迁移：${last}`);
+  const dir = await mkdtemp(path.join(tmpdir(), "todo-ledger-migrations-"));
+  for (const file of files)
+    await cp(path.join(source, file), path.join(dir, file));
+  return dir;
 }
 
 function createApi(baseUrl: string, token?: string): Api {

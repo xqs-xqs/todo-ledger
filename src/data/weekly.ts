@@ -12,7 +12,7 @@ const EVENT_FIELDS = [
   "from_date",
   "from_pool",
   "to_pool",
-  "tag",
+  "tags",
 ] as const;
 const ITEM_FIELDS = [
   "id",

@@ -124,7 +124,7 @@ function ReportBody({
                       <span className="min-w-0 truncate">{left.title}</span>
                       <span className="text-muted-foreground shrink-0">
                         {weekly.actions[left.action]} ·{" "}
-                        {left.tagName || weekly.noTag}
+                        {left.tagNames.join("、") || weekly.noTag}
                       </span>
                     </li>
                   ))}

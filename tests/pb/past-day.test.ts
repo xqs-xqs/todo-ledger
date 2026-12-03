@@ -94,7 +94,7 @@ test("取回来的条目、记录和编辑历史，推算出那天的列表", as
   // 当天没收尾、第二天补做时顺延的；后来改了标题
   const late = await task("回邮件", D);
   await submit(
-    deferTask(await fetchItem(late), { tag: tag.id }, at("2025-03-11", 8)),
+    deferTask(await fetchItem(late), { tags: [tag.id] }, at("2025-03-11", 8)),
   );
   await submit(
     editItem(
@@ -108,7 +108,7 @@ test("取回来的条目、记录和编辑历史，推算出那天的列表", as
   await submit(
     moveTask(
       await fetchItem(moved),
-      { date: "2025-03-14", tag: tag.id },
+      { date: "2025-03-14", tags: [tag.id] },
       at(D, 21),
     ),
   );
@@ -188,7 +188,7 @@ test("流量：翻到一周前、三个月前取的量差不多（每天 6 条�
           action: "defer",
           from_date: date,
           to_date: next,
-          tag: tag.id,
+          tags: [tag.id],
         });
       }
       batch.collection("events").create({

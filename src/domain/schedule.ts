@@ -11,6 +11,7 @@ import { checkDueDate } from "./due";
 import { normalizeUrl } from "./links";
 import { entryRank } from "./order";
 import { checkProgress } from "./progress";
+import { reasonFields, type Reason } from "./reason";
 import {
   activeInstance,
   closePeriod,
@@ -199,11 +200,11 @@ export function scheduleItem(
  * 把日程里的任务挪到另一天。
  * 原定日期还没到：调整计划，原定日期跟着变，不要标签。
  * 周期事项的那一期例外：原定日期是到期日，调整计划只改计划日期，拖延天数一直从到期日算。
- * 到了或过了：改期，改期次数 +1，连续顺延次数清零，要标签。
+ * 到了或过了：改期，改期次数 +1，连续顺延次数清零，要交代原因。
  */
 export function moveTask(
   item: Item,
-  input: { date: DateString; tag?: string },
+  input: { date: DateString } & Reason,
   ctx: ActionContext,
 ): ActionResult {
   if (item.state !== "scheduled") return reject("wrong_state");
@@ -227,7 +228,8 @@ export function moveTask(
     );
   }
 
-  if (!input.tag) return reject("tag_required");
+  const why = reasonFields(input);
+  if (!why) return reject("reason_required");
   return updated(
     item,
     {
@@ -236,7 +238,7 @@ export function moveTask(
       defer_streak: 0,
       rank: dayRank(ctx.items, input.date, item),
     },
-    newEvent(item.id, "reschedule", ctx, today, { ...dates, tag: input.tag }),
+    newEvent(item.id, "reschedule", ctx, today, { ...dates, ...why }),
   );
 }
 
@@ -300,17 +302,18 @@ export function uncompleteTask(item: Item, ctx: ClockContext): ActionResult {
 }
 
 /**
- * 放弃：关闭，不再出现。要标签。计划日期留着，记录里写上原来排在哪天；
+ * 放弃：关闭，不再出现。要交代原因。计划日期留着，记录里写上原来排在哪天；
  * 池子里的条目没有计划日期，记录里写上离开了哪个池子。
  * 周期事项的那一期：放弃就是跳过这一期，周期事项同样推到下一期。
  */
 export function abandonTask(
   item: Item,
-  input: { tag?: string },
+  input: Reason,
   ctx: ClockContext,
 ): ActionResult {
   if (!isOpen(item)) return reject("wrong_state");
-  if (!input.tag) return reject("tag_required");
+  const why = reasonFields(input);
+  if (!why) return reject("reason_required");
   return withRecurring(
     updated(
       item,
@@ -318,7 +321,7 @@ export function abandonTask(
       newEvent(item.id, "abandon", ctx, todayOf(ctx), {
         from_date: item.planned_date,
         ...leftPool(item),
-        tag: input.tag,
+        ...why,
       }),
     ),
     closePeriod(item, ctx),
@@ -363,17 +366,18 @@ export function deferBlocker(
 }
 
 /**
- * 顺延：挪到明天（补做时挪到今天），要标签。
+ * 顺延：挪到明天（补做时挪到今天），要交代原因。
  * 原定日期和改期次数不动，拖延天数照算；连续顺延次数 +1。
  */
 export function deferTask(
   item: Item,
-  input: { tag?: string },
+  input: Reason,
   ctx: DeferContext,
 ): ActionResult {
   const blocker = deferBlocker(item, ctx);
   if (blocker) return reject(blocker);
-  if (!input.tag) return reject("tag_required");
+  const why = reasonFields(input);
+  if (!why) return reject("reason_required");
   const today = todayOf(ctx);
   const target = deferTarget(item, today);
   return updated(
@@ -386,7 +390,7 @@ export function deferTask(
     newEvent(item.id, "defer", ctx, today, {
       from_date: item.planned_date,
       to_date: target,
-      tag: input.tag,
+      ...why,
     }),
   );
 }
@@ -423,16 +427,16 @@ export function splitDayLoads(
 }
 
 /**
- * 拆分：建几条子任务，各自选日期；原任务关闭为“已拆分”。要标签。
+ * 拆分：建几条子任务，各自选日期；原任务关闭为“已拆分”。要交代原因。
  * 子任务继承所属池子、改期次数、连续顺延次数和截止日期，parent 指向原任务。
  * 原定日期：原任务已经到期的，子任务继承它，拖延天数照算；还没到期的，
  * 和调整计划一样，子任务的原定日期就是自己的日期。
- * 操作记录：原任务一条拆分（带标签），每条子任务一条新建。
+ * 操作记录：原任务一条拆分（带原因），每条子任务一条新建。
  * 周期事项的那一期不能拆分（recurring_item）：拆完原任务关闭，这一期就既没完成也不在日程里了。
  */
 export function splitTask(
   item: Item,
-  input: { parts: readonly SplitPart[]; tag?: string },
+  input: { parts: readonly SplitPart[] } & Reason,
   ctx: ActionContext,
 ): ActionResult {
   if (item.state !== "scheduled") return reject("wrong_state");
@@ -449,7 +453,8 @@ export function splitTask(
       return reject("day_full");
     }
   }
-  if (!input.tag) return reject("tag_required");
+  const why = reasonFields(input);
+  if (!why) return reject("reason_required");
 
   const beforeDue = moveKind(item, today) === "adjust";
   // 子任务一条条插进各自那天的列表；排到同一天的，后一条要排在前一条后面
@@ -483,7 +488,7 @@ export function splitTask(
     events: [
       newEvent(item.id, "split", ctx, today, {
         from_date: item.planned_date,
-        tag: input.tag,
+        ...why,
       }),
       ...parts.map((part) =>
         newEvent(part.id, "create", ctx, today, { to_date: part.date }),

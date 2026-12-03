@@ -1,9 +1,9 @@
 // 周报（v0.2，M38）：每次从操作记录现算，不另外存，所以从开始用的第一周起都能看。
 // 一周是截至“周报在星期几”那天的 7 天（默认周一到周日）。
 // - 每天剩几条：计划在那天、在那天或之后被顺延、改期、拆分、放回、放弃的任务（白天在卡片上处理的、
-//   第二天补做的都算），归到原计划那天，原因是那条记录的标签。补做里补勾“完成”的是其实做了，不算。
+//   第二天补做的都算），归到原计划那天，原因是那条记录的标签（v0.5 起能有几个）。补做里补勾“完成”的是其实做了，不算。
 //   操作记录没记“是不是在收尾里做的”，所以按“那天到期没做成”数，以前的周也能算。
-// - 原因排行：本周带标签的操作记录，每个标签几次。到期没做成的那几种按原计划那天归（和“每天剩几条”
+// - 原因排行：本周带标签的操作记录，每个标签几次；一次选了几个标签就各算一次（v0.5）。到期没做成的那几种按原计划那天归（和“每天剩几条”
 //   一致：周日没做成、周一补做的算在周日那周），其余的按所属日期。
 // - 拖延最久的几条：本周至少一天“到期没做成”的任务，按截至本周最后一次没做成那天的拖延天数排。
 //   拖延天数用条目现在的原定日期算：后来放回又重新排过的，以前那周的天数会偏小。
@@ -30,7 +30,8 @@ export interface WeekEvent {
   from_date: DateString;
   from_pool: Pool | "";
   to_pool: Pool | "";
-  tag: string;
+  /** 标签的记录 id（v0.5 起能有几个），没选是空的一组 */
+  tags: string[];
 }
 
 /** 周报用到的条目字段。 */
@@ -45,10 +46,10 @@ export interface Leftover {
   title: string;
   /** 怎么处理的：顺延、改期、拆分、放回、放弃 */
   action: EventAction;
-  /** 标签的记录 id */
-  tag: string;
-  /** 标签名；标签不在了（不该发生）是空字符串 */
-  tagName: string;
+  /** 标签的记录 id，没选是空的一组 */
+  tags: string[];
+  /** 标签名，和 tags 一一对应；标签不在了（不该发生）是空字符串 */
+  tagNames: string[];
 }
 
 export interface DayLeftovers {
@@ -216,7 +217,7 @@ function weekStats(
       day.set(event.item, event);
     }
     const day = leftover ? event.from_date : event.logical_date;
-    if (event.tag !== "" && inWeek(day, start, end)) bump(tags, event.tag);
+    if (inWeek(day, start, end)) for (const tag of event.tags) bump(tags, tag);
 
     if (!inWeek(event.logical_date, start, end)) continue;
     switch (event.action) {
@@ -305,8 +306,8 @@ export function weeklyReport(input: {
         item: item.id,
         title: item.title,
         action: event.action,
-        tag: event.tag,
-        tagName: tagNames.get(event.tag) ?? "",
+        tags: event.tags,
+        tagNames: event.tags.map((tag) => tagNames.get(tag) ?? ""),
       });
     }
     days.push({ date, leftovers });

@@ -8,6 +8,7 @@ import { checkDueDate } from "./due";
 import { normalizeUrl, type AiSource } from "./links";
 import { checkProgress, nextProgress } from "./progress";
 import { entryRank, orderedList } from "./order";
+import { reasonFields, type Reason } from "./reason";
 import { merged, newEvent, reject, todayOf, updated } from "./results";
 import { abandonTask, completeTask } from "./schedule";
 import type {
@@ -107,17 +108,17 @@ function byPooledAt(a: Listed, b: Listed): number {
   return time(a) < time(b) ? -1 : time(a) > time(b) ? 1 : 0;
 }
 
-/** 池满时腾名额：当场完成或放弃池子里的一条，放弃要标签。 */
+/** 池满时腾名额：当场完成或放弃池子里的一条，放弃要交代原因。 */
 export type Eviction =
   | { item: Item; action: "complete" }
-  | { item: Item; action: "abandon"; tag?: string };
+  | ({ item: Item; action: "abandon" } & Reason);
 
 /** 只腾名额、不进新的：池子超出上限不止一条时，前面几条单独提交。 */
 export function evictItem(evict: Eviction, ctx: ClockContext): ActionResult {
   if (evict.item.state !== "pooled") return reject("wrong_state");
   return evict.action === "complete"
     ? completeTask(evict.item, ctx)
-    : abandonTask(evict.item, { tag: evict.tag }, ctx);
+    : abandonTask(evict.item, evict, ctx);
 }
 
 /** 新建进池子的条目。标题必填；备注、链接看池子（见 POOL_FIELDS），由界面决定给不给。 */
@@ -180,7 +181,7 @@ export function addToPool(
 }
 
 /**
- * 放回事项池：日程里没处理的任务回到它来的池子，要标签。清掉计划日期，拖延计数停止；
+ * 放回事项池：日程里没处理的任务回到它来的池子，要交代原因。清掉计划日期，拖延计数停止；
  * 入池时间重新记，“曾放回次数” +1，续期次数和续期日清零（等于重新进池子，过期重新计时，见 expiry.ts）。
  * 原定日期、改期次数留着，再排进日程时重新算（见 scheduleItem）。
  * 截止日期清空（v0.3）：不清的话，快到截止的放回后马上又自动进日程，放回等于没用；要的话放回后重新设。
@@ -189,14 +190,15 @@ export function addToPool(
  */
 export function returnToPool(
   item: Item,
-  input: { tag?: string },
+  input: Reason,
   ctx: PoolContext,
   evict?: Eviction,
 ): ActionResult {
   if (item.state !== "scheduled") return reject("wrong_state");
   // 周期事项的那一期没有来的池子
   if (item.recurring !== "") return reject("recurring_item");
-  if (!input.tag) return reject("tag_required");
+  const why = reasonFields(input);
+  if (!why) return reject("reason_required");
   const pooledAt = ctx.now.toISOString();
   const result = updated(
     item,
@@ -216,7 +218,7 @@ export function returnToPool(
     newEvent(item.id, "return", ctx, todayOf(ctx), {
       from_date: item.planned_date,
       to_pool: item.pool,
-      tag: input.tag,
+      ...why,
     }),
   );
   return enterPool(item.pool, item.id, ctx, evict, result);

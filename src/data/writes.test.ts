@@ -55,7 +55,7 @@ test("当场新建的标签排在最前面，操作记录才能指向它", () =>
         action: "abandon",
         at: "2026-11-10T04:00:00.000Z",
         logical_date: "2026-11-10",
-        tag: "tag1",
+        tags: ["tag1"],
       },
     ],
     tags: [{ id: "tag1", name: "不想做了" }],

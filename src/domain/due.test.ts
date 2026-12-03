@@ -272,7 +272,7 @@ describe("拆分和放回", () => {
           { id: "p1", title: "写初稿", date: TODAY },
           { id: "p2", title: "改稿", date: "2026-11-11" },
         ],
-        tag: "tag1",
+        tags: ["tag1"],
       },
       scheduleCtx(),
     );
@@ -285,7 +285,7 @@ describe("拆分和放回", () => {
   test("放回事项池时截止日期清空", () => {
     const result = returnToPool(
       scheduled({ due_date: "2026-11-12" }),
-      { tag: "tag1" },
+      { tags: ["tag1"] },
       poolCtx(),
     );
     expect(result.ok && result.updates[0]?.changes.due_date).toBe("");

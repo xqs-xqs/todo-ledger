@@ -132,7 +132,7 @@ class Ledger {
     this.write(scheduleItem(this.get(id), { date }, this.ctx()));
   }
   move(id: string, date: string) {
-    this.write(moveTask(this.get(id), { date, tag: "tag" }, this.ctx()));
+    this.write(moveTask(this.get(id), { date, tags: ["tag"] }, this.ctx()));
   }
   complete(id: string) {
     this.write(completeTask(this.get(id), this.ctx()));
@@ -141,18 +141,18 @@ class Ledger {
     this.write(uncompleteTask(this.get(id), this.ctx()));
   }
   defer(id: string) {
-    this.write(deferTask(this.get(id), { tag: "tag" }, this.ctx()));
+    this.write(deferTask(this.get(id), { tags: ["tag"] }, this.ctx()));
   }
   abandon(id: string) {
-    this.write(abandonTask(this.get(id), { tag: "tag" }, this.ctx()));
+    this.write(abandonTask(this.get(id), { tags: ["tag"] }, this.ctx()));
   }
   giveBack(id: string) {
-    this.write(returnToPool(this.get(id), { tag: "tag" }, this.ctx()));
+    this.write(returnToPool(this.get(id), { tags: ["tag"] }, this.ctx()));
   }
   split(id: string, parts: { title: string; date: string }[]) {
     const withIds = parts.map((part) => ({ ...part, id: `s${++this.seq}` }));
     this.write(
-      splitTask(this.get(id), { parts: withIds, tag: "tag" }, this.ctx()),
+      splitTask(this.get(id), { parts: withIds, tags: ["tag"] }, this.ctx()),
     );
     return withIds.map((part) => part.id);
   }

@@ -856,7 +856,7 @@ export const copy = {
     same_date: "还是原来那天",
     day_full: "那天已经排满了",
     wrong_state: "这条已经处理过了，已刷新",
-    tag_required: "要选一个标签",
+    reason_required: "选一个标签或写几句说明",
     not_due: "还没到计划日期，不能顺延",
     defer_limit: "到了顺延的上限，不能再顺延",
     no_parts: "至少写一条子任务",

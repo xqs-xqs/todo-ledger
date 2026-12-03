@@ -12,6 +12,7 @@ import {
   parseTimestamp,
   type DateString,
 } from "./dates";
+import { reasonFields, type Reason } from "./reason";
 import { newEvent, reject, todayOf, updated } from "./results";
 import {
   POOLS,
@@ -101,43 +102,45 @@ export function renewBlocker(
 }
 
 /**
- * 续期：入池日期不变，从今天起重新计时一个周期，续期次数 +1。要标签。
+ * 续期：入池日期不变，从今天起重新计时一个周期，续期次数 +1。要交代原因。
  * 只有过期的能续（还没过期的不用续）；设了续期上限的，到了上限就不能再续，只能排进日程、完成或放弃。
  */
 export function renewItem(
   item: Item,
-  input: { tag?: string },
+  input: Reason,
   ctx: RenewContext,
 ): ActionResult {
   const blocker = renewBlocker(item, ctx);
   if (blocker) return reject(blocker);
-  if (!input.tag) return reject("tag_required");
+  const why = reasonFields(input);
+  if (!why) return reject("reason_required");
   const today = todayOf(ctx);
   return updated(
     item,
     { renew_count: item.renew_count + 1, renewed_date: today },
-    newEvent(item.id, "renew", ctx, today, { tag: input.tag }),
+    newEvent(item.id, "renew", ctx, today, why),
   );
 }
 
 /**
- * 归档（只有灵感）：不占名额、不再提醒，但能搜到。要标签。
+ * 归档（只有灵感）：不占名额、不再提醒，但能搜到。要交代原因。
  * 离开了池子，操作记录写上原池（周报数“消化几条”用）。
  */
 export function archiveIdea(
   item: Item,
-  input: { tag?: string },
+  input: Reason,
   ctx: ClockContext,
 ): ActionResult {
   if (item.state !== "pooled") return reject("wrong_state");
   if (item.pool !== "idea") return reject("not_idea");
-  if (!input.tag) return reject("tag_required");
+  const why = reasonFields(input);
+  if (!why) return reject("reason_required");
   return updated(
     item,
     { state: "archived" },
     newEvent(item.id, "archive", ctx, todayOf(ctx), {
       from_pool: item.pool,
-      tag: input.tag,
+      ...why,
     }),
   );
 }

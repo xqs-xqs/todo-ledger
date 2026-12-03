@@ -46,7 +46,7 @@ export function EvictPicker({
           busy={busy}
           onPick={(tag, create) =>
             void onEvict(
-              { item: abandoning, action: "abandon", tag: tag.id },
+              { item: abandoning, action: "abandon", tags: [tag.id] },
               create ? [create] : [],
             ).then(() => setAbandoning(null))
           }

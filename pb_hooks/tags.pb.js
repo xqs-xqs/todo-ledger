@@ -6,6 +6,7 @@
 // 操作记录在接口上只能新增、不能改（events 的 updateRule 是 null），只有这里能改它的标签。
 // 规则和 src/domain/tags.ts 的 mergeBlocker 一致，由集成测试对照。
 // 历史记录改了就改不回：改完分不清哪些记录原来是 from。from 本身能恢复成独立的（清掉 merged_into，见文件最后）。
+// v0.5 起一条记录能有几个标签（tags 是 JSON 数组）：数组里的 from 换成 into，换完重复的只留一个、位置取靠前的。
 
 routerAdd(
   "POST",
@@ -39,11 +40,24 @@ routerAdd(
         throw refuse(409, "tag_merged", "One of the tags was already merged.");
       }
 
-      changed = txApp.countRecords("events", $dbx.hashExp({ tag: fromId }));
-      // 直接改表：一条条存记录要几百次，还会给每条推一次通知；这里只是换一个外键
+      // 用了 from 的记录：tags 里有它
+      const usesFrom =
+        "EXISTS (SELECT 1 FROM json_each(events.tags) WHERE json_each.value = {:from})";
+      changed = txApp.countRecords(
+        "events",
+        $dbx.exp(usesFrom, { from: fromId }),
+      );
+      // 直接改表：一条条存记录要几百次，还会给每条推一次通知；这里只是换外键
       txApp
         .db()
-        .newQuery("UPDATE events SET tag = {:into} WHERE tag = {:from}")
+        .newQuery(
+          "UPDATE events SET tags = (" +
+            "SELECT json_group_array(tag) FROM (" +
+            "SELECT CASE WHEN value = {:from} THEN {:into} ELSE value END AS tag, MIN(key) AS position " +
+            "FROM json_each(events.tags) GROUP BY tag ORDER BY position)" +
+            ") WHERE " +
+            usesFrom,
+        )
         .bind({ from: fromId, into: intoId })
         .execute();
       txApp

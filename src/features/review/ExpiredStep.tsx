@@ -97,7 +97,7 @@ function ExpiredCard({
   }
 
   async function pick(action: TagAction, tag: Tag, create: NewTag | null) {
-    const input = { tag: tag.id };
+    const input = { tags: [tag.id] };
     const result: ActionResult =
       action === "renew"
         ? renewItem(item, input, ctx())
