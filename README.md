@@ -4,7 +4,7 @@
 
 > 一本给拖延记账的待办账本：没做完的事不会消失，每一次顺延、改期、放弃都记在账上。
 
-![Status](https://img.shields.io/badge/status-in%20daily%20use%20%C2%B7%20v0.3%20done-blue)
+![Status](https://img.shields.io/badge/status-in%20daily%20use%20%C2%B7%20v0.4%20done-blue)
 ![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white)
 ![React](https://img.shields.io/badge/React-20232A?logo=react&logoColor=61DAFB)
 ![PocketBase](https://img.shields.io/badge/PocketBase-B8DBE4?logo=pocketbase&logoColor=black)
@@ -46,6 +46,7 @@
 | v0.2 | 池子过期与续期、周期事项和邮件提醒、周报和标签合并、离线、看板列的隐藏与排序 | 完成 |
 | v0.3 | 链接和来源图标（原来的链接卡片）、截止日期、删除建错的条目、完成率热力图、宽屏拖动分界线调宽窄 | 完成 |
 | v0.4 | 卡片图标不占整列、长内容折叠、编辑历史、备注里的分点列表和勾选清单、统一的日期选择、进度条、查看过去某天 | 完成 |
+| v0.5 | 点卡片打开编辑、单个池子一页、每个池子都能放链接、周期事项提前安排、处理时能选几个标签和写说明、查看一条的操作记录 | 规划完成，阶段 1 未开始 |
 
 ## 文档
 
@@ -53,7 +54,7 @@
 | --- | --- | --- |
 | [`docs/PRD.md`](docs/PRD.md) | 需求，一切以它为准；“版本计划”一节列着每版做了什么、还剩什么 | 想知道某个功能该是什么样 |
 | [`docs/milestones.md`](docs/milestones.md) | 现在在做什么；当前版本的阶段和里程碑、每一项的进展；技术约定；还没解决的问题 | 开工前；想知道做到哪了 |
-| [`docs/milestones-archive.md`](docs/milestones-archive.md) | v0.1–v0.3 的阶段记录：每个里程碑当时定下的细节和原因、路线变更记录 | 想知道以前做的某处为什么这样做；开工时不用读 |
+| [`docs/milestones-archive.md`](docs/milestones-archive.md) | v0.1–v0.4 的阶段记录：每个里程碑当时定下的细节和原因、路线变更记录 | 想知道以前做的某处为什么这样做；开工时不用读 |
 | [`docs/concepts.md`](docs/concepts.md) | 概念索引：这个项目用到的后端和系统设计概念（并发和一致性、数据、权限和安全、架构和测试、网页和服务器之间、发布），每个写着防的是什么问题、指到仓库里的哪个文件 | 学某个概念时，找一个知道需求背景的现成例子 |
 | [`docs/hard-problems.md`](docs/hard-problems.md) | 难题记录：直接做会出错的地方，每条写现象、原因、解法、放弃的做法、换个项目也成立的一课、会被追问的问题 | 遇到类似的坑；回顾时自查弄没弄懂 |
 | [`docs/deploy.md`](docs/deploy.md) | 本机运行、部署到服务器、发布、备份和恢复的逐条命令 | 部署、发布、恢复数据 |
