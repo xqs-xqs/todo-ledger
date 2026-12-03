@@ -444,6 +444,11 @@ export const copy = {
     confirm: "确定",
     dayLoad: (count: number, limit: number) => `已排 ${count}/${limit}`,
     dayFull: "已排满",
+    /** 周期事项提前安排（v0.5 1.7）：到期日之后的不能选 */
+    afterDue: "过了到期日",
+    recurringButton: (name: string) => `把${name}这一期安排到某天`,
+    recurringHint: (name: string, due: string) =>
+      `${name}：这一期 ${due} 到期，只能排到那天为止。到期日不变，做完照常算下一期`,
     done: (date: string) => `已安排到 ${date}`,
   },
   /** 收尾和补做 */
@@ -865,7 +870,9 @@ export const copy = {
     invalid_remind_days: "提前提醒写 0–365 的天数，用逗号分开，最多 10 个",
     recurring_item: "周期事项不能拆分、不能放回事项池，截止日期也改不了",
     recurring_unknown: "周期事项还没加载出来，稍后再试",
-    recurring_active: "这一期已经在日程里，处理完再改到期日；要挪就在日程里挪",
+    recurring_active:
+      "这一期已经在日程里了：要挪就在日程里挪，处理完才能改到期日",
     invalid_progress: "进度只能填 0 或正整数",
+    after_due: "只能排到到期那天为止",
   } satisfies Record<RejectReason, string>,
 } as const;

@@ -258,19 +258,33 @@ export function enterSchedule(
   if (recurring.stopped) return reject("wrong_state");
   const today = todayOf(ctx);
   if (entryDate(recurring) > today) return reject("not_due");
+  return periodEntry(recurring, input.id, recurring.next_due, ctx);
+}
+
+/**
+ * 这一期进日程的写入：建一条任务排在 planned 那天，原定日期、截止日期都是到期日，标题和备注取周期事项的；
+ * 记一条新建；周期事项的版本号 +1（changes 是空的），两台设备同时建只成功一条。
+ * 自动进日程（enterSchedule）排在到期日，提前安排（schedule.ts 的 scheduleRecurring，v0.5 1.7）排在选的那天。
+ */
+export function periodEntry(
+  recurring: Recurring,
+  id: string,
+  planned: DateString,
+  ctx: ActionContext,
+): ActionResult {
   const due = recurring.next_due;
   const item: NewItem = {
-    id: input.id,
+    id,
     pool: "unscheduled",
     state: "scheduled",
     title: recurring.name,
     note: recurring.note,
-    planned_date: due,
+    planned_date: planned,
     original_date: due,
     rank: entryRank(
       ctx.items,
-      { kind: "day", date: due },
-      { id: input.id, original_date: due, pooled_at: "" },
+      { kind: "day", date: planned },
+      { id, original_date: due, pooled_at: "" },
     ),
     recurring: recurring.id,
     // 这一期的截止日期就是到期日（v0.3），卡片和普通任务的截止日期一个写法
@@ -280,7 +294,9 @@ export function enterSchedule(
     ok: true,
     creates: [item],
     updates: [],
-    events: [newEvent(item.id, "create", ctx, today, { to_date: due })],
+    events: [
+      newEvent(item.id, "create", ctx, todayOf(ctx), { to_date: planned }),
+    ],
     recurringUpdates: [
       { id: recurring.id, version: recurring.version, changes: {} },
     ],

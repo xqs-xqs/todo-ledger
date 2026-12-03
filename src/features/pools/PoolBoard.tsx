@@ -42,6 +42,8 @@ interface Props {
   style?: CSSProperties;
   /** 给了的话列头的池子名能点，进这个池子自己的一页（v0.5 1.6）；组合视图不给 */
   onOpenPool?: (tab: PoolTab) => void;
+  /** 周期事项能拖进今天、明天提前安排（v0.5 1.7）：组合视图才有日子可放 */
+  dragRecurring?: boolean;
 }
 
 /**
@@ -64,6 +66,7 @@ export function PoolBoard({
   className,
   style,
   onOpenPool,
+  dragRecurring = false,
 }: Props) {
   const query = usePoolItems();
   const layout = useBoardColumns();
@@ -145,6 +148,7 @@ export function PoolBoard({
                 className="min-h-0"
                 style={place}
                 onOpen={onOpenPool && (() => onOpenPool(RECURRING_TAB))}
+                draggable={dragRecurring}
               />
             ) : (
               column(id, "min-h-0", place)

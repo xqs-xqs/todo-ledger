@@ -110,7 +110,7 @@ module.exports = {
   /**
    * 每日上限：只算计划日期正好是那天、状态是已排期的条目。
    * 只在“新排进这一天”时检查（新建，或计划日期变了）；取消完成不改日期，所以不拦。
-   * 自动进日程的不拦、但计入数量（PRD）：周期事项到了提醒日新建的那一期（M36），
+   * 自动进日程的不拦、但计入数量（PRD）：周期事项到了提醒日新建的那一期（M36；提前安排的要数，v0.5 1.7），
    * 池子里的条目到了截止前提前几天（v0.3 M48，见 isDeadlineEntry）。
    * 数法和 src/domain/schedule.ts 的 countOnDay 一致，由集成测试对照。
    */
@@ -118,8 +118,15 @@ module.exports = {
     const record = e.record;
     const date = record.getString("planned_date");
     if (record.getString("state") !== "scheduled" || date === "") return;
-    // 周期事项到了提醒日自动进日程（M36）：不拦，但计入那天的数量（PRD）
-    if (record.isNew() && record.getString("recurring") !== "") return;
+    // 周期事项到了提醒日自动进日程（M36）：不拦，但计入那天的数量（PRD）。
+    // 自动进的计划日期就是到期日（原定日期）；早于到期日的是提前安排（v0.5 1.7），和“安排到”一样要数名额
+    if (
+      record.isNew() &&
+      record.getString("recurring") !== "" &&
+      date === record.getString("original_date")
+    ) {
+      return;
+    }
     if (
       !record.isNew() &&
       record.original().getString("planned_date") === date

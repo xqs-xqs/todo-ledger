@@ -23,7 +23,7 @@ interface Props {
 
 /**
  * 看板里的“周期事项”一列：列头写在用的有几条（不设上限），“+”展开新建表单，加完就收起（v0.5 1.2）；下面是倒计时。
- * 不能拖：周期事项不是池子里的条目，进日程是到了提醒日自动进的。
+ * 不能拖着排顺序：它按到期日排。组合视图里能拖进今天、明天，提前安排这一期（v0.5 1.7，draggable）。
  */
 export function RecurringColumn({
   today,
@@ -33,6 +33,7 @@ export function RecurringColumn({
   className,
   style,
   onOpen,
+  draggable = false,
 }: Props & {
   scrollKey: string;
   className?: string;
@@ -40,6 +41,8 @@ export function RecurringColumn({
   style?: CSSProperties;
   /** 给了的话列头的名字能点，进周期事项自己的一页（v0.5 1.6） */
   onOpen?: () => void;
+  /** 能拖进某一天（组合视图，v0.5 1.7） */
+  draggable?: boolean;
 }) {
   const query = useRecurring();
   const [adding, setAdding] = useRestoredState(
@@ -88,6 +91,7 @@ export function RecurringColumn({
         settings={settings}
         scheduleItems={scheduleItems}
         empty={<ColumnEmpty text={copy.recurring.empty} />}
+        draggable={draggable}
       />
     </BoardColumn>
   );
@@ -110,7 +114,10 @@ export function RecurringPage(props: Props) {
   );
 }
 
-function RecurringBody({ empty, ...props }: Props & { empty: ReactNode }) {
+function RecurringBody({
+  empty,
+  ...props
+}: Props & { empty: ReactNode; draggable?: boolean }) {
   const query = useRecurring();
   if (!query.data) {
     return query.isError ? (

@@ -1,9 +1,13 @@
 // 卡片能拖、列能接：包一层 dnd-kit 的 useSortable、useDroppable，只能在 BoardDnd 里面用。
-import { useDroppable, type DraggableSyntheticListeners } from "@dnd-kit/core";
+import {
+  useDraggable,
+  useDroppable,
+  type DraggableSyntheticListeners,
+} from "@dnd-kit/core";
 import { useSortable } from "@dnd-kit/sortable";
 import { useContext, type CSSProperties, type SyntheticEvent } from "react";
 
-import type { Item } from "@/domain/types";
+import type { Item, Recurring } from "@/domain/types";
 
 import { listKey, type Dragged, type ListRef } from "./lists";
 import { DragStateContext, type DropVerdict } from "./state";
@@ -45,6 +49,27 @@ export function useDraggableCard(item: Item, from: ListRef): DragHandle {
     },
     className: DRAGGABLE,
     dimmed: isDragging || pendingId === item.id,
+  };
+}
+
+/**
+ * 能拖的周期事项（v0.5 1.7，组合视图里拖进今天、明天提前安排这一期）。
+ * 只能拖进某一天：它按到期日排，不在能排顺序的列表里，所以用 useDraggable 不用 useSortable，原地不动、不让位。
+ */
+export function useDraggableRecurring(recurring: Recurring): DragHandle {
+  const { busy, pendingId } = useContext(DragStateContext);
+  const data: Dragged = { recurring, from: { kind: "recurring" } };
+  const { setNodeRef, listeners, isDragging } = useDraggable({
+    id: `recurring:${recurring.id}`,
+    data,
+    disabled: busy,
+  });
+  return {
+    ref: setNodeRef,
+    listeners: insideOnly(listeners),
+    style: {},
+    className: DRAGGABLE,
+    dimmed: isDragging || pendingId === recurring.id,
   };
 }
 

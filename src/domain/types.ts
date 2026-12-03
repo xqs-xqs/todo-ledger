@@ -263,7 +263,8 @@ export type RejectReason =
   | "recurring_item" // 周期事项的任务不能拆分、不能放回事项池、不能改截止日期
   | "recurring_unknown" // 这条任务的周期事项还没取到（或者不在了）
   | "recurring_active" // 这一期已经在日程里，不能改到期日
-  | "invalid_progress"; // 进度的数不是非负整数（v0.4）
+  | "invalid_progress" // 进度的数不是非负整数（v0.4）
+  | "after_due"; // 周期事项提前安排到了到期日之后（v0.5）
 
 /**
  * 一个动作的结果：要么是一组一起提交的写入，要么是拒绝原因。
