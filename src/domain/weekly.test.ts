@@ -26,6 +26,7 @@ import {
   weekEndOf,
   weeklyReport,
   weekStartOf,
+  UNTAGGED,
   type WeekEvent,
   type WeekItem,
 } from "./weekly";
@@ -147,6 +148,7 @@ function toWeekEvent(event: NewEvent): WeekEvent {
     from_pool: event.from_pool ?? "",
     to_pool: event.to_pool ?? "",
     tags: event.tags ?? [],
+    note: event.note ?? "",
   };
 }
 
@@ -400,6 +402,49 @@ describe("原因排行", () => {
       ["先放放", 1],
       ["想过了", 1],
     ]);
+  });
+
+  test("一次选了几个标签各算一次；只写了说明的合成“没选标签”，排在最后", () => {
+    const ledger = new Ledger();
+    const a = ledger.task("2026-11-17", "整理发票");
+    ledger.apply(
+      deferTask(
+        ledger.get(a),
+        { tags: ["t_busy", "t_forgot"], note: "开会到很晚" },
+        ledger.at("2026-11-17"),
+      ),
+    );
+    const b = ledger.task("2026-11-18", "交水费");
+    ledger.apply(
+      deferTask(ledger.get(b), { note: "等账单" }, ledger.at("2026-11-18")),
+    );
+    const c = ledger.task("2026-11-19", "倒垃圾");
+    ledger.apply(
+      deferTask(ledger.get(c), { note: "下雨" }, ledger.at("2026-11-19")),
+    );
+
+    expect(
+      report(ledger).reasons.map((reason) => [reason.tag, reason.count]),
+    ).toEqual([
+      ["t_busy", 1],
+      ["t_forgot", 1],
+      [UNTAGGED, 2],
+    ]);
+  });
+
+  test("每天剩几条带上说明", () => {
+    const ledger = new Ledger();
+    const id = ledger.task("2026-11-17", "整理发票");
+    ledger.apply(
+      deferTask(
+        ledger.get(id),
+        { tags: ["t_busy"], note: "开会到很晚" },
+        ledger.at("2026-11-17"),
+      ),
+    );
+    const left = report(ledger).days[1]?.leftovers[0];
+    expect(left?.tagNames).toEqual(["没时间"]);
+    expect(left?.note).toBe("开会到很晚");
   });
 
   test("上周的不算进本周，用来求过去的平均", () => {

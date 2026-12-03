@@ -94,7 +94,11 @@ test("取回来的条目、记录和编辑历史，推算出那天的列表", as
   // 当天没收尾、第二天补做时顺延的；后来改了标题
   const late = await task("回邮件", D);
   await submit(
-    deferTask(await fetchItem(late), { tags: [tag.id] }, at("2025-03-11", 8)),
+    deferTask(
+      await fetchItem(late),
+      { tags: [tag.id], note: "等对方回复" },
+      at("2025-03-11", 8),
+    ),
   );
   await submit(
     editItem(
@@ -139,6 +143,12 @@ test("取回来的条目、记录和编辑历史，推算出那天的列表", as
     ]),
   );
   expect(byId.get(late)?.item.title).toBe("回邮件");
+  // 后来怎么样了的原因（v0.5 2.4）：标签和说明跟着取回来
+  expect(byId.get(late)?.reason).toEqual({
+    tags: [tag.id],
+    note: "等对方回复",
+  });
+  expect(byId.get(open)?.reason).toBeUndefined();
   expect(finished.map((task) => task.item.id)).toEqual([done]);
   expect(finished[0]?.item).toMatchObject({ target_count: 20, done_count: 0 });
   expect((await fetchItem(done)).done_count).toBe(8);
@@ -189,6 +199,7 @@ test("流量：翻到一周前、三个月前取的量差不多（每天 6 条�
           from_date: date,
           to_date: next,
           tags: [tag.id],
+          note: "开会到很晚，没来得及",
         });
       }
       batch.collection("events").create({

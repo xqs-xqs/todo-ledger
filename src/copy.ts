@@ -573,11 +573,13 @@ export const copy = {
       return: "放回",
       abandon: "放弃",
     } as Partial<Record<EventAction, string>>,
-    /** 标签不在了（不该发生）时原因那里写什么 */
+    /** 没选标签也没写说明（标签不在了，不该发生）时原因那里写什么 */
     noTag: "没写原因",
     reasons: {
       title: "原因排行",
-      none: "本周没有选过标签",
+      none: "本周没有交代过原因",
+      /** 只写了说明、没选标签的合成的那一行（v0.5） */
+      untagged: "没选标签",
       count: (count: number) => `${count} 次`,
     },
     longest: {
