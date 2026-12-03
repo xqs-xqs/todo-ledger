@@ -1,7 +1,7 @@
 import type PocketBase from "pocketbase";
 
 import type { TagUse } from "../domain/tags";
-import type { Tag } from "../domain/types";
+import type { NewTag, Tag } from "../domain/types";
 
 /** 全部标签，包括被合并了的（输入它的名字时要找到并进去的那个，见 domain/tags.ts）。 */
 export function fetchTags(pb: PocketBase): Promise<Tag[]> {
@@ -20,6 +20,26 @@ export function mergeTags(
   into: string,
 ): Promise<{ events: number }> {
   return pb.send("/api/tags/merge", { method: "POST", body: { from, into } });
+}
+
+/**
+ * 把一个标签转成说明（v0.5 2.5）：服务器在一个事务里改掉用过它的操作记录、删掉它（pb_hooks/tags.pb.js）。
+ * attach 是挂上的短标签（和 pickTagByName 返回的一样），不挂是 null；当场新建的（create）和转一起建。
+ * 返回改了几条操作记录。
+ */
+export function convertTagToNote(
+  pb: PocketBase,
+  tag: string,
+  attach: { tag: Tag; create: NewTag | null } | null,
+): Promise<{ events: number }> {
+  return pb.send("/api/tags/to-note", {
+    method: "POST",
+    body: {
+      tag,
+      attach: attach?.tag.id ?? "",
+      ...(attach?.create && { name: attach.create.name }),
+    },
+  });
 }
 
 /**

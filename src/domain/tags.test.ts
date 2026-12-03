@@ -2,6 +2,7 @@ import { describe, expect, test } from "vitest";
 
 import {
   activeTags,
+  convertedReason,
   mergeBlocker,
   mergedTags,
   normalizeTagName,
@@ -9,6 +10,7 @@ import {
   rankTags,
   resolveTag,
   tagUseCounts,
+  toNoteBlocker,
   type TagUse,
 } from "./tags";
 import type { Tag } from "./types";
@@ -162,5 +164,50 @@ describe("合并以后（v0.2）", () => {
     expect(counts.get("t1")).toBe(2);
     expect(counts.get("t2")).toBe(1);
     expect(counts.get("t3")).toBeUndefined();
+  });
+});
+
+describe("转成说明（v0.5）", () => {
+  const sentence = { id: "s", name: "量太大，只完成了(1/6)" };
+  const short = { id: "low", name: "低估了量" };
+
+  test("标签换成挂上的短标签，这句话进说明；原来有说明的接在后面", () => {
+    expect(
+      convertedReason({ tags: ["busy", "s"], note: "" }, sentence, "low"),
+    ).toEqual({ tags: ["busy", "low"], note: "量太大，只完成了(1/6)" });
+    expect(
+      convertedReason(
+        { tags: ["s"], note: "1-A 里有 6 个点" },
+        sentence,
+        "low",
+      ),
+    ).toEqual({
+      tags: ["low"],
+      note: "量太大，只完成了(1/6)\n1-A 里有 6 个点",
+    });
+  });
+
+  test("不挂短标签就去掉；挂上的本来就在的只留一个，位置取靠前的", () => {
+    expect(
+      convertedReason({ tags: ["s", "busy"], note: "" }, sentence, null),
+    ).toEqual({ tags: ["busy"], note: "量太大，只完成了(1/6)" });
+    expect(
+      convertedReason({ tags: ["s", "busy"], note: "" }, sentence, "busy"),
+    ).toEqual({ tags: ["busy"], note: "量太大，只完成了(1/6)" });
+    expect(
+      convertedReason({ tags: ["busy", "s"], note: "" }, sentence, "busy"),
+    ).toEqual({ tags: ["busy"], note: "量太大，只完成了(1/6)" });
+  });
+
+  test("被并掉的不能转，也不能挂；不能挂自己", () => {
+    expect(toNoteBlocker(sentence, short)).toBeNull();
+    expect(toNoteBlocker(sentence, null)).toBeNull();
+    expect(toNoteBlocker(sentence, sentence)).toBe("same_tag");
+    expect(toNoteBlocker({ ...sentence, merged_into: "busy" }, null)).toBe(
+      "tag_merged",
+    );
+    expect(toNoteBlocker(sentence, { ...short, merged_into: "busy" })).toBe(
+      "tag_merged",
+    );
   });
 });
