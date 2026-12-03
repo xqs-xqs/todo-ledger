@@ -13,7 +13,11 @@ import {
   enterSchedule,
   type RecurringInput,
 } from "../../src/domain/recurring.ts";
-import { completeTask, uncompleteTask } from "../../src/domain/schedule.ts";
+import {
+  completeTask,
+  scheduleRecurring,
+  uncompleteTask,
+} from "../../src/domain/schedule.ts";
 import type { ActionResult, Item, Recurring } from "../../src/domain/types.ts";
 import { startPocketBase, USER, type TestServer } from "./server.ts";
 
@@ -213,6 +217,58 @@ test("进日程不拦每日上限，但计入那天的数量", async () => {
       })
       .catch((caught: unknown) => caught);
     expect(classifyError(error).kind).toBe("day_full");
+  } finally {
+    await pb.collection("settings").update(limitRow?.id ?? "", { value: 8 });
+  }
+});
+
+test("提前安排（v0.5 1.7）：计划日期早于到期日的要数每日上限，服务器也拦；排进来后完成照常推到下一期", async () => {
+  const day = "2027-05-10";
+  const settingRows = await pb
+    .collection("settings")
+    .getFullList<{ id: string; key: string }>();
+  const limitRow = settingRows.find((row) => row.key === "daily_limit");
+  await pb.collection("settings").update(limitRow?.id ?? "", { value: 1 });
+  try {
+    await pb.collection("items").create({
+      pool: "unscheduled",
+      state: "scheduled",
+      title: "那天已经有一条",
+      planned_date: day,
+      original_date: day,
+    });
+    const water = await newRecurring({
+      name: "水费",
+      rule: { kind: "monthly", day: 12 },
+      next_due: "2027-05-12",
+      remind_days: [1],
+    });
+
+    // 本机不知道那天满了（items 是空的），服务器拦下
+    const blocked = scheduleRecurring(
+      water,
+      { id: newRecordId(), date: day },
+      ctx(),
+    );
+    const error = await submit(blocked).catch((caught: unknown) => caught);
+    expect(classifyError(error).kind).toBe("day_full");
+    expect(await instanceOf(water)).toBeUndefined();
+
+    // 别的日子照常排进去：计划日期是那天，原定日期、截止日期还是到期日
+    const id = newRecordId();
+    await submit(scheduleRecurring(water, { id, date: "2027-05-11" }, ctx()));
+    const early = await instanceOf(water);
+    expect(early).toMatchObject({
+      id,
+      planned_date: "2027-05-11",
+      original_date: "2027-05-12",
+      due_date: "2027-05-12",
+    });
+
+    // 完成：周期事项推到下一期
+    const current = await read(water.id);
+    await submit(completeTask(early as Item, ctx([current])));
+    expect((await read(water.id)).next_due).toBe("2027-06-12");
   } finally {
     await pb.collection("settings").update(limitRow?.id ?? "", { value: 8 });
   }

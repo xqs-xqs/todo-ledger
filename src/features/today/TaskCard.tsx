@@ -19,10 +19,11 @@ import type { Item, Settings } from "@/domain/types";
 import type { DragHandle } from "@/features/drag/hooks";
 import { useFold } from "@/hooks/useFold";
 import { useSubmit } from "@/hooks/useSubmit";
+import { cardOpenProps } from "@/lib/cardOpen";
 import { formatShortDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
-import { TaskActions } from "./TaskActions";
+import { TaskActions, type Step } from "./TaskActions";
 import { TaskMeta } from "./TaskMeta";
 
 interface Props {
@@ -39,11 +40,13 @@ interface Props {
  * 从池子里排进来的，链接和备注照样带着：有链接的标题点了在新窗口打开，备注写在标题下面（和池子卡片一样）。
  * 标题或备注超过 6 行就折叠，下面“展开 / 收起”（v0.4）。备注里的列表和清单按格式显示，清单能点着勾（v0.4）。
  * 没完成的右上角有“更多操作”：挪日期、拆分、放弃。它浮在角上，标题第二行起和备注占满宽度（v0.4）。
+ * 没完成的点卡片空白处（包括那一行小字）直接打开编辑，和“更多操作 → 编辑”是同一个（v0.5 1.1）。
  * 周期事项的那一期：完成后提示下一期哪天到期（周期事项同时推到下一期）。
  */
 export function TaskCard({ item, today, settings, items, drag }: Props) {
   const { run, busy } = useSubmit();
-  const [actionsOpen, setActionsOpen] = useState(false);
+  // 打开着的“更多操作”从哪一步开始：点右上角是菜单，点卡片是编辑（v0.5 1.1）
+  const [actions, setActions] = useState<Step | null>(null);
   const recurring = useRecurring().data;
   const offline = useOffline();
   const done = item.state === "done";
@@ -70,13 +73,22 @@ export function TaskCard({ item, today, settings, items, drag }: Props) {
     });
   }
 
+  // 离线时只能看（v0.2），和“更多操作”一样不能点开
+  const open = cardOpenProps(
+    done || offline ? undefined : () => setActions({ kind: "edit" }),
+  );
+
   return (
     <li
       ref={drag?.ref}
       {...drag?.listeners}
       style={drag?.style}
+      tabIndex={open.tabIndex}
+      onClick={open.onClick}
+      onKeyDown={open.onKeyDown}
       className={cn(
         "bg-card text-card-foreground flex items-start gap-3 rounded-xl border p-3",
+        open.className,
         drag?.className,
         drag?.dimmed && "opacity-40",
       )}
@@ -97,7 +109,7 @@ export function TaskCard({ item, today, settings, items, drag }: Props) {
             aria-label={copy.task.more}
             title={copy.task.more}
             disabled={offline}
-            onClick={() => setActionsOpen(true)}
+            onClick={() => setActions({ kind: "menu" })}
           >
             <Ellipsis />
           </Button>
@@ -130,13 +142,14 @@ export function TaskCard({ item, today, settings, items, drag }: Props) {
         <ProgressBar item={item} />
         <TaskMeta item={item} today={today} settings={settings} />
       </div>
-      {actionsOpen && (
+      {actions && (
         <TaskActions
           item={item}
           today={today}
           settings={settings}
           items={items}
-          onClose={() => setActionsOpen(false)}
+          start={actions}
+          onClose={() => setActions(null)}
         />
       )}
     </li>

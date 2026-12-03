@@ -8,9 +8,15 @@
 import { addDays, isValidDate, type DateString } from "./dates";
 import { taskDelayDays } from "./delay";
 import { checkDueDate } from "./due";
+import { normalizeUrl } from "./links";
 import { entryRank } from "./order";
 import { checkProgress } from "./progress";
-import { closePeriod, reopenPeriod } from "./recurring";
+import {
+  activeInstance,
+  closePeriod,
+  periodEntry,
+  reopenPeriod,
+} from "./recurring";
 import {
   newEvent,
   reject,
@@ -26,6 +32,7 @@ import type {
   Item,
   NewItem,
   Placed,
+  Recurring,
   RecurringUpdate,
   RejectReason,
 } from "./types";
@@ -87,6 +94,8 @@ export function createTask(
     date: DateString;
     due?: DateString;
     note?: string;
+    /** 链接（v0.5 1.4），空的或不给是没有 */
+    url?: string;
     /** 目标数，0 或不给是不设进度 */
     target?: number;
   },
@@ -94,6 +103,8 @@ export function createTask(
 ): ActionResult {
   const title = input.title.trim();
   if (title === "") return reject("empty_title");
+  const url = normalizeUrl(input.url ?? "");
+  if (url === null) return reject("invalid_url");
   const today = todayOf(ctx);
   const target = input.target ?? 0;
   const reason =
@@ -116,12 +127,41 @@ export function createTask(
     }),
     ...(input.due && { due_date: input.due }),
     ...(note !== "" && { note }),
+    ...(url !== "" && { url }),
     ...(target > 0 && { target_count: target }),
   };
   const event = newEvent(item.id, "create", ctx, today, {
     to_date: input.date,
   });
   return { ok: true, creates: [item], updates: [], events: [event] };
+}
+
+/**
+ * 周期事项提前安排（v0.5 1.7）：没到提醒日就想先做掉这一期（比如提前交水费），排进今天到到期日之间的某天。
+ * 就是让这一期提前进日程：原定日期、截止日期还是到期日，拖延照样从到期日算，做完照常算下一期。
+ * 排到到期之后的拒绝（after_due）：过了到期日它还在“以后”里，逾期了也看不到。
+ * 和“安排到”一样受每日上限限制，记一条新建；钩子也复核（计划日期早于原定日期的不当作自动进日程）。
+ * 停用的拒绝为 wrong_state；这一期已经在日程里的（ctx.items 要包括日程里全部还没处理的）拒绝为 recurring_active。
+ */
+export function scheduleRecurring(
+  recurring: Recurring,
+  input: { id: string; date: DateString },
+  ctx: ActionContext & {
+    items: readonly (Placed & Pick<Item, "recurring">)[];
+  },
+): ActionResult {
+  if (recurring.stopped) return reject("wrong_state");
+  if (activeInstance(recurring, ctx.items) !== undefined) {
+    return reject("recurring_active");
+  }
+  const today = todayOf(ctx);
+  if (!isValidDate(input.date)) return reject("invalid_date");
+  if (input.date < today) return reject("past_date");
+  if (input.date > recurring.next_due) return reject("after_due");
+  if (isDayFull(ctx.items, input.date, ctx.settings.daily_limit)) {
+    return reject("day_full");
+  }
+  return periodEntry(recurring, input.id, input.date, ctx);
 }
 
 /** 把池子里的条目排进某一天：原定日期、改期次数、连续顺延次数都重新算。 */

@@ -52,6 +52,10 @@ interface ColumnProps {
   scrollKey?: string | null;
   /** 页面上的 id，缩略图点了用它滚到这一列 */
   id?: string;
+  /** 给了的话标题能点：事项池看板里点池子名进这个池子自己的一页（v0.5 1.6） */
+  onOpen?: () => void;
+  /** 标题能点时读屏念的字，比如“打开待看文章这一页” */
+  openLabel?: string;
   children: ReactNode;
 }
 
@@ -67,6 +71,8 @@ export function BoardColumn({
   highlight,
   scrollKey = null,
   id,
+  onOpen,
+  openLabel,
   children,
 }: ColumnProps) {
   const scrollRef = useRestoredScroll(scrollKey);
@@ -84,7 +90,21 @@ export function BoardColumn({
       style={style}
     >
       <header className="flex min-h-11 items-center gap-2 px-3 pt-1.5">
-        <h2 className="truncate text-sm font-semibold">{title}</h2>
+        <h2 className="min-w-0 truncate text-sm font-semibold">
+          {onOpen ? (
+            <button
+              type="button"
+              className="focus-visible:ring-ring/50 max-w-full truncate rounded-sm outline-none hover:underline focus-visible:ring-[3px]"
+              aria-label={openLabel}
+              title={openLabel}
+              onClick={onOpen}
+            >
+              {title}
+            </button>
+          ) : (
+            title
+          )}
+        </h2>
         {badge && (
           <span className="bg-primary text-primary-foreground shrink-0 rounded-full px-1.5 text-xs leading-5">
             {badge}

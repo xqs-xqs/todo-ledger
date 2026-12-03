@@ -81,6 +81,13 @@ export const copy = {
     tomorrow: "明天",
     noTasks: "这天还没有任务",
     /** 看板上面的缩略图：每个池子一根竖条，高度是名额用了多少 */
+    /** 单个池子一页（v0.5 1.6） */
+    page: {
+      open: (name: string) => `打开${name}这一页`,
+      back: "回到看板",
+      quota: (count: number, limit: number) => `名额 ${count}/${limit}`,
+      recurring: (count: number) => `在用 ${count} 条`,
+    },
     overview: {
       label: "各池子用了多少名额，点一个跳到那一列",
       bar: (pool: string, count: number, limit: number) =>
@@ -148,7 +155,7 @@ export const copy = {
     date: "日期",
     add: "添加",
     /** 新建时展开的备注和目标数（v0.4） */
-    more: "写备注和目标数",
+    more: "写备注、链接和目标数",
     note: "备注",
     noTarget: "不设",
     addedTo: (date: string) => `已加到 ${date}`,
@@ -280,8 +287,14 @@ export const copy = {
           ? "今天到期"
           : `逾期 ${-days} 天`,
     due: (date: string) => `${date} 到期`,
-    remind: (days: readonly number[]) =>
-      days.length === 0 ? "到期那天才进日程" : `提前 ${days.join("、")} 天提醒`,
+    /** 提前天数从大到小，0 写“到期那天”（v0.5 1.3）：“提前 3、1 天提醒”“提前 3 天、到期那天提醒” */
+    remind: (days: readonly number[]) => {
+      if (days.length === 0) return "到期那天才进日程";
+      const ahead = days.filter((day) => day > 0);
+      const parts = ahead.length > 0 ? [`提前 ${ahead.join("、")} 天`] : [];
+      if (days.includes(0)) parts.push("到期那天");
+      return `${parts.join("、")}提醒`;
+    },
     /** 这一期已经进了日程 */
     inSchedule: "已在日程里",
     stoppedTitle: "已停用",
@@ -431,6 +444,11 @@ export const copy = {
     confirm: "确定",
     dayLoad: (count: number, limit: number) => `已排 ${count}/${limit}`,
     dayFull: "已排满",
+    /** 周期事项提前安排（v0.5 1.7）：到期日之后的不能选 */
+    afterDue: "过了到期日",
+    recurringButton: (name: string) => `把${name}这一期安排到某天`,
+    recurringHint: (name: string, due: string) =>
+      `${name}：这一期 ${due} 到期，只能排到那天为止。到期日不变，做完照常算下一期`,
     done: (date: string) => `已安排到 ${date}`,
   },
   /** 收尾和补做 */
@@ -852,7 +870,9 @@ export const copy = {
     invalid_remind_days: "提前提醒写 0–365 的天数，用逗号分开，最多 10 个",
     recurring_item: "周期事项不能拆分、不能放回事项池，截止日期也改不了",
     recurring_unknown: "周期事项还没加载出来，稍后再试",
-    recurring_active: "这一期已经在日程里，处理完再改到期日；要挪就在日程里挪",
+    recurring_active:
+      "这一期已经在日程里了：要挪就在日程里挪，处理完才能改到期日",
     invalid_progress: "进度只能填 0 或正整数",
+    after_due: "只能排到到期那天为止",
   } satisfies Record<RejectReason, string>,
 } as const;

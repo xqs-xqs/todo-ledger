@@ -69,6 +69,7 @@ export function ComboPage({
             settings={settings}
             scheduleItems={items}
             scrollKey="combo"
+            dragRecurring
           />
           {/* 左右两边的分界线（v0.3）：拖动调右边两列的宽窄，左边的看板至少留一列灵感那么宽 */}
           <BoardSplitter

@@ -15,7 +15,13 @@ import { SourceIcon } from "@/components/source-icon";
 import type { DateString } from "@/domain/dates";
 import type { Item, Settings } from "@/domain/types";
 
-import { dropIntent, listKey, type Dragged, type ListRef } from "./lists";
+import {
+  draggedTitle,
+  dropIntent,
+  listKey,
+  type Dragged,
+  type ListRef,
+} from "./lists";
 import { DragStateContext } from "./state";
 import { useDropActions } from "./useDropActions";
 
@@ -88,7 +94,7 @@ export function BoardDnd({
           if (!to) return;
           if (dropIntent(from.from, to) !== "reorder") {
             void actions.drop(from, to);
-          } else if (target.sortable) {
+          } else if (target.sortable && "item" in from) {
             void actions.reorder(from, target.sortable.index);
           }
         }}
@@ -98,8 +104,8 @@ export function BoardDnd({
           {dragged && (
             <div className="bg-card text-card-foreground h-full rounded-xl border p-3 shadow-lg">
               <p className="line-clamp-3 break-words">
-                <SourceIcon item={dragged.item} />
-                {dragged.item.title}
+                {"item" in dragged && <SourceIcon item={dragged.item} />}
+                {draggedTitle(dragged)}
               </p>
             </div>
           )}

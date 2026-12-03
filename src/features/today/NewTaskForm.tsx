@@ -12,6 +12,7 @@ import { pendingItems, useOutbox } from "@/data/outbox";
 import type { DateString } from "@/domain/dates";
 import { createTask } from "@/domain/schedule";
 import type { Item, Settings } from "@/domain/types";
+import { LinkField } from "@/features/pools/LinkField";
 import { useRestoredState } from "@/hooks/useRestoredState";
 import { useSubmit } from "@/hooks/useSubmit";
 import { hasStrings } from "@/lib/devicePrefs";
@@ -31,7 +32,7 @@ interface Props {
 /**
  * 写了一半的新任务，关掉程序再打开还在（存在本机）。date 是空字符串表示“今天”。
  * 提交前就定好的 id 也一起存着：重试时沿用，服务器不会存出两条，关掉再打开后重试也一样。
- * due（截止日期，v0.3）、more / note / target（展开的备注和目标数，v0.4）是后加的：
+ * due（截止日期，v0.3）、more / note / target（展开的备注和目标数，v0.4）、url（链接，v0.5）是后加的：
  * 以前存的草稿没有它们，当作不设、没展开。
  */
 interface Draft {
@@ -42,6 +43,8 @@ interface Draft {
   /** 展开了“备注和目标数” */
   more?: boolean;
   note?: string;
+  /** 链接（v0.5 1.4），和备注一起展开 */
+  url?: string;
   /** 目标数输入框里的字，空的是不设 */
   target?: string;
 }
@@ -56,7 +59,8 @@ const isDraft = (value: unknown): value is Draft =>
 
 /**
  * 直接新建一条任务：默认今天，可以选今天及以后的日期；截止日期可以不设（v0.3）。
- * “添加”左边的按钮展开备注和目标数（v0.4），不展开时和原来一样；加完收起来。
+ * “添加”左边的按钮展开备注和目标数（v0.4），v0.5 起还有链接（能粘分享文字，标题空着时预填）；
+ * 不展开时和原来一样；加完收起来。
  * 离线时也能加，先存在本机（v0.2 M42）。
  */
 export function NewTaskForm({
@@ -81,9 +85,11 @@ export function NewTaskForm({
   // 备注和目标数（v0.4）：展开了才提交；收起来时写的字留在草稿里，再展开还在
   const more = draft.more === true;
   const note = draft.note ?? "";
+  const url = draft.url ?? "";
   const target = draft.target ?? "";
-  const setMore = (value: Partial<Pick<Draft, "more" | "note" | "target">>) =>
-    setDraft((current) => ({ ...current, ...value }));
+  const setMore = (
+    value: Partial<Pick<Draft, "more" | "note" | "url" | "target">>,
+  ) => setDraft((current) => ({ ...current, ...value }));
   const { add, submitting } = useSubmit();
   // 离线时加了还没传上的也占名额（v0.2 M42）
   const pending = pendingItems(useOutbox());
@@ -99,6 +105,7 @@ export function NewTaskForm({
         due,
         ...(more && {
           note,
+          url,
           // 空的是不设；“abc”“2.5”交给 domain 拒绝
           target: target.trim() === "" ? 0 : Number(target),
         }),
@@ -126,6 +133,19 @@ export function NewTaskForm({
         placeholder={copy.today.note}
         value={note}
         onChange={(event) => setMore({ note: event.target.value })}
+      />
+      <LinkField
+        share
+        label={copy.pools.url}
+        value={url}
+        onChange={(value) => setMore({ url: value })}
+        onShare={({ prefill }) =>
+          setDraft((current) =>
+            current.title.trim() === "" && prefill !== ""
+              ? { ...current, title: prefill }
+              : current,
+          )
+        }
       />
       <div className="flex items-center gap-1.5">
         <label

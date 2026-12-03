@@ -13,6 +13,7 @@ import {
   moveKind,
   moveTask,
   scheduleItem,
+  scheduleRecurring,
   splitDayLoads,
   splitTask,
   uncompleteTask,
@@ -163,6 +164,31 @@ describe("createTask：直接新建", () => {
 
     expect(result.ok && result.creates[0]).not.toHaveProperty("note");
     expect(result.ok && result.creates[0]).not.toHaveProperty("target_count");
+  });
+
+  test("新建时带的链接（v0.5 1.4）：规范化后存下，空着的不带", () => {
+    const withUrl = createTask(
+      { id: "new1", title: "看 README", date: TODAY, url: " github.com/a/b " },
+      ctx(),
+    );
+    expect(withUrl.ok && withUrl.creates[0]?.url).toBe(
+      "https://github.com/a/b",
+    );
+
+    const empty = createTask(
+      { id: "new1", title: "看 README", date: TODAY, url: "  " },
+      ctx(),
+    );
+    expect(empty.ok && empty.creates[0]).not.toHaveProperty("url");
+  });
+
+  test("链接不像网址被拒绝", () => {
+    expect(
+      createTask(
+        { id: "new1", title: "看 README", date: TODAY, url: "不是网址" },
+        ctx(),
+      ),
+    ).toEqual({ ok: false, reason: "invalid_url" });
   });
 
   test("目标数不是非负整数被拒绝", () => {
@@ -1259,5 +1285,137 @@ describe("周期事项的那一期（v0.2）", () => {
       ok: false,
       reason: "recurring_item",
     });
+  });
+});
+
+describe("scheduleRecurring：周期事项提前安排（v0.5 1.7）", () => {
+  /** 交水费：每月 20 号，提前 3 天提醒，所以 11/17 才自动进日程 */
+  const water: Recurring = {
+    id: "water1",
+    name: "交水费",
+    rule: { kind: "monthly", day: 20 },
+    next_due: "2026-11-20",
+    remind_days: [3],
+    note: "网上营业厅",
+    stopped: false,
+    version: 4,
+  };
+  /** 上下文：日程里的条目要带 recurring（看这一期在不在日程里） */
+  const rctx = (items: Item[] = []) => ({ ...ctx(), items });
+
+  test("排进今天：计划日期是今天，原定日期、截止日期还是到期日；记一条新建；周期事项的版本号 +1", () => {
+    const result = scheduleRecurring(
+      water,
+      { id: "inst1", date: TODAY },
+      rctx(),
+    );
+
+    expect(result).toEqual({
+      ok: true,
+      creates: [
+        {
+          id: "inst1",
+          pool: "unscheduled",
+          state: "scheduled",
+          title: "交水费",
+          note: "网上营业厅",
+          planned_date: TODAY,
+          original_date: "2026-11-20",
+          rank: 0,
+          recurring: "water1",
+          due_date: "2026-11-20",
+        },
+      ],
+      updates: [],
+      events: [
+        {
+          item: "inst1",
+          action: "create",
+          at: NOON.toISOString(),
+          logical_date: TODAY,
+          to_date: TODAY,
+        },
+      ],
+      recurringUpdates: [{ id: "water1", version: 4, changes: {} }],
+    });
+  });
+
+  test("能排到到期那天为止；之后的、今天之前的、不合法的日期拒绝", () => {
+    expect(
+      scheduleRecurring(water, { id: "x", date: "2026-11-20" }, rctx()).ok,
+    ).toBe(true);
+    expect(
+      scheduleRecurring(water, { id: "x", date: "2026-11-21" }, rctx()),
+    ).toEqual({ ok: false, reason: "after_due" });
+    expect(
+      scheduleRecurring(water, { id: "x", date: YESTERDAY }, rctx()),
+    ).toEqual({ ok: false, reason: "past_date" });
+    expect(
+      scheduleRecurring(water, { id: "x", date: "2026-11-31" }, rctx()),
+    ).toEqual({ ok: false, reason: "invalid_date" });
+  });
+
+  test("受每日上限：那天满了拒绝（自动进日程的不拦，提前安排的拦）", () => {
+    expect(
+      scheduleRecurring(
+        water,
+        { id: "x", date: TODAY },
+        rctx(dayWith(8, TODAY)),
+      ),
+    ).toEqual({ ok: false, reason: "day_full" });
+    expect(
+      scheduleRecurring(
+        water,
+        { id: "x", date: TOMORROW },
+        rctx(dayWith(8, TODAY)),
+      ).ok,
+    ).toBe(true);
+  });
+
+  test("排进那天的列表时按原定日期（到期日）插：排在原定更早的后面", () => {
+    const earlier = task({ id: "a", rank: 1 });
+    const later = task({ id: "b", rank: 2, original_date: "2026-11-25" });
+    const result = scheduleRecurring(
+      water,
+      { id: "inst1", date: TODAY },
+      rctx([earlier, later]),
+    );
+
+    expect(result.ok && result.creates[0]?.rank).toBe(1.5);
+  });
+
+  test("这一期已经在日程里、停用的拒绝", () => {
+    const inSchedule = task({
+      id: "inst0",
+      recurring: "water1",
+      planned_date: "2026-11-20",
+      original_date: "2026-11-20",
+    });
+    expect(
+      scheduleRecurring(water, { id: "x", date: TODAY }, rctx([inSchedule])),
+    ).toEqual({ ok: false, reason: "recurring_active" });
+    expect(
+      scheduleRecurring(
+        { ...water, stopped: true },
+        { id: "x", date: TODAY },
+        rctx(),
+      ),
+    ).toEqual({ ok: false, reason: "wrong_state" });
+  });
+
+  test("提前排进来的那一期：完成照常算下一期；到期前挪日期是调整计划", () => {
+    const early = task({
+      id: "inst1",
+      recurring: "water1",
+      planned_date: TODAY,
+      original_date: "2026-11-20",
+      due_date: "2026-11-20",
+    });
+
+    const done = completeTask(early, ctx({ recurring: [water] }));
+    expect(done.ok && done.recurringUpdates).toEqual([
+      { id: "water1", version: 4, changes: { next_due: "2026-12-20" } },
+    ]);
+    expect(moveKind(early, TODAY)).toBe("adjust");
   });
 });

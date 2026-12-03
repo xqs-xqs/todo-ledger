@@ -25,6 +25,12 @@ describe("dropIntent：松手时做什么", () => {
     expect(dropIntent(day("2026-11-13"), pool("unscheduled"))).toBeNull();
   });
 
+  test("周期事项拖到某一天：提前安排（v0.5 1.7）；拖到池子不做", () => {
+    const recurring = { kind: "recurring" } as const;
+    expect(dropIntent(recurring, day("2026-11-14"))).toBe("schedule_recurring");
+    expect(dropIntent(recurring, pool("unscheduled"))).toBeNull();
+  });
+
   test("在原来那一列里：排顺序", () => {
     expect(dropIntent(day("2026-11-13"), day("2026-11-13"))).toBe("reorder");
     expect(dropIntent(pool("idea"), pool("idea"))).toBe("reorder");
@@ -34,4 +40,5 @@ describe("dropIntent：松手时做什么", () => {
 test("listKey：每一列一个键，天和池子不会撞", () => {
   expect(listKey(day("2026-11-13"))).toBe("day:2026-11-13");
   expect(listKey({ kind: "pool", pool: "idea" })).toBe("pool:idea");
+  expect(listKey({ kind: "recurring" })).toBe("recurring");
 });
