@@ -90,6 +90,12 @@ describe("classifyError", () => {
     );
   });
 
+  test("说明别处刚改过（v0.5）：算别处改过", () => {
+    expect(classifyError(fieldError("note", "note_changed", 409)).kind).toBe(
+      "stale",
+    );
+  });
+
   test("重试时 id 已存在：上一次其实存上了", () => {
     const duplicate = fieldError("id", "validation_not_unique");
     expect(classifyError(inBatch(duplicate)).kind).toBe("already_saved");

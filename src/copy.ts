@@ -763,6 +763,47 @@ export const copy = {
     discardConfirm: "再点一次丢弃",
     addedAt: (time: string) => `${time} 加的`,
   },
+  /** 一条的操作记录（v0.5 2.3）：“更多操作”里、点卡片上那一行小字打开 */
+  history: {
+    title: "操作记录",
+    open: "操作记录",
+    /** 卡片上那一行小字是个按钮，读屏念这个 */
+    openMeta: "看操作记录",
+    empty: "还没有操作记录",
+    loadFailed: "操作记录没加载出来",
+    actions: {
+      create: "新建",
+      schedule: "排期",
+      adjust: "调整计划",
+      complete: "完成",
+      uncomplete: "取消完成",
+      defer: "顺延",
+      reschedule: "改期",
+      split: "拆分",
+      return: "放回",
+      abandon: "放弃",
+      move_pool: "换池",
+      renew: "续期",
+      archive: "归档",
+    } satisfies Record<EventAction, string>,
+    /** 日期、池子的变化 */
+    change: (from: string, to: string) => `${from} → ${to}`,
+    placedOn: (date: string) => `排在 ${date}`,
+    enteredPool: (pool: string) => `进了${pool}`,
+    wasOn: (date: string) => `原排 ${date}`,
+    wasIn: (pool: string) => `原在${pool}`,
+    addNote: "补写说明",
+    editNote: "改说明",
+    noteLabel: "说明",
+    save: "保存",
+    cancel: "取消",
+    saved: "说明存上了",
+    stale: "这条说明别处刚改过，已刷新，再改一次",
+    /** 正在改的时候别处存了新的：写在说明框上面 */
+    changedElsewhere: (note: string) =>
+      note === "" ? "别处把说明清空了" : `别处改成了：${note}`,
+    offline: "离线时不能改说明",
+  },
   /** 删除建错的条目（v0.3 M53）：卡片“更多操作”里的删除、新建后提示里的撤销、搜索里误放弃的删除 */
   deletion: {
     delete: "删除",

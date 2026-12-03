@@ -40,7 +40,8 @@ interface Props {
  * 从池子里排进来的，链接和备注照样带着：有链接的标题点了在新窗口打开，备注写在标题下面（和池子卡片一样）。
  * 标题或备注超过 6 行就折叠，下面“展开 / 收起”（v0.4）。备注里的列表和清单按格式显示，清单能点着勾（v0.4）。
  * 没完成的右上角有“更多操作”：挪日期、拆分、放弃。它浮在角上，标题第二行起和备注占满宽度（v0.4）。
- * 没完成的点卡片空白处（包括那一行小字）直接打开编辑，和“更多操作 → 编辑”是同一个（v0.5 1.1）。
+ * 没完成的点卡片空白处直接打开编辑，和“更多操作 → 编辑”是同一个（v0.5 1.1）。
+ * 点那一行小字打开操作记录（v0.5 2.3），已完成的也能点。
  * 周期事项的那一期：完成后提示下一期哪天到期（周期事项同时推到下一期）。
  */
 export function TaskCard({ item, today, settings, items, drag }: Props) {
@@ -140,7 +141,12 @@ export function TaskCard({ item, today, settings, items, drag }: Props) {
         )}
         <FoldToggle fold={fold} />
         <ProgressBar item={item} />
-        <TaskMeta item={item} today={today} settings={settings} />
+        <TaskMeta
+          item={item}
+          today={today}
+          settings={settings}
+          onOpen={() => setActions({ kind: "history" })}
+        />
       </div>
       {actions && (
         <TaskActions

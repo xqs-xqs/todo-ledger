@@ -2,6 +2,7 @@
 import { copy } from "@/copy";
 import { diffDays, weekday, type DateString } from "@/domain/dates";
 import type { Deadline } from "@/domain/due";
+import type { HistoryEvent } from "@/domain/history";
 import type { Item } from "@/domain/types";
 
 function parts(date: DateString) {
@@ -34,6 +35,37 @@ export function formatShortDate(date: DateString, today: DateString): string {
   return year === parts(today).year
     ? copy.dates.short(month, day)
     : copy.dates.shortWithYear(year, month, day);
+}
+
+/**
+ * 操作记录里一次处理改了什么（v0.5 2.3）：“12/1 → 12/3”“待安排 → 12/3”“12/3 → 待安排”“待安排 → 想做”，
+ * 只有一头的写“排在 12/3”“进了待安排”“原排 12/3”“原在待安排”；什么都没变的（完成、续期这些）是空字符串。
+ */
+export function formatEventChange(
+  event: Pick<HistoryEvent, "from_date" | "to_date" | "from_pool" | "to_pool">,
+  today: DateString,
+): string {
+  const text = copy.history;
+  const from =
+    event.from_date !== ""
+      ? formatShortDate(event.from_date, today)
+      : event.from_pool !== ""
+        ? copy.pools.names[event.from_pool]
+        : "";
+  const to =
+    event.to_date !== ""
+      ? formatShortDate(event.to_date, today)
+      : event.to_pool !== ""
+        ? copy.pools.names[event.to_pool]
+        : "";
+  if (from !== "" && to !== "") return text.change(from, to);
+  if (to !== "") {
+    return event.to_date !== "" ? text.placedOn(to) : text.enteredPool(to);
+  }
+  if (from !== "") {
+    return event.from_date !== "" ? text.wasOn(from) : text.wasIn(from);
+  }
+  return "";
 }
 
 /**

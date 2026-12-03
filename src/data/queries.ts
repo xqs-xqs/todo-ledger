@@ -17,6 +17,7 @@ import { refreshAuth, requireAuth } from "./auth";
 import { pb } from "./client";
 import { fetchActionsByItem } from "./deletion";
 import { fetchHeatmapData } from "./heatmap";
+import { fetchItemHistory } from "./history";
 import { fetchActiveItems, fetchPoolItems } from "./items";
 import { fetchPastDay } from "./pastDay";
 import { fetchRecurring } from "./recurring";
@@ -225,6 +226,17 @@ export function useFirstEventDate() {
  * 打开“更多操作”时取那一条的，搜索结果里已放弃的几条一次取；条目的字段看不出处理过没有。
  * 写入后和别的查询一起重新拉取。不存快照：离线时删不了，不用知道。
  */
+/** 一条的操作记录（v0.5 2.3）。不存快照：离线时显示“没加载出来”。 */
+export function useItemHistory(id: string) {
+  return useQuery({
+    queryKey: ["events", "history", id],
+    queryFn: () => {
+      requireAuth();
+      return fetchItemHistory(pb, id);
+    },
+  });
+}
+
 export function useItemActions(ids: readonly string[]) {
   return useQuery({
     queryKey: ["events", "actions", ids],

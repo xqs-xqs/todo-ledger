@@ -43,7 +43,7 @@ interface Props {
  * 池子里的一条：勾选完成（提示里可以撤销），标题、备注（超过 6 行折叠，列表和清单按格式显示、清单能点着勾，v0.4）、“入池 · 已放 · 续期 · 曾放回”一行（过期的标橙）；有链接的标题点了在新窗口打开。
  * 右上角“安排到”（排进今天、明天或某一天）和“更多操作”（编辑、换池、放弃），浮在角上，
  * 标题第二行起和备注占满宽度（v0.4）。
- * 点卡片空白处（包括那一行小字）直接打开编辑，和“更多操作 → 编辑”是同一个（v0.5 1.1）。
+ * 点卡片空白处直接打开编辑，和“更多操作 → 编辑”是同一个（v0.5 1.1）；点那一行小字打开操作记录（v0.5 2.3）。
  */
 export function PoolItemCard({
   item,
@@ -67,9 +67,10 @@ export function PoolItemCard({
       retry: () => void check(line),
     });
   }
-  const [editing, setEditing] = useState(false);
+  // 打开着的“更多操作”从哪一步开始：点卡片是编辑，点那一行小字是操作记录
+  const [opened, setOpened] = useState<"edit" | "history" | null>(null);
   // 离线时只能看（v0.2），和“更多操作”一样不能点开
-  const open = cardOpenProps(offline ? undefined : () => setEditing(true));
+  const open = cardOpenProps(offline ? undefined : () => setOpened("edit"));
   const buttons = (
     <ItemButtons
       item={item}
@@ -125,7 +126,12 @@ export function PoolItemCard({
         )}
         <FoldToggle fold={fold} />
         <ProgressBar item={item} />
-        <PoolMeta item={item} today={today} settings={settings} />
+        <PoolMeta
+          item={item}
+          today={today}
+          settings={settings}
+          onOpen={() => setOpened("history")}
+        />
       </div>
       {compact && (
         <div
@@ -137,14 +143,14 @@ export function PoolItemCard({
           {buttons}
         </div>
       )}
-      {editing && (
+      {opened && (
         <PoolItemActions
           item={item}
           today={today}
           settings={settings}
           items={items}
-          start="edit"
-          onClose={() => setEditing(false)}
+          start={opened}
+          onClose={() => setOpened(null)}
         />
       )}
     </li>

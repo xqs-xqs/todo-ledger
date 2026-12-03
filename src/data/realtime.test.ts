@@ -32,4 +32,6 @@ test("条目变了：日程、池子、搜索和标签的使用次数都重新�
   expect(REFETCH_ON_CHANGE.settings).toEqual([["settings"]]);
   expect(REFETCH_ON_CHANGE.recurring).toEqual([["recurring"]]);
   expect(REFETCH_ON_CHANGE.tags).toEqual([["tags"], ["tag-uses"], ["events"]]);
+  // 别处改了说明（v0.5 2.3）：只改了操作记录
+  expect(REFETCH_ON_CHANGE.events).toEqual([["events"]]);
 });

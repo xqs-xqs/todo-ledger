@@ -42,6 +42,7 @@ import {
   toItemEdit,
   type EditValues,
 } from "@/features/pools/editValues";
+import { ItemHistory } from "@/features/history/ItemHistory";
 import { EvictPicker } from "@/features/pools/EvictPicker";
 import { useSubmit } from "@/hooks/useSubmit";
 import { formatShortDate } from "@/lib/format";
@@ -62,7 +63,9 @@ export type Step =
   /** 交代原因；initial 是腾名额前已经填好的 */
   | { kind: "tag"; action: TagAction; initial?: ReasonDraft }
   /** 放回时池子满了：填好的放回原因留着，先腾出一条 */
-  | { kind: "evict"; reason: ReasonDraft };
+  | { kind: "evict"; reason: ReasonDraft }
+  /** 操作记录（v0.5 2.3）：点卡片上那一行小字直接到这一步 */
+  | { kind: "history" };
 
 interface Props {
   item: Item;
@@ -266,6 +269,7 @@ export function TaskActions({
       case "split":
         return beforeDue ? copy.split.adjustHint : copy.split.carryHint;
       case "tag":
+      case "history":
         return item.title;
       case "edit":
         return "";
@@ -283,6 +287,8 @@ export function TaskActions({
     switch (step.kind) {
       case "tag":
         return copy.tags.prompts[step.action];
+      case "history":
+        return copy.history.title;
       case "edit":
         return copy.pools.edit;
       case "move":
@@ -361,6 +367,12 @@ export function TaskActions({
             >
               {copy.task.abandon}
             </Button>
+            <Button
+              variant="secondary"
+              onClick={() => setStep({ kind: "history" })}
+            >
+              {copy.history.open}
+            </Button>
             <DeleteButton item={item} actions={actions} onDeleted={onClose} />
             {ownRecurring && actions && isUntouched(item, actions) && (
               <DeleteRecurringButton
@@ -428,6 +440,10 @@ export function TaskActions({
             initial={step.initial}
             onConfirm={(draft) => void confirmReason(step.action, draft)}
           />
+        )}
+
+        {step.kind === "history" && (
+          <ItemHistory item={item.id} today={today} />
         )}
 
         {step.kind === "evict" && (

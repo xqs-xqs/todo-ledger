@@ -5,6 +5,7 @@
 // - 以服务器确认为准，不先改界面；提交期间 busy 为 true，成功后等重新拉取完才结束，免得界面闪回旧状态。
 // - 失败时不清空用户的输入（由调用方决定什么时候清），按 classifyError 的分类提示：
 //   没连上和未知错误可以重试；别处改过、那天满了、池子满了会先刷新数据。
+// - 改说明（saveNote，v0.5 2.3）也走服务器的单独接口。
 // - 删除建错的条目（remove，v0.3 M53）走服务器的删除接口，同样以服务器确认为准。新增存上后的提示里带“撤销”，
 //   就是删掉刚加的这一条；还在待传队列里的，撤销就是从队列里拿掉。
 import { useQueryClient } from "@tanstack/react-query";
@@ -17,8 +18,10 @@ import { pb } from "@/data/client";
 import { classifyError, type Failure } from "@/data/errors";
 import { markOffline, useOffline } from "@/data/offline";
 import { deleteItem, deleteRecurring } from "@/data/deletion";
+import { saveEventNote } from "@/data/history";
 import { canQueue, outbox } from "@/data/outbox";
 import { reorderBatches, submitWrites, type Writes } from "@/data/writes";
+import { noteEdit, type HistoryEvent } from "@/domain/history";
 import type {
   ActionResult,
   ItemUpdate,
@@ -139,6 +142,34 @@ export function useSubmit() {
     return outcome === "saved";
   }
 
+  /**
+   * 补写、修改一条操作记录的说明（v0.5 2.3），成功返回 true。先按 domain 的 noteEdit 检查；
+   * 别处刚改过同一条说明，提示后刷新；离线时改不了。
+   */
+  async function saveNote(event: HistoryEvent, note: string) {
+    const edit = noteEdit(event, note);
+    if (!edit.ok) {
+      reportRejection(edit.reason);
+      return false;
+    }
+    if (!edit.changed) return true;
+    if (offline) {
+      toast.warning(copy.history.offline);
+      return false;
+    }
+    const outcome = await perform(
+      () =>
+        saveEventNote(pb, {
+          id: event.id,
+          note: edit.note,
+          before: event.note,
+        }),
+      { retry: () => void saveNote(event, note) },
+      { staleMessage: copy.history.stale },
+    );
+    return outcome === "saved";
+  }
+
   /** 排顺序（只改 rank）：整列重新编号时可能超过 batch 的上限，分几批依次提交。 */
   async function reorder(
     updates: readonly ItemUpdate[],
@@ -231,6 +262,7 @@ export function useSubmit() {
     add,
     remove,
     removeRecurring,
+    saveNote,
     busy: busy || offline,
     /** 正在提交（不算离线）：新增的按钮看它，离线时照样能加 */
     submitting: busy,
