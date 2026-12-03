@@ -55,7 +55,8 @@ const isDraft = (value: unknown): value is Draft =>
 
 /**
  * 往池子里加一条：标题（各池叫法不同）、备注或链接看池子。待看视频、待看文章的链接框在最上面，
- * 能粘整段分享文字；待看回答能选是哪个 AI 的回答（v0.3 M25）。截止日期可以不设（v0.3 M47），
+ * 能粘整段分享文字；待看回答能选是哪个 AI 的回答（v0.3 M25）。
+ * v0.5 1.4 起别的池子（灵感除外）也有链接框，放在备注下面，同样能粘分享文字。截止日期可以不设（v0.3 M47），
  * 设在提前几天之内的，加进去后马上自动进日程（M48）。
  * 切换池子时写到一半的内容留着，只提交新池子有的字段。
  */
@@ -75,6 +76,8 @@ export function NewPoolItemForm({
   const set = (change: Partial<typeof draft>) =>
     setDraft((current) => ({ ...current, ...change }));
   const fields = POOL_FIELDS[pool];
+  // 待看视频、待看文章主要就是贴链接，链接框放最上面；别的池子的放在备注下面（v0.5 1.4）
+  const linkFirst = fields.share && !fields.note;
   const { add, busy, dialog } = usePoolAdd({
     settings,
     items,
@@ -101,6 +104,7 @@ export function NewPoolItemForm({
   const linkField = (
     <LinkField
       share={fields.share}
+      label={linkFirst ? copy.pools.shareUrl : copy.pools.url}
       value={url}
       onChange={(value) => set({ url: value })}
       onShare={({ prefill }) =>
@@ -120,7 +124,7 @@ export function NewPoolItemForm({
         className="bg-card space-y-2 rounded-xl border p-3"
         onSubmit={handleSubmit}
       >
-        {fields.share && linkField}
+        {linkFirst && linkField}
         <Input
           aria-label={copy.pools.titleLabels[pool]}
           placeholder={copy.pools.titleLabels[pool]}
@@ -137,7 +141,7 @@ export function NewPoolItemForm({
             onChange={(event) => set({ note: event.target.value })}
           />
         )}
-        {fields.url && !fields.share && linkField}
+        {fields.url && !linkFirst && linkField}
         {fields.source && (
           <SourcePicker
             value={source}

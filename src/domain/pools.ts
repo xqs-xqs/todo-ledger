@@ -25,20 +25,21 @@ import type {
  * 各池除了标题之外还有哪些字段。标题都存在 title，只是叫法不同（问题、名称、内容、一句话、描述），
  * 叫法在 src/copy.ts。share：链接框能粘整段分享文字，截出链接、预填描述（v0.3 M24，见 links.ts）。
  * source：能自己选来源图标（待看回答选是哪个 AI 的回答，v0.3）；别的池子的图标按链接现算。
+ * v0.5 1.4 起除灵感外每个池子都有链接，除待看回答（照旧手填）外都能粘分享文字。
  */
 export const POOL_FIELDS: Record<
   Pool,
   { note: boolean; url: boolean; share: boolean; source: boolean }
 > = {
-  unscheduled: { note: true, url: false, share: false, source: false },
-  question: { note: true, url: false, share: false, source: false },
-  ponder: { note: true, url: false, share: false, source: false },
-  ask_ai: { note: true, url: false, share: false, source: false },
+  unscheduled: { note: true, url: true, share: true, source: false },
+  question: { note: true, url: true, share: true, source: false },
+  ponder: { note: true, url: true, share: true, source: false },
+  ask_ai: { note: true, url: true, share: true, source: false },
   answer: { note: false, url: true, share: false, source: true },
   video: { note: false, url: true, share: true, source: false },
   article: { note: false, url: true, share: true, source: false },
-  want: { note: true, url: false, share: false, source: false },
-  buy: { note: true, url: false, share: false, source: false },
+  want: { note: true, url: true, share: true, source: false },
+  buy: { note: true, url: true, share: true, source: false },
   idea: { note: false, url: false, share: false, source: false },
 };
 

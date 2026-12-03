@@ -8,6 +8,7 @@
 import { addDays, isValidDate, type DateString } from "./dates";
 import { taskDelayDays } from "./delay";
 import { checkDueDate } from "./due";
+import { normalizeUrl } from "./links";
 import { entryRank } from "./order";
 import { checkProgress } from "./progress";
 import { closePeriod, reopenPeriod } from "./recurring";
@@ -87,6 +88,8 @@ export function createTask(
     date: DateString;
     due?: DateString;
     note?: string;
+    /** 链接（v0.5 1.4），空的或不给是没有 */
+    url?: string;
     /** 目标数，0 或不给是不设进度 */
     target?: number;
   },
@@ -94,6 +97,8 @@ export function createTask(
 ): ActionResult {
   const title = input.title.trim();
   if (title === "") return reject("empty_title");
+  const url = normalizeUrl(input.url ?? "");
+  if (url === null) return reject("invalid_url");
   const today = todayOf(ctx);
   const target = input.target ?? 0;
   const reason =
@@ -116,6 +121,7 @@ export function createTask(
     }),
     ...(input.due && { due_date: input.due }),
     ...(note !== "" && { note }),
+    ...(url !== "" && { url }),
     ...(target > 0 && { target_count: target }),
   };
   const event = newEvent(item.id, "create", ctx, today, {

@@ -165,6 +165,31 @@ describe("createTask：直接新建", () => {
     expect(result.ok && result.creates[0]).not.toHaveProperty("target_count");
   });
 
+  test("新建时带的链接（v0.5 1.4）：规范化后存下，空着的不带", () => {
+    const withUrl = createTask(
+      { id: "new1", title: "看 README", date: TODAY, url: " github.com/a/b " },
+      ctx(),
+    );
+    expect(withUrl.ok && withUrl.creates[0]?.url).toBe(
+      "https://github.com/a/b",
+    );
+
+    const empty = createTask(
+      { id: "new1", title: "看 README", date: TODAY, url: "  " },
+      ctx(),
+    );
+    expect(empty.ok && empty.creates[0]).not.toHaveProperty("url");
+  });
+
+  test("链接不像网址被拒绝", () => {
+    expect(
+      createTask(
+        { id: "new1", title: "看 README", date: TODAY, url: "不是网址" },
+        ctx(),
+      ),
+    ).toEqual({ ok: false, reason: "invalid_url" });
+  });
+
   test("目标数不是非负整数被拒绝", () => {
     for (const target of [-1, 2.5, Number.NaN]) {
       expect(

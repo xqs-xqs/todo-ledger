@@ -8,6 +8,7 @@ import {
   oldestInPool,
   poolList,
   poolShortfall,
+  POOL_FIELDS,
   returnToPool,
   type Eviction,
 } from "./pools";
@@ -72,6 +73,23 @@ const poolWith = (count: number, pool: Pool = "unscheduled") =>
       pooled_at: `2026-10-${String(index + 1).padStart(2, "0")} 09:00:00.000Z`,
     }),
   );
+
+describe("各池的字段", () => {
+  test("除灵感外每个池子都有链接（v0.5 1.4），除待看回答外都能粘分享文字", () => {
+    for (const pool of POOLS) {
+      expect(POOL_FIELDS[pool].url).toBe(pool !== "idea");
+      expect(POOL_FIELDS[pool].share).toBe(
+        pool !== "idea" && pool !== "answer",
+      );
+    }
+  });
+
+  test("只有待看回答能选来源", () => {
+    expect(POOLS.filter((pool) => POOL_FIELDS[pool].source)).toEqual([
+      "answer",
+    ]);
+  });
+});
 
 describe("名额", () => {
   test("只数还在这个池子里的条目：排进日程的、处理掉的、别的池子的都不算", () => {
