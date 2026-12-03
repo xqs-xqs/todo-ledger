@@ -231,7 +231,11 @@ function IdeaEntry({
                   !offline &&
                     "focus-visible:ring-ring/50 cursor-text rounded-sm outline-none focus-visible:ring-[3px]",
                 )}
-                onClick={offline ? undefined : () => setDraft(item.title)}
+                onClick={(event) => {
+                  // 点里面的网址是打开链接，不进入编辑（v0.5 1.5）
+                  if (offline || (event.target as Element).closest("a")) return;
+                  setDraft(item.title);
+                }}
                 onKeyDown={(event) => {
                   if (offline || event.target !== event.currentTarget) return;
                   if (event.key === "Enter" || event.key === " ") {

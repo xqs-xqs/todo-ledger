@@ -1,5 +1,6 @@
 // 链接和来源图标（v0.3 M24）：从整段分享文字里截出链接、认平台、预填描述；标题前的来源图标是哪一个。
-// 待看视频、待看文章的链接框能粘整段分享文字（POOL_FIELDS 的 share）；待看回答的链接手填，来源（哪个 AI）自己选（source）。
+// 链接框能粘整段分享文字（POOL_FIELDS 的 share，v0.5 起除待看回答外都能）；待看回答的链接手填，来源（哪个 AI）自己选（source）。
+// 备注和灵感里写的网址也在这里认（v0.5 1.5），和截分享文字是同一套规则。
 // 不抓网页：标题自己写，图标按链接现算（见 docs/milestones-archive.md 的路线变更记录 2026-11-26）。
 
 /**
@@ -83,11 +84,31 @@ export function faviconUrl(url: string): string {
 }
 
 /**
- * 分享文字里的网址：只认 http(s)，碰到中文、空白、全角标点就断开（小红书的“…/AbCd，复制本条信息”）。
- * 末尾粘着的英文标点（句号、逗号、右括号这些）不算网址的一部分。
+ * 文字里的网址：只认 http(s)，碰到中文、空白、全角标点就断开（小红书的“…/AbCd，复制本条信息”）。
+ * 末尾粘着的英文标点（句号、逗号、右括号这些）不算网址的一部分，见 trimUrl。
  */
-const URL_IN_TEXT = /https?:\/\/[A-Za-z0-9\-._~:/?#[\]@!$&'()*+,;=%]+/i;
-const TRAILING_PUNCTUATION = /[.,;:!?'")\]]+$/;
+const URL_CHARS = "https?:\\/\\/[A-Za-z0-9\\-._~:/?#[\\]@!$&'()*+,;=%]+";
+const URL_IN_TEXT = new RegExp(URL_CHARS, "i");
+const TRAILING_PUNCTUATION = /[.,;:!?'")\]]$/;
+
+/**
+ * 去掉网址末尾粘着的英文标点。右括号要看前面有没有配对的左括号：
+ * `(见 https://a.com/b)` 的括号不算，`https://en.wikipedia.org/wiki/Rust_(language)` 的算（v0.5 1.5）。
+ */
+function trimUrl(raw: string): string {
+  let url = raw;
+  while (TRAILING_PUNCTUATION.test(url)) {
+    const last = url.slice(-1);
+    if (last === ")" && count(url, "(") >= count(url, ")")) break;
+    if (last === "]" && count(url, "[") >= count(url, "]")) break;
+    url = url.slice(0, -1);
+  }
+  return url;
+}
+
+function count(text: string, char: string): number {
+  return text.split(char).length - 1;
+}
 
 /** 粘贴进来的分享文字认出来的东西。 */
 export interface PastedLink {
@@ -106,7 +127,7 @@ export function parseShare(text: string): PastedLink | null {
   const found = URL_IN_TEXT.exec(text);
   let raw: string;
   if (found) {
-    raw = found[0].replace(TRAILING_PUNCTUATION, "");
+    raw = trimUrl(found[0]);
   } else {
     raw = text.trim();
     if (raw === "" || /\s/.test(raw)) return null;
@@ -152,4 +173,51 @@ function douyinCaption(before: string): string {
 /** 合并多余的空白（\s 包括全角空格），去掉首尾。 */
 function tidy(text: string): string {
   return text.replace(/\s+/g, " ").trim();
+}
+
+/** 备注、灵感按网址切开的一段：普通的字，或者一个网址（v0.5 1.5）。 */
+export type TextPiece =
+  | { kind: "text"; text: string }
+  /** text 是原文里写的样子，url 是规范化后的（打开用这个） */
+  | { kind: "url"; text: string; url: string };
+
+/**
+ * 把文字按里面的 http(s) 网址切开，拼回去和原文一字不差。认法和截分享文字一样（URL_IN_TEXT、trimUrl）；
+ * 规范化不了的（比如 `http://localhost`，没有点）当普通的字。没写协议的（`github.com/a`）不认：
+ * 备注里随手写的 `a.md`、`v1.2` 会被误认成网址。
+ */
+export function splitUrls(text: string): TextPiece[] {
+  const pieces: TextPiece[] = [];
+  let plain = "";
+  let at = 0;
+  for (const match of text.matchAll(new RegExp(URL_CHARS, "gi"))) {
+    const raw = trimUrl(match[0]);
+    const url = normalizeUrl(raw);
+    if (!url) continue;
+    plain += text.slice(at, match.index);
+    if (plain !== "") pieces.push({ kind: "text", text: plain });
+    plain = "";
+    pieces.push({ kind: "url", text: raw, url });
+    at = match.index + raw.length;
+  }
+  plain += text.slice(at);
+  if (plain !== "") pieces.push({ kind: "text", text: plain });
+  return pieces;
+}
+
+/** 网址显示出来最多几个字，多的截掉、末尾写“…”。是版面，不是规则的阈值，不进设置 */
+const SHORT_URL_LENGTH = 32;
+
+/**
+ * 网址显示成什么样（v0.5 1.5）：去掉开头的 `https://`、`http://`、`www.`，去掉只有一个 `/` 的结尾；
+ * 还是太长的截掉后面，留下开头（域名在最前面，一眼看得出是哪个网站）。存的、打开的仍是原文。
+ */
+export function shortUrl(text: string): string {
+  const bare = text
+    .replace(/^https?:\/\//i, "")
+    .replace(/^www\./i, "")
+    .replace(/^([^/]+)\/$/, "$1");
+  return bare.length > SHORT_URL_LENGTH
+    ? `${bare.slice(0, SHORT_URL_LENGTH - 1)}…`
+    : bare;
 }

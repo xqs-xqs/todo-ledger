@@ -6,7 +6,9 @@ import {
   isAiSource,
   normalizeUrl,
   parseShare,
+  shortUrl,
   sourceOf,
+  splitUrls,
 } from "./links";
 
 describe("normalizeUrl：链接", () => {
@@ -121,6 +123,15 @@ describe("parseShare：从分享文字里截链接", () => {
     );
   });
 
+  test("右括号前面有配对的左括号，算网址的一部分（v0.5 1.5）", () => {
+    expect(
+      parseShare("见 https://en.wikipedia.org/wiki/Rust_(language)")?.url,
+    ).toBe("https://en.wikipedia.org/wiki/Rust_(language)");
+    expect(parseShare("(见 https://example.com/a)")?.url).toBe(
+      "https://example.com/a",
+    );
+  });
+
   test("没写协议的一整段网址也认", () => {
     expect(parseShare(" b23.tv/aB3dE5f ")).toEqual({
       url: "https://b23.tv/aB3dE5f",
@@ -215,5 +226,86 @@ describe("faviconUrl：认不出来的网页用网站自己的图标", () => {
     expect(faviconUrl("https://example.com:8443/a")).toBe(
       "https://example.com:8443/favicon.ico",
     );
+  });
+});
+
+describe("splitUrls：备注和灵感里的网址（v0.5 1.5）", () => {
+  test("按网址切开，拼回去和原文一样", () => {
+    const text = "看 https://github.com/xxx/yyy 的 README";
+    const pieces = splitUrls(text);
+    expect(pieces).toEqual([
+      { kind: "text", text: "看 " },
+      {
+        kind: "url",
+        text: "https://github.com/xxx/yyy",
+        url: "https://github.com/xxx/yyy",
+      },
+      { kind: "text", text: " 的 README" },
+    ]);
+    expect(pieces.map((piece) => piece.text).join("")).toBe(text);
+  });
+
+  test("中文紧贴着网址：中文和全角标点不算进网址", () => {
+    expect(splitUrls("参考https://a.com/b，还有https://c.com就行")).toEqual([
+      { kind: "text", text: "参考" },
+      { kind: "url", text: "https://a.com/b", url: "https://a.com/b" },
+      { kind: "text", text: "，还有" },
+      { kind: "url", text: "https://c.com", url: "https://c.com/" },
+      { kind: "text", text: "就行" },
+    ]);
+  });
+
+  test("末尾的英文标点留在字里，配对的括号留在网址里", () => {
+    expect(splitUrls("(see https://a.com/x).")).toEqual([
+      { kind: "text", text: "(see " },
+      { kind: "url", text: "https://a.com/x", url: "https://a.com/x" },
+      { kind: "text", text: ")." },
+    ]);
+    expect(splitUrls("https://en.wikipedia.org/wiki/Rust_(language)")).toEqual([
+      {
+        kind: "url",
+        text: "https://en.wikipedia.org/wiki/Rust_(language)",
+        url: "https://en.wikipedia.org/wiki/Rust_(language)",
+      },
+    ]);
+  });
+
+  test("没写协议的、规范化不了的不认", () => {
+    expect(splitUrls("改 a.md 和 github.com/a")).toEqual([
+      { kind: "text", text: "改 a.md 和 github.com/a" },
+    ]);
+    expect(splitUrls("本机 http://localhost:8090 起着")).toEqual([
+      { kind: "text", text: "本机 http://localhost:8090 起着" },
+    ]);
+  });
+
+  test("没有网址的、空的", () => {
+    expect(splitUrls("随便写的一句话")).toEqual([
+      { kind: "text", text: "随便写的一句话" },
+    ]);
+    expect(splitUrls("")).toEqual([]);
+  });
+
+  test("换行留在字里", () => {
+    expect(splitUrls("https://a.com\n下一行")).toEqual([
+      { kind: "url", text: "https://a.com", url: "https://a.com/" },
+      { kind: "text", text: "\n下一行" },
+    ]);
+  });
+});
+
+describe("shortUrl：网址显示成什么样", () => {
+  test("去掉协议、www. 和只有一个 / 的结尾", () => {
+    expect(shortUrl("https://www.example.com/")).toBe("example.com");
+    expect(shortUrl("http://github.com/a/b")).toBe("github.com/a/b");
+    expect(shortUrl("https://github.com/a/b/")).toBe("github.com/a/b/");
+  });
+
+  test("太长的截掉后面，留下开头，末尾写“…”", () => {
+    const long =
+      "https://example.com/a/very/long/path/that/goes/on/and/on?with=query";
+    const short = shortUrl(long);
+    expect(short).toHaveLength(32);
+    expect(short).toBe("example.com/a/very/long/path/th…");
   });
 });

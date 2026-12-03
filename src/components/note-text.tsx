@@ -1,7 +1,9 @@
 // 备注按格式显示（v0.4 1.4）：分点列表、编号列表、勾选清单，别的照原样。认法在 src/domain/note.ts。
+// 里面写的 http(s) 网址能点（v0.5 1.5，LinkedText）。
 import { Check } from "lucide-react";
 
 import { copy } from "@/copy";
+import { LinkedText } from "@/components/linked-text";
 import { parseNote } from "@/domain/note";
 import { cn } from "@/lib/utils";
 
@@ -28,7 +30,9 @@ export function NoteText({ text, onToggle, disabled, className }: Props) {
           case "text":
             return (
               <p key={key} className="whitespace-pre-wrap">
-                {block.lines.map((line) => line.text).join("\n")}
+                <LinkedText
+                  text={block.lines.map((line) => line.text).join("\n")}
+                />
               </p>
             );
           case "bullet":
@@ -36,7 +40,7 @@ export function NoteText({ text, onToggle, disabled, className }: Props) {
               <ul key={key} className="list-disc pl-5">
                 {block.items.map((item) => (
                   <li key={item.line} className="whitespace-pre-wrap">
-                    {item.text}
+                    <LinkedText text={item.text} />
                   </li>
                 ))}
               </ul>
@@ -50,7 +54,7 @@ export function NoteText({ text, onToggle, disabled, className }: Props) {
                     value={item.number}
                     className="whitespace-pre-wrap"
                   >
-                    {item.text}
+                    <LinkedText text={item.text} />
                   </li>
                 ))}
               </ol>
@@ -72,7 +76,7 @@ export function NoteText({ text, onToggle, disabled, className }: Props) {
                         item.checked && "line-through opacity-60",
                       )}
                     >
-                      {item.text}
+                      <LinkedText text={item.text} />
                     </span>
                   </li>
                 ))}
