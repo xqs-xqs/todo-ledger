@@ -24,6 +24,8 @@ interface Props {
   settings: Settings;
   /** 写了一半的内容存在本机的哪个键下 */
   draftKey: string;
+  /** 加好了：看板里的添加框收起来（v0.5 1.2） */
+  onAdded?: () => void;
 }
 
 type Draft = RecurringDraft & { id: string };
@@ -33,7 +35,12 @@ const isDraft = (value: unknown): value is Draft =>
   isRecurringDraft(value) && hasStrings(value, ["id"]);
 
 /** 新建一条周期事项。加完表单清空，提前天数回到设置里的默认值。 */
-export function NewRecurringForm({ today, settings, draftKey }: Props) {
+export function NewRecurringForm({
+  today,
+  settings,
+  draftKey,
+  onAdded,
+}: Props) {
   const fresh = (): Draft => ({
     id: newRecordId(),
     ...emptyDraft(settings.recurring_remind_days),
@@ -56,6 +63,7 @@ export function NewRecurringForm({ today, settings, draftKey }: Props) {
     if (saved) {
       toast.success(copy.recurring.form.added(input.name.trim()));
       setDraft(fresh());
+      onAdded?.();
     }
   }
 

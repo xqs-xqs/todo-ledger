@@ -158,7 +158,7 @@ export function PoolBoard({
 }
 
 /**
- * 看板里的一个池子。添加表单平时收着，点列头的“+”展开，加完不收，方便接着加。
+ * 看板里的一个池子。添加表单平时收着，点列头的“+”展开，加完就收起（v0.5 1.2；原来不收，用下来多是一次加一条）。
  * 灵感是记事本，输入框一直在最上面。卡片能在列里拖着排顺序，手动排过的列头有“按规则重排”。
  */
 function PoolColumn({
@@ -227,6 +227,7 @@ function PoolColumn({
               settings={settings}
               items={items}
               today={today}
+              onAdded={() => setAdding(false)}
             />
           )}
           {listed.length === 0 ? (

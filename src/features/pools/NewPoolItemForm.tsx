@@ -26,6 +26,8 @@ interface Props {
   draftKey: string;
   /** 截止日期最早能选哪天 */
   today: DateString;
+  /** 加好了（存上、或者进了待传队列）：看板里的添加框收起来（v0.5 1.2） */
+  onAdded?: () => void;
 }
 
 /**
@@ -63,6 +65,7 @@ export function NewPoolItemForm({
   items,
   draftKey,
   today,
+  onAdded,
 }: Props) {
   const [draft, setDraft] = useRestoredState(draftKey, newDraft, isDraft);
   const { id, title, note, url } = draft;
@@ -75,7 +78,10 @@ export function NewPoolItemForm({
   const { add, busy, dialog } = usePoolAdd({
     settings,
     items,
-    onAdded: () => setDraft(newDraft()),
+    onAdded: () => {
+      setDraft(newDraft());
+      onAdded?.();
+    },
   });
 
   function handleSubmit(event: FormEvent) {

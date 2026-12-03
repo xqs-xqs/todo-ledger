@@ -22,7 +22,7 @@ interface Props {
 }
 
 /**
- * 看板里的“周期事项”一列：列头写在用的有几条（不设上限），“+”展开新建表单，加完不收；下面是倒计时。
+ * 看板里的“周期事项”一列：列头写在用的有几条（不设上限），“+”展开新建表单，加完就收起（v0.5 1.2）；下面是倒计时。
  * 不能拖：周期事项不是池子里的条目，进日程是到了提醒日自动进的。
  */
 export function RecurringColumn({
@@ -75,6 +75,7 @@ export function RecurringColumn({
           today={today}
           settings={settings}
           draftKey="draft:recurring:board"
+          onAdded={() => setAdding(false)}
         />
       )}
       <RecurringBody
