@@ -804,9 +804,13 @@ export const copy = {
       renew: "为什么续期？",
       archive: "为什么归档？",
     },
-    input: "输入新标签，或从下面选一个",
+    input: "输入新标签，或从下面选几个",
     create: (name: string) => `新建「${name}」`,
     empty: "还没有标签，在上面输入一个",
+    /** 说明框（v0.5）：选了标签可以不写 */
+    note: "说明：这一次的具体情况",
+    atLeastOne: "选标签或写说明，至少一样",
+    confirm: "确定",
     loadFailed: "标签没加载出来",
     back: "返回",
     /** 合并（v0.2，M40）：设置页里的一块 */

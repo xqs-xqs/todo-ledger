@@ -4,7 +4,8 @@ import { Button } from "@/components/ui/button";
 import { copy } from "@/copy";
 import { oldestInPool, type Eviction } from "@/domain/pools";
 import type { Item, NewTag, Pool, Settings } from "@/domain/types";
-import { TagPicker } from "@/features/today/TagPicker";
+import { ReasonPicker } from "@/features/today/ReasonPicker";
+import { reasonOf } from "@/features/today/reasonDraft";
 
 interface Props {
   pool: Pool;
@@ -20,7 +21,7 @@ interface Props {
 
 /**
  * 池满时一进一出：列出池子里最旧的几条（条数是设置里的 pool_full_list_size），
- * 当场完成一条，或者选标签放弃一条。
+ * 当场完成一条，或者交代原因放弃一条。
  */
 export function EvictPicker({
   pool,
@@ -41,13 +42,13 @@ export function EvictPicker({
             {abandoning.title}
           </p>
         </div>
-        <TagPicker
+        <ReasonPicker
           action="abandon"
           busy={busy}
-          onPick={(tag, create) =>
+          onConfirm={(draft) =>
             void onEvict(
-              { item: abandoning, action: "abandon", tags: [tag.id] },
-              create ? [create] : [],
+              { item: abandoning, action: "abandon", ...reasonOf(draft) },
+              draft.creates,
             ).then(() => setAbandoning(null))
           }
         />

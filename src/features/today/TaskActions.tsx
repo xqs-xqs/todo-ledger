@@ -32,7 +32,8 @@ import {
   splitTask,
   type SplitPart,
 } from "@/domain/schedule";
-import type { Item, NewTag, Settings, Tag } from "@/domain/types";
+import type { Reason } from "@/domain/reason";
+import type { Item, NewTag, Settings } from "@/domain/types";
 import { DeleteButton } from "@/features/deletion/DeleteButton";
 import { DeleteRecurringButton } from "@/features/deletion/DeleteRecurringButton";
 import { EditItemForm } from "@/features/pools/EditItemForm";
@@ -45,9 +46,10 @@ import { EvictPicker } from "@/features/pools/EvictPicker";
 import { useSubmit } from "@/hooks/useSubmit";
 import { formatShortDate } from "@/lib/format";
 
+import { ReasonPicker } from "./ReasonPicker";
+import { reasonOf, type ReasonDraft } from "./reasonDraft";
 import { SplitForm } from "./SplitForm";
 import { newSplitPart } from "./splitParts";
-import { TagPicker } from "./TagPicker";
 
 type TagAction = "reschedule" | "defer" | "split" | "return" | "abandon";
 
@@ -57,9 +59,10 @@ export type Step =
   | { kind: "edit" }
   | { kind: "move" }
   | { kind: "split" }
-  | { kind: "tag"; action: TagAction }
-  /** 放回时池子满了：选好的放回标签留着，先腾出一条 */
-  | { kind: "evict"; tag: Tag; create: NewTag | null };
+  /** 交代原因；initial 是腾名额前已经填好的 */
+  | { kind: "tag"; action: TagAction; initial?: ReasonDraft }
+  /** 放回时池子满了：填好的放回原因留着，先腾出一条 */
+  | { kind: "evict"; reason: ReasonDraft };
 
 interface Props {
   item: Item;
@@ -80,9 +83,9 @@ const MENU: Step = { kind: "menu" };
 /**
  * 任务的操作：编辑、挪日期、顺延、拆分、放回事项池、放弃。卡片上先出菜单（编辑、挪日期、拆分、放回、放弃），
  * 收尾里直接从某一步开始。编辑只改文字，不要标签，失败时对话框不关、改到一半的内容留着。
- * 挪日期先选日子：到期前算调整计划，直接提交；到期后算改期，再选标签。
- * 拆分先写子任务再选标签。顺延、放回、放弃直接选标签；放回时池子满了，再在池子里完成或放弃一条，一起提交。
- * 选中标签就提交。失败时对话框不关，选好的日期、写好的子任务都留着。
+ * 挪日期先选日子：到期前算调整计划，直接提交；到期后算改期，再交代原因。
+ * 拆分先写子任务再交代原因。顺延、放回、放弃直接交代原因；放回时池子满了，再在池子里完成或放弃一条，一起提交。
+ * 交代原因是选标签、写说明，点“确定”提交（v0.5 2.2）。失败时对话框不关，选好的日期、写好的子任务、原因都留着。
  * 周期事项的那一期没有拆分、放回（domain 也拒绝）；放弃就是跳过这一期，提示下一期哪天到期。
  * 建了以后没处理过的，菜单最下面有“删除”（v0.3 M53），点两次确认；
  * 周期事项那一期没动过的，删除是删整条周期事项（M54），确认时写明。
@@ -164,50 +167,48 @@ export function TaskActions({
     await run(result);
   }
 
-  function actionResult(action: TagAction, tag: string) {
-    const tags = [tag];
+  function actionResult(action: TagAction, reason: Reason) {
     switch (action) {
       case "reschedule":
-        return moveTask(item, { date, tags }, ctx());
+        return moveTask(item, { date, ...reason }, ctx());
       case "defer":
-        return deferTask(item, { tags }, ctx());
+        return deferTask(item, reason, ctx());
       case "split":
-        return splitTask(item, { parts, tags }, ctx());
+        return splitTask(item, { parts, ...reason }, ctx());
       case "return":
-        return returnToPool(item, { tags }, poolCtx());
+        return returnToPool(item, reason, poolCtx());
       case "abandon":
-        return abandonTask(item, { tags }, ctx());
+        return abandonTask(item, reason, ctx());
     }
   }
 
-  async function pickTag(action: TagAction, tag: Tag, create: NewTag | null) {
-    const result = actionResult(action, tag.id);
+  async function confirmReason(action: TagAction, draft: ReasonDraft) {
+    const result = actionResult(action, reasonOf(draft));
     if (!result.ok && result.reason === "pool_full") {
-      setStep({ kind: "evict", tag, create });
+      setStep({ kind: "evict", reason: draft });
       return;
     }
     const saved = await run(result, {
-      tags: create ? [create] : [],
-      retry: () => void pickTag(action, tag, create),
+      tags: draft.creates,
+      retry: () => void confirmReason(action, draft),
     });
     if (saved) finish(successMessage(action, result));
   }
 
   /** 放回满了的池子：先腾出选中的那条，和放回一起提交；超出上限不止一条时只腾这一条 */
   async function returnWithEviction(
-    tag: Tag,
-    create: NewTag | null,
+    draft: ReasonDraft,
     evict: Eviction,
     evictTags: NewTag[],
   ) {
-    const result = returnToPool(item, { tags: [tag.id] }, poolCtx(), evict);
+    const result = returnToPool(item, reasonOf(draft), poolCtx(), evict);
     if (!result.ok && result.reason === "pool_full") {
       await run(evictItem(evict, poolCtx()), { tags: evictTags });
       return;
     }
     const saved = await run(result, {
-      tags: [...(create ? [create] : []), ...evictTags],
-      retry: () => void returnWithEviction(tag, create, evict, evictTags),
+      tags: [...draft.creates, ...evictTags],
+      retry: () => void returnWithEviction(draft, evict, evictTags),
     });
     if (saved) finish(copy.task.returned(poolName));
   }
@@ -241,7 +242,7 @@ export function TaskActions({
   function back() {
     const previous: Step =
       step.kind === "evict"
-        ? { kind: "tag", action: "return" }
+        ? { kind: "tag", action: "return", initial: step.reason }
         : step.kind !== "tag"
           ? MENU
           : step.action === "reschedule"
@@ -420,11 +421,12 @@ export function TaskActions({
         )}
 
         {step.kind === "tag" && (
-          <TagPicker
+          <ReasonPicker
             action={step.action}
             // 放回要先知道池子满没满
             busy={busy || (step.action === "return" && pooled.isPending)}
-            onPick={(tag, create) => void pickTag(step.action, tag, create)}
+            initial={step.initial}
+            onConfirm={(draft) => void confirmReason(step.action, draft)}
           />
         )}
 
@@ -435,7 +437,7 @@ export function TaskActions({
             settings={settings}
             busy={busy}
             onEvict={(evict, tags) =>
-              returnWithEviction(step.tag, step.create, evict, tags)
+              returnWithEviction(step.reason, evict, tags)
             }
             onBack={back}
           />
