@@ -1,6 +1,6 @@
 # Windows 安装包：在 Actions 页面手动运行，安装包在这次运行页面底部的 Artifacts 里。
 # 外壳加载的网址：有仓库变量 APP_URL 就用它（本机运行时是 http://127.0.0.1:8091，见 docs/deploy.md 的“本机运行”），
-# 没有就是 https://<APP_DOMAIN>。
+# 没有就是 https://<APP_DOMAIN>（APP_DOMAIN 是密钥，日志里显示成 ***）。
 # 改了 src-tauri/ 的 PR 也会跑一遍，确认格式和编译没问题（PR 里不上传安装包）。
 name: 桌面安装包
 
@@ -21,12 +21,12 @@ jobs:
     runs-on: windows-latest
     env:
       # 有 APP_URL 用它，没有就用 APP_DOMAIN 拼；两个都没设时是空的
-      APP_URL: ${{ vars.APP_URL || (vars.APP_DOMAIN && format('https://{0}', vars.APP_DOMAIN)) || '' }}
+      APP_URL: ${{ vars.APP_URL || (secrets.APP_DOMAIN && format('https://{0}', secrets.APP_DOMAIN)) || '' }}
     steps:
       - name: 检查配置
         if: github.event_name == 'workflow_dispatch' && env.APP_URL == ''
         run: |
-          echo "::error::缺少仓库变量：本机运行设 APP_URL（见 docs/deploy.md 的“本机运行”），用服务器设 APP_DOMAIN（第 7 步）"
+          echo "::error::缺少配置：本机运行设仓库变量 APP_URL（见 docs/deploy.md 的“本机运行”），用服务器设密钥 APP_DOMAIN（第 7 步）"
           exit 1
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7

@@ -284,10 +284,10 @@ echo "你的域名 $(cut -d' ' -f1,2 /etc/ssh/ssh_host_ed25519_key.pub)"
 
 在仓库的 Settings → Secrets and variables → Actions 里：
 
-1. **Secrets** → New repository secret，加两个：
+1. **Secrets** → New repository secret，加三个：
    - `DEPLOY_SSH_KEY`：私钥文件的全部内容。**Windows** 里 `Get-Content $HOME\.ssh\todo-ledger-deploy -Raw | Set-Clipboard` 复制，再粘贴。
    - `DEPLOY_KNOWN_HOSTS`：上一步最后那条命令输出的一整行。发布时只认这个指纹，服务器被冒充时会拒绝连接。
-2. **Variables** → New repository variable：`APP_DOMAIN`，值是域名本身（不带 `https://`）。桌面安装包也用它。
+   - `APP_DOMAIN`：域名本身（不带 `https://`）。桌面安装包也用它。它不是密码，放进 Secrets 是为了不出现在运行日志里：Variables 的值会原样印在日志里，仓库公开后谁都看得到；Secrets 的值会被打成 `***`。以前放在 Variables 里的，在 Secrets 里加好后把那个变量删掉。
 
 密钥放在仓库级，意思是这个仓库里任何分支上的 workflow 都能读到它，不只是 main 上的“发布”。所以往仓库推分支的人（或工具）改一下 workflow 就能拿到部署钥匙，不用等合并。仓库只有自己在用时，这一点可以接受。
 
@@ -327,7 +327,7 @@ sudo journalctl -u todo-ledger -n 100
 3. **在服务器后台上传并恢复。** 打开 `https://你的域名/_/` → Settings → Backups → 上传，选刚才那份 zip（30 MB 左右的备份能直接传，实测过 45 MB）。传完点它右边的恢复，按提示输入名字确认。PocketBase 换上数据后自己重启，后台过几秒自己刷新。
 4. **用本机的账号登录。** 恢复的是整个数据库，超级管理员和应用账号也一起换成了本机的：第 9 步在服务器上建的超级管理员没了，后台用本机后台的邮箱和密码登录；应用（网页、iPhone）用本机的应用账号登录。忘了密码见“忘了密码”，服务器上的命令写在第 9 步。
 5. **核对。** 两边后台各点开 `items`、`events`、`tags`，列表上面写着一共几条，两边一样就是全过去了。再打开 `https://你的域名`，今天的任务、各个池子和本机看到的一样。iPhone 上用 Safari 打开，分享 → 添加到主屏幕。
-6. **外壳改成指向域名。** GitHub 仓库 → Settings → Secrets and variables → Actions → Variables，删掉 `APP_URL`（`APP_DOMAIN` 留着）。然后按“电脑上的安装包”重新打安装包；装之前先从托盘退出正在用的那个（它会关掉本机的 PocketBase），直接装在上面，不用先卸载。打开后登录一次。窗口的大小、位置还在；停在的页面、写了一半的字不在了，这些是网页存的，跟着网址走，换了网址就从头开始。
+6. **外壳改成指向域名。** GitHub 仓库 → Settings → Secrets and variables → Actions → Variables，删掉 `APP_URL`（Secrets 里的 `APP_DOMAIN` 留着）。然后按“电脑上的安装包”重新打安装包；装之前先从托盘退出正在用的那个（它会关掉本机的 PocketBase），直接装在上面，不用先卸载。打开后登录一次。窗口的大小、位置还在；停在的页面、写了一半的字不在了，这些是网页存的，跟着网址走，换了网址就从头开始。
 
 搬完以后：
 
@@ -381,7 +381,7 @@ sudo journalctl -u todo-ledger -n 100
 
 ## 电脑上的安装包
 
-外壳加载的网址在打安装包时定下：设了仓库变量 `APP_URL`（本机运行）就是它，没设就是 `https://你的域名`（`APP_DOMAIN`）。用服务器时要先让网页能用，再打安装包。
+外壳加载的网址在打安装包时定下：设了仓库变量 `APP_URL`（本机运行）就是它，没设就是 `https://你的域名`（密钥 `APP_DOMAIN`）。用服务器时要先让网页能用，再打安装包。
 
 1. GitHub 仓库 → Actions → 左边选“桌面安装包” → Run workflow。第一次要编译十几分钟，以后有缓存会快一些。
 2. 跑完后在这次运行的页面底部 Artifacts 里下载 `todo-ledger-windows`，解压出 `.exe` 安装包，双击安装。

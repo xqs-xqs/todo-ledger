@@ -20,7 +20,8 @@ jobs:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     env:
-      APP_DOMAIN: ${{ vars.APP_DOMAIN }}
+      # 域名放在密钥里而不是变量里：变量的值会原样印在日志里，密钥会被打成 ***
+      APP_DOMAIN: ${{ secrets.APP_DOMAIN }}
     steps:
       - name: 检查配置
         env:
