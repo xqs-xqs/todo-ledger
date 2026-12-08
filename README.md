@@ -4,7 +4,7 @@
 
 > 一本给拖延记账的待办账本：没做完的事不会消失，每一次顺延、改期、放弃都记在账上。
 
-![Status](https://img.shields.io/badge/status-in%20daily%20use%20%C2%B7%20v0.4%20done-blue)
+![Status](https://img.shields.io/badge/status-in%20daily%20use%20%C2%B7%20v0.5%20done-blue)
 ![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white)
 ![React](https://img.shields.io/badge/React-20232A?logo=react&logoColor=61DAFB)
 ![PocketBase](https://img.shields.io/badge/PocketBase-B8DBE4?logo=pocketbase&logoColor=black)
@@ -13,6 +13,11 @@
 
 </div>
 
+## 截图
+
+<p align="center"><img src="docs/images/desktop.png" alt="电脑上的组合视图：左边事项池看板，右边今天和明天" width="100%"></p>
+
+<p align="center"><sub>组合视图：左边事项池，右边今天和明天 · 数据是编的示例</sub></p>
 
 ## 动机
 
@@ -108,9 +113,15 @@
 - 改了界面的，AI 用 Playwright 在 Chromium 里按“验证”一栏走一遍。模拟不了的（iPhone 的 Safari、Windows 外壳）记成“要在真机上确认”。
 - 端到端验证由我来做：在 iPhone 和 Windows 程序上按“验证”一栏从头到尾走一遍。
 
-### 6. 交付：PR 说明加我读 diff
+### 6. 交付：先说人话，再给技术细节
 
-- PR 说明只写三样：改了什么、怎么验证、自行决定的 PRD 缺口。提交和 PR 里不提 AI，不写会话网址。
+- 阶段做完后的回复和 PR 说明按固定顺序写，前面用大白话，我一眼能看懂：
+  1. 一句话：做完了什么，打开应用会看到什么变化。
+  2. 用起来有什么变化：几条，不提文件名、函数名。
+  3. 要我决定或注意的：和我原来设想不一样、AI 自己定下的地方，一条都不能省。
+  4. 怎么试：2–3 步我能亲手做的检查；改了界面附截图。
+- 技术细节放在最后：改了什么、怎么验证、自行决定的 PRD 缺口。它给下一个会话的 AI 读，也给我想深入复查时看。
+- 提交和 PR 里不提 AI，不写会话网址。
 - 我读 diff、按验证步骤试过再合并。服务器发布和 Windows 安装包都由 GitHub Actions 手动触发。
 
 ### 7. 沉淀：定下的事和踩过的坑留在仓库里

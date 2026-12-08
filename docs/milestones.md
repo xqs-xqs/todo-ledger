@@ -82,7 +82,7 @@ v0.5 阶段 2 · 交代原因（做完了，PR 开着）。合并后 v0.5 就做
 - **部署**（M12，步骤见 [`deploy.md`](deploy.md)）：
   - 服务器上的目录是 `/opt/todo-ledger/`，也是 `todo-ledger` 用户的家目录。服务以这个非 root 用户运行，systemd 只给它绑定 80 / 443 端口的权限（`deploy/todo-ledger.service`）；它用 sudo 只能启停这一个服务（`deploy/todo-ledger.sudoers`）。部署用的 SSH 钥匙在 `authorized_keys` 里带 `restrict`，只能执行命令和传文件。
   - 发布包由 `scripts/release.ts` 在 GitHub 的 Linux 机器上生成：PocketBase 程序（就是 `ensurePocketBase` 下载校验的那份，所以服务器和本机版本一致）、迁移、钩子、`dist/`，加上 `pb.sh`。`pb.sh` 的参数用 `pocketBaseArgs` 生成，进到发布包目录后全用相对路径。
-  - 发布 workflow（`.github/workflows/deploy.yml`）手动触发，只在 `main` 上运行（防手滑）。域名是仓库变量 `APP_DOMAIN`（桌面安装包也用）。服务器上的步骤在 `deploy/remote-deploy.sh`，由 workflow 经 SSH 传进去执行：解压到 `releases/<版本号>/`，写 `app.env`，停服务，打发布前备份，把 `current` 指向新版本，启动。停服务之后不管脚本怎么退出（出错、连接断开），都会把服务启动回来。最后从 GitHub 访问 `https://域名/api/health` 确认。
+  - 发布 workflow（`.github/workflows/deploy.yml`）手动触发，只在 `main` 上运行（防手滑）。域名是仓库密钥 `APP_DOMAIN`（桌面安装包也用）：它不是密码，放进密钥是为了日志里显示成 `***`，仓库公开后别人看不到（原来是仓库变量，会原样印在日志里）。服务器上的步骤在 `deploy/remote-deploy.sh`，由 workflow 经 SSH 传进去执行：解压到 `releases/<版本号>/`，写 `app.env`，停服务，打发布前备份，把 `current` 指向新版本，启动。停服务之后不管脚本怎么退出（出错、连接断开），都会把服务启动回来。最后从 GitHub 访问 `https://域名/api/health` 确认。
   - 密钥是仓库级的（GitHub Free）：仓库里任何分支上的 workflow 都读得到，不只是 main 上的“发布”。要限制成只有 main 能用，得用 Environments，私有仓库需要 Pro，改法写在 `deploy.md` 第 7 步。
   - 不在发布前跑测试：合并进 main 之前 CI 已经跑过。
   - 留最近 3 个版本（回退用）、10 份发布前备份。
