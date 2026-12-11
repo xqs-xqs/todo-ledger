@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { copy } from "@/copy";
-import { newRecordId } from "@/data/ids";
+import { newRecordId, unusedId } from "@/data/ids";
 import { isAiSource } from "@/domain/links";
 import { POOL_FIELDS } from "@/domain/pools";
 import type { DateString } from "@/domain/dates";
@@ -89,8 +89,11 @@ export function NewPoolItemForm({
 
   function handleSubmit(event: FormEvent) {
     event.preventDefault();
+    // 旧草稿的 id 已经被存上的那条用了：换新的，存回草稿，重试时沿用
+    const submitId = unusedId(id, items);
+    if (submitId !== id) set({ id: submitId });
     void add({
-      id,
+      id: submitId,
       pool,
       title,
       note: fields.note ? note : "",

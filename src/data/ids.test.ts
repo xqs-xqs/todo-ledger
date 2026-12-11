@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 
-import { newRecordId } from "./ids";
+import { newRecordId, unusedId } from "./ids";
 
 test("15 位小写字母和数字，符合 PocketBase 的默认格式", () => {
   for (let i = 0; i < 100; i += 1) {
@@ -23,4 +23,12 @@ test("252 及以上的随机字节丢掉，不让前几个字符出现得更多"
       : Uint8Array.from({ length: count }, (_, i) => i);
   };
   expect(newRecordId(bytes)).toBe("abcdefghijklmno");
+});
+
+test("草稿的 id 已经有记录在用了才换新的", () => {
+  const existing = [{ id: "aaaaaaaaaaaaaaa" }, { id: "bbbbbbbbbbbbbbb" }];
+  const fresh = () => "ccccccccccccccc";
+  expect(unusedId("bbbbbbbbbbbbbbb", existing, fresh)).toBe("ccccccccccccccc");
+  expect(unusedId("ddddddddddddddd", existing, fresh)).toBe("ddddddddddddddd");
+  expect(unusedId("ddddddddddddddd", [], fresh)).toBe("ddddddddddddddd");
 });

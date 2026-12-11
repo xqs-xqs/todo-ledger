@@ -21,3 +21,17 @@ export function newRecordId(
   }
   return id;
 }
+
+/**
+ * 草稿里存着的 id 已经有记录在用了，就换一个新的。
+ * 这样的草稿是存上之后没清掉的旧草稿：以前看板里的添加框加完就收起，清空的草稿没来得及存进本机。
+ * 拿它提交，服务器报 id 重复，应用当作“上一次其实存上了”，提示加好了却什么也没加。
+ * 只比本机已经取到的记录：没有它的（比如已经从池子排进了日程）认不出来。
+ */
+export function unusedId(
+  id: string,
+  existing: readonly { id: string }[],
+  fresh: () => string = newRecordId,
+): string {
+  return existing.some((record) => record.id === id) ? fresh() : id;
+}

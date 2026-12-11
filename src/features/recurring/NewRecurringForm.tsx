@@ -3,7 +3,8 @@ import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { copy } from "@/copy";
-import { newRecordId } from "@/data/ids";
+import { newRecordId, unusedId } from "@/data/ids";
+import { useRecurring } from "@/data/queries";
 import type { DateString } from "@/domain/dates";
 import { createRecurring } from "@/domain/recurring";
 import type { Settings } from "@/domain/types";
@@ -47,19 +48,27 @@ export function NewRecurringForm({
   });
   const [draft, setDraft] = useRestoredState(draftKey, fresh, isDraft);
   const { run, busy } = useSubmit();
+  const recurring = useRecurring();
 
-  async function handleSubmit(event?: FormEvent) {
+  // 旧草稿的 id 已经被存上的那条用了就换新的（存回草稿）；重试时传进来，沿用同一个
+  async function handleSubmit(
+    event?: FormEvent,
+    id = unusedId(draft.id, recurring.data ?? []),
+  ) {
     event?.preventDefault();
     const input = draftInput(draft, today);
     if (typeof input === "string") {
       reportRejection(input);
       return;
     }
+    if (id !== draft.id) setDraft((current) => ({ ...current, id }));
     const result = createRecurring(
-      { ...input, id: draft.id },
+      { ...input, id },
       { now: new Date(), settings },
     );
-    const saved = await run(result, { retry: () => void handleSubmit() });
+    const saved = await run(result, {
+      retry: () => void handleSubmit(undefined, id),
+    });
     if (saved) {
       toast.success(copy.recurring.form.added(input.name.trim()));
       setDraft(fresh());
