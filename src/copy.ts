@@ -624,6 +624,10 @@ export const copy = {
       pools: POOLS_NAME,
       recurring: "周期事项",
     },
+    appearance: {
+      label: "界面主题",
+      options: { original: "原版", page: "一页", ink: "行间", flick: "轻划" },
+    },
     theme: {
       label: "日夜模式",
       options: { system: "跟随系统", light: "浅色", dark: "深色" },
