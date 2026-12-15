@@ -1,0 +1,600 @@
+/* 七个日期、每个可见的池子都直接挂在同一个拖放区域里。 */
+.workspace.is-quiet:has(.panorama) {
+  --top: clamp(54px, 7.7svh, 76px);
+}
+.workspace:has(.panorama) .q-header {
+  padding-inline: max(12px, calc(2.1vw - 10px));
+}
+:where(:root[data-design]) .panorama {
+  --edge: clamp(20px, 2.1vw, 50px);
+  --gap: clamp(8px, 0.92vw, 22px);
+  --inset: clamp(7px, 0.86vw, 18px);
+  --check: 17px;
+  --indent: 25px;
+  --row-height: 49px;
+  --list-text: clamp(14px, 1.1vw, 17px);
+  --meta: clamp(12px, 0.95vw, 14px);
+  --group: clamp(16px, 1.21vw, 20px);
+  --panel-fill: var(--background);
+  --fade: color-mix(in srgb, var(--foreground) 13%, transparent);
+  --cell-radius: 0px;
+  --over: light-dark(#ac4b20, #ffa16c);
+  --muted-foreground: light-dark(#666f7c, #a3abb7);
+  display: flex;
+  flex-direction: column;
+  padding: 0 var(--edge) clamp(15px, 3.5svh, 44px);
+  height: calc(
+    100dvh - var(--top) - env(safe-area-inset-top) - env(safe-area-inset-bottom)
+  );
+  min-height: 470px;
+  max-width: 2560px;
+  margin: auto;
+  font-variant-numeric: tabular-nums;
+}
+:where(:root[data-design]) .panorama :where(h1, h2, ul, li, section, div) {
+  min-width: 0;
+}
+:where(:root[data-design]) .panorama[data-view="combo"] {
+  --inset: clamp(6px, 0.65vw, 14px);
+  --check: 16px;
+  --indent: 23px;
+  --list-text: clamp(14px, 1.05vw, 16px);
+  --row-height: 45px;
+}
+:where(:root[data-design]) .board-title,
+:where(:root[data-design]) .board-stamp,
+:where(:root[data-design]) .board-tools,
+:where(:root[data-design]) .board-tools button,
+:where(:root[data-design]) .lane-done > button,
+:where(:root[data-design]) .lane-actions,
+:where(:root[data-design]) .lane-add,
+:where(:root[data-design]) .lane-capacity,
+:where(:root[data-design]) .lane-head,
+:where(:root[data-design]) .lane-head h2 {
+  display: flex;
+  align-items: center;
+}
+:where(:root[data-design]) .board-title {
+  min-height: clamp(66px, 10svh, 102px);
+  padding-bottom: clamp(9px, 1.8svh, 23px);
+  justify-content: space-between;
+  gap: 12px;
+}
+:where(:root[data-design]) .board-stamp {
+  align-items: baseline;
+  gap: clamp(14px, 1.4vw, 28px);
+  color: var(--muted-foreground);
+  font-size: clamp(14px, 1vw, 17px);
+  white-space: nowrap;
+}
+:where(:root[data-design]) .board-stamp h1 {
+  font-size: clamp(28px, 2.3vw, 40px);
+  font-weight: 680;
+  line-height: 1.28;
+  letter-spacing: -0.045em;
+  color: var(--foreground);
+}
+:where(:root[data-design]) .board-stamp .week-total {
+  color: var(--subtle);
+}
+:where(:root[data-design]) .board-stamp .week-total::before {
+  content: "";
+  display: inline-block;
+  height: 12px;
+  width: 1px;
+  background: var(--fade);
+  margin-right: clamp(14px, 1.4vw, 28px);
+}
+:where(:root[data-design]) .board-tools {
+  gap: 5px;
+  margin-right: 0;
+}
+:where(:root[data-design]) .board-tools button,
+:where(:root[data-design]) .board-tools .book-tools[data-slot] {
+  justify-content: center;
+  gap: 7px;
+  min-height: 38px;
+  color: var(--muted-foreground);
+  border-radius: var(--pill);
+  font-size: 14px;
+  line-height: 1.5;
+  white-space: nowrap;
+  background: transparent;
+  box-shadow: none;
+  padding: 0 10px;
+  border: 0;
+}
+:where(:root[data-design]) .board-tools button svg {
+  width: 17px;
+  height: 17px;
+  stroke-width: 1.7;
+}
+:where(:root[data-design]) .board-tools button.board-review {
+  color: var(--foreground);
+}
+:where(:root[data-design]) .board-tools button.book-tools svg {
+  width: 21px;
+  height: 21px;
+}
+:where(:root[data-design]) .board-tools .board-review span {
+  color: var(--muted-foreground);
+  font-size: 13px;
+}
+:where(:root[data-design]) .board-tools button:hover,
+:where(:root[data-design]) .board-tools .book-tools[data-state="open"],
+:where(:root[data-design]) .panorama .lane-add:hover,
+:where(:root[data-design]) .panorama .lane-add[data-state="open"] {
+  background: var(--q-hover);
+  color: var(--q-accent);
+}
+
+:where(:root[data-design]) .full-board,
+:where(:root[data-design]) .day-pair,
+:where(:root[data-design]) .pool-cells,
+:where(:root[data-design]) .seven-days {
+  display: grid;
+  min-height: 0;
+  grid-auto-rows: minmax(0, 1fr);
+}
+:where(:root[data-design]) .full-board,
+:where(:root[data-design]) .seven-days,
+:where(:root[data-design]) .small-board {
+  flex: 1;
+}
+:where(:root[data-design]) .pool-cells {
+  column-gap: var(--gap);
+}
+:where(:root[data-design]) .day-pair,
+:where(:root[data-design]) .seven-days {
+  gap: var(--gap);
+}
+:where(:root[data-design]) .seven-days {
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+:where(:root[data-design]) .day-pair {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+:where(:root[data-design]) .day-pair[data-stack="true"] {
+  grid-template-columns: 1fr;
+}
+:where(:root[data-design]) .look-lane {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  position: relative;
+  isolation: isolate;
+  background: var(--panel-fill);
+  border-radius: var(--cell-radius);
+  container-type: inline-size;
+  container-name: lane;
+}
+:where(:root[data-design])
+  .panorama
+  :is(.day-pair, .pool-cells, .seven-days)
+  > .look-lane:not(:last-of-type)::after,
+:where(:root[data-design])
+  .panorama
+  .full-board
+  [data-split]:not(:hover, :focus-visible, :active)
+  > span {
+  background: var(--q-line);
+}
+:where(:root[data-design])
+  .panorama
+  :is(.day-pair:not([data-stack="true"]), .pool-cells, .seven-days)
+  > .look-lane:not(:last-of-type)::after {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  top: 0;
+  bottom: 0;
+  right: 0;
+  width: 1px;
+  background: transparent;
+  box-shadow: calc(var(--gap) / 2) 0 var(--q-line);
+}
+:where(:root[data-design])
+  .panorama
+  .pool-cells[data-columns="5"]
+  > .look-lane:nth-child(5)::after,
+:where(:root[data-design])
+  .panorama
+  .pool-cells[data-columns="4"]
+  > .look-lane:nth-child(4)::after,
+:where(:root[data-design])
+  .panorama
+  .pool-cells[data-columns="3"]
+  > .look-lane:nth-child(3)::after {
+  display: none;
+}
+:where(:root[data-design]) .panorama .full-board [data-split] {
+  z-index: 1;
+  border-radius: 4px;
+}
+:where(:root[data-design])
+  .panorama
+  .full-board
+  [data-split="combo"]:not(:hover, :focus-visible, :active)
+  > span {
+  background: var(--q-ring);
+}
+:where(:root[data-design]) .panorama .full-board [data-split]:focus-visible {
+  outline: 1px solid var(--primary-mid);
+}
+:where(:root[data-design]) .look-lane[data-drop] {
+  box-shadow: 0 0 0 2px var(--q-accent);
+  --panel-fill: color-mix(in srgb, var(--primary) 6%, var(--background));
+}
+:where(:root[data-design]) .look-lane[data-drop="full"] {
+  box-shadow: 0 0 0 2px var(--over);
+  --panel-fill: color-mix(in srgb, var(--over) 6%, var(--background));
+}
+:where(:root[data-design]) .lane-head {
+  position: relative;
+  min-height: clamp(52px, 6.7svh, 74px);
+  padding: 8px var(--inset);
+  gap: 5px 9px;
+  flex-wrap: wrap;
+  flex: none;
+}
+:where(:root[data-design]) .lane-head h2 {
+  font-size: var(--group);
+  font-weight: 640;
+  letter-spacing: -0.015em;
+  line-height: 1.32;
+  column-gap: 9px;
+  white-space: nowrap;
+  color: var(--foreground);
+}
+:where(:root[data-design]) .lane-head h2 button {
+  min-height: 32px;
+  text-align: left;
+}
+:where(:root[data-design]) .lane-head h2 button:hover {
+  color: var(--q-accent);
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+  text-decoration-color: var(--q-ring);
+}
+:where(:root[data-design]) .lane-actions {
+  margin-left: auto;
+  margin-right: -6px;
+}
+:where(:root[data-design]) .lane-actions button,
+:where(:root[data-design]) .lane-actions button[data-slot] {
+  min-width: 28px;
+  min-height: 32px;
+  width: 28px;
+  height: 32px;
+  background: transparent;
+  padding: 0;
+  border: none;
+  box-shadow: none;
+  justify-content: center;
+  color: var(--muted-foreground);
+  border-radius: 8px;
+}
+:where(:root[data-design]) .lane-actions button svg {
+  width: 17px;
+  height: 17px;
+  stroke-width: 1.75;
+}
+:where(:root[data-design]) .lane-capacity {
+  gap: 5px;
+}
+:where(:root[data-design]) .lane-capacity .book-count {
+  font: normal 440 var(--meta)/1.4 var(--font-sans);
+  gap: 2px;
+  font-variant-numeric: tabular-nums;
+}
+:where(:root[data-design]) .lane-capacity .book-count > span {
+  color: inherit;
+  font-weight: inherit;
+}
+:where(:root[data-design]) .lane-capacity .book-count > i {
+  color: inherit;
+  opacity: 0.7;
+}
+:where(:root[data-design]) .lane-capacity .book-count[data-full] {
+  color: var(--over);
+  font-weight: 610;
+}
+:where(:root[data-design]) .lane-capacity .book-count > b {
+  font-weight: inherit;
+  margin-left: 2px;
+}
+:where(:root[data-design]) .lane-capacity .book-ring {
+  width: 15px;
+  height: 15px;
+  color: var(--q-accent);
+  flex: none;
+}
+:where(:root[data-design]) .lane-capacity .book-ring[data-full] {
+  color: var(--over);
+}
+:where(:root[data-design]) .lane-scroll {
+  min-height: 0;
+  flex: 1;
+  overflow: auto;
+  overflow-x: hidden;
+  scrollbar-width: thin;
+  scrollbar-color: var(--fade) transparent;
+  padding: 0 var(--inset) 10px;
+  scroll-padding-block: 12px;
+}
+:where(:root[data-design]) .lane-scroll:is(:hover, :focus-within) {
+  scrollbar-color: var(--q-ring) transparent;
+}
+:where(:root[data-design]) .lane-empty {
+  display: block;
+  padding: 11px 0;
+  width: 100%;
+  text-align: left;
+  color: var(--muted-foreground);
+  font-size: var(--meta);
+}
+:where(:root[data-design]) .lane-empty:hover,
+:where(:root[data-design]) .lane-done button:hover {
+  color: var(--primary);
+}
+:where(:root[data-design]) .lane-done {
+  padding-top: 14px;
+}
+:where(:root[data-design]) .lane-done > button {
+  font-size: var(--meta);
+  color: var(--muted-foreground);
+  gap: 6px;
+  min-height: 32px;
+}
+:where(:root[data-design]) .lane-done > button svg {
+  width: 14px;
+  height: 14px;
+  transition: transform var(--trans);
+}
+:where(:root[data-design]) .lane-done > button[aria-expanded="false"] svg {
+  transform: rotate(-90deg);
+}
+:where(:root[data-design]) .look-lane[data-kind="day"] .lane-head {
+  align-content: center;
+  padding: 11px var(--inset) 13px;
+  min-height: 79px;
+  gap: 4px 9px;
+}
+:where(:root[data-design]) .look-lane[data-kind="day"] h2 {
+  flex-basis: 100%;
+  padding-right: 19px;
+  font-size: calc(var(--group) + 1px);
+  column-gap: 7px;
+}
+:where(:root[data-design]) .lane-head :is(time, .date-weekday) {
+  font: normal 450 var(--meta)/1.4 var(--font-sans);
+  letter-spacing: 0;
+  color: var(--muted-foreground);
+}
+:where(:root[data-design]) .look-lane[data-kind="day"] .lane-actions {
+  position: absolute;
+  top: 7px;
+  right: var(--inset);
+}
+:where(:root[data-design]) .look-lane[data-today] .date-name {
+  color: var(--q-accent);
+}
+:where(:root[data-design]) .look-lane[data-kind="day"] .lane-head::after {
+  content: "";
+  position: absolute;
+  bottom: 1px;
+  left: var(--inset);
+  right: var(--inset);
+  height: 1px;
+  background: var(--fade);
+}
+:where(:root[data-design]) .look-lane[data-today] .lane-head::after {
+  background: var(--q-accent);
+  height: 2px;
+}
+:where(:root[data-design]) .look-lane[data-kind="day"] .lane-scroll {
+  padding-top: 4px;
+}
+:where(:root[data-design]) .panorama[data-view="week"] {
+  --row-height: 56px;
+  --list-text: clamp(14px, 1.12vw, 17px);
+}
+:where(:root[data-design]) .panorama[data-view="week"] .lane-head {
+  min-height: 88px;
+}
+:where(:root[data-design]) .panorama[data-view="week"] .lane-head h2 {
+  font-size: clamp(17px, 1.35vw, 22px);
+}
+:where(:root[data-design]) .panorama[data-view="week"] .lane-head time {
+  font-size: clamp(13px, 1vw, 16px);
+}
+:where(:root[data-design]) .look-lane[data-kind="day"] .lane-capacity:before {
+  content: attr(data-caption);
+  font-size: var(--meta);
+  color: var(--muted-foreground);
+}
+@container lane (max-width:195px) {
+  :where(:root[data-design]) .lane-head .date-weekday {
+    display: none;
+  }
+  :where(:root[data-design]) .lane-head {
+    column-gap: 6px;
+  }
+  :where(:root[data-design])
+    .lane-head:has([data-slot="button"])
+    .lane-capacity,
+  :where(:root[data-design])
+    .lane-head:has(.book-count[data-full])
+    .lane-capacity {
+    order: 3;
+    flex-basis: 100%;
+  }
+  :where(:root[data-design])
+    .look-lane[data-kind="day"]
+    .lane-head:has([data-slot="button"])
+    .lane-actions {
+    top: auto;
+    bottom: 6px;
+  }
+}
+@container lane (max-width:152px) {
+  :where(:root[data-design]) .lane-head h2 {
+    font-size: 15px;
+  }
+  :where(:root[data-design]) .lane-head {
+    column-gap: 5px;
+  }
+  :where(:root[data-design]) .lane-capacity .book-count {
+    font-size: 12px;
+    gap: 1px;
+  }
+  :where(:root[data-design]) .lane-capacity .book-ring {
+    width: 13px;
+    height: 13px;
+  }
+  :where(:root[data-design]) .lane-capacity {
+    gap: 3px;
+  }
+}
+@container lane (max-width:136px) {
+  :where(:root[data-design]) .lane-head {
+    row-gap: 0;
+    padding-block: 6px 9px;
+  }
+  :where(:root[data-design]) .lane-head .lane-capacity {
+    order: 3;
+    flex-basis: 100%;
+  }
+  :where(:root[data-design]) .look-lane[data-kind="day"] h2 {
+    column-gap: 4px;
+    font-size: 15px;
+  }
+  :where(:root[data-design]) .lane-head .lane-actions button {
+    min-width: 24px;
+    width: 24px;
+  }
+  :where(:root[data-design])
+    .look-lane[data-kind="day"]
+    .lane-head
+    .lane-actions {
+    top: auto;
+    bottom: 6px;
+  }
+}
+
+:root[data-design="ink"] .panorama {
+  --check: 14px;
+  --indent: 22px;
+  --muted-foreground: light-dark(#646468, #a7a7ac);
+  --over: var(--q-amber);
+}
+[data-design="ink"] .board-stamp {
+  font-family: var(--serif);
+  letter-spacing: 0.05em;
+}
+[data-design="ink"] .board-stamp h1 {
+  font-size: clamp(31px, 2.6vw, 44px);
+  letter-spacing: 0.07em;
+  font-weight: 600;
+}
+[data-design="ink"] .board-title {
+  border-bottom: 1.5px solid var(--foreground);
+}
+[data-design="ink"] .lane-head h2 {
+  letter-spacing: 0.015em;
+  font-weight: 640;
+}
+[data-design="ink"] .head-rule {
+  position: absolute;
+  inset: auto var(--inset) 0;
+  height: 1px;
+  background: var(--q-line);
+}
+[data-design="ink"] .head-rule > i {
+  height: 1.5px;
+  display: block;
+  background: var(--foreground);
+}
+[data-design="ink"] [data-full] .head-rule > i {
+  background: var(--over);
+}
+[data-design="ink"] .look-lane[data-kind="day"] .lane-head:after {
+  display: none;
+}
+[data-design="ink"] .look-lane[data-today] .lane-head {
+  background: var(--q-hover);
+}
+[data-design="ink"] .panorama .look-lane::after {
+  display: none;
+}
+[data-design="ink"] .panorama .lane-add svg {
+  stroke-width: 1.35;
+}
+[data-design="ink"] .panorama .board-tools button {
+  font-family: var(--serif);
+  color: var(--foreground);
+}
+[data-design="ink"] .panorama .lane-head time {
+  font-family: var(--serif);
+  font-size: 14px;
+}
+
+[data-design="flick"] .panorama {
+  --panel-fill: var(--card);
+  --cell-radius: clamp(13px, 1.25vw, 24px);
+  --muted-foreground: light-dark(#596c83, #afc0d5);
+}
+[data-design="flick"] .panorama .look-lane:not([data-drop]) {
+  box-shadow:
+    0 1px 4px light-dark(#132d4810, #0003),
+    0 0 0 1px light-dark(#172e4304, #ccc1);
+}
+[data-design="flick"] .panorama .look-lane::after {
+  display: none;
+}
+[data-design="flick"] .look-lane:not([data-kind="day"]) .lane-head:after {
+  content: "";
+  position: absolute;
+  inset: auto var(--inset) 0;
+  height: 1px;
+  background: var(--q-line);
+}
+[data-design="flick"] .lane-head {
+  gap: 6px;
+  min-height: 55px;
+}
+[data-design="flick"] .lane-head h2 {
+  font-weight: 650;
+}
+[data-design="flick"] .lane-capacity .book-ring {
+  order: -1;
+}
+[data-design="flick"] .look-lane[data-kind="day"] .lane-capacity:before {
+  display: none;
+}
+[data-design="flick"] .look-lane .lane-add {
+  color: var(--q-accent);
+}
+[data-design="flick"]
+  .panorama
+  .full-board
+  [data-split]:not(:hover, :focus-visible, :active)
+  > span {
+  background: transparent;
+}
+[data-design="flick"] .look-lane[data-kind="day"] .lane-head:after {
+  height: 1px;
+  background: var(--q-line);
+}
+[data-design="flick"] .look-lane[data-today] .lane-head:after {
+  background: var(--q-accent);
+}
+[data-design="flick"] .look-lane .lane-scroll {
+  padding-inline: 0;
+}
+[data-design="flick"] .look-lane :is(.lane-empty, .lane-done > button) {
+  padding-inline: var(--inset);
+}
+[data-design="flick"] .look-lane .lane-scroll > .pool-entry {
+  margin-inline: var(--inset);
+}

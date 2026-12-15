@@ -1,0 +1,1120 @@
+.workspace.is-quiet[data-page="weekly"] {
+  --top: clamp(54px, 7.7svh, 76px);
+}
+:where(:root[data-design]) .weekly-page {
+  width: min(1180px, 100% - clamp(56px, 11vw, 156px));
+  margin: auto;
+  padding-block: clamp(11px, 2.4svh, 42px) 88px;
+}
+:where(:root[data-design]) .report {
+  --space: clamp(24px, 3.35vw, 54px);
+  --unit: clamp(22px, 3svh, 38px);
+  --soft-line: color-mix(in srgb, var(--foreground) 12%, transparent);
+  --graphic: light-dark(#377ddb, #84b7fb);
+  --muted: light-dark(#edf0f4, #2c3139);
+  color: var(--foreground);
+  text-align: left;
+  font-variant-numeric: tabular-nums;
+}
+:where(:root[data-design]) .report[aria-busy="true"] {
+  opacity: 0.66;
+}
+:where(:root[data-design]) .report :where(div, p, li, ul, table, section) {
+  min-width: 0;
+}
+:where(:root[data-design]) .report-head,
+:where(:root[data-design]) .report .report-dates,
+:where(:root[data-design]) .report .week-turns,
+:where(:root[data-design]) .week-turns button,
+:where(:root[data-design]) .report section h2,
+:where(:root[data-design]) .report-info,
+:where(:root[data-design]) .byday-title,
+:where(:root[data-design]) .details-wrap > header,
+:where(:root[data-design]) .details-wrap > header button,
+:where(:root[data-design]) .report-metric p,
+:where(:root[data-design]) .report-calendar h2 {
+  display: flex;
+  align-items: center;
+}
+:where(:root[data-design]) .report-head {
+  gap: 15px;
+  min-height: 44px;
+  padding-bottom: 21px;
+  border-bottom: 1px solid var(--soft-line);
+  scroll-margin-top: 20px;
+  outline: none;
+}
+:where(:root[data-design]) .report-head .report-back {
+  margin-left: -9px;
+  margin-right: -8px;
+  min-width: 35px;
+  width: 35px;
+  color: var(--muted-foreground);
+}
+:where(:root[data-design]) .report-head .report-back:hover {
+  background: var(--q-hover);
+  color: var(--foreground);
+}
+:where(:root[data-design]) .report-head h1 {
+  font-weight: 665;
+  font-size: clamp(30px, 2.55vw, 40px);
+  letter-spacing: -0.035em;
+  line-height: 1.32;
+}
+:where(:root[data-design]) .report .report-dates {
+  font-size: 17px;
+  line-height: 1.4;
+  color: var(--subtle);
+  font-weight: 450;
+  gap: 14px;
+  white-space: nowrap;
+  margin-top: 4px;
+}
+:where(:root[data-design]) .report-dates .current-period {
+  color: var(--primary);
+  font-size: 14px;
+}
+:where(:root[data-design]) .week-turns {
+  margin: 0 0 0 auto;
+  gap: 12px;
+}
+:where(:root[data-design]) .week-turns button {
+  gap: 4px;
+  font-size: 14px;
+  line-height: 1.2;
+  min-height: 41px;
+  color: var(--subtle);
+  padding: 0 10px;
+  border-radius: var(--pill);
+  white-space: nowrap;
+}
+:where(:root[data-design]) .week-turns button svg,
+:where(:root[data-design]) .details-wrap > header button svg {
+  width: 17px;
+  height: 17px;
+  stroke-width: 1.8;
+}
+:where(:root[data-design]) .week-turns .report-now,
+:where(:root[data-design]) .details-wrap > header button {
+  color: var(--q-accent);
+}
+:where(:root[data-design]) .week-turns button:disabled {
+  opacity: 0.45;
+}
+:where(:root[data-design]) .week-turns button:not(:disabled):hover,
+:where(:root[data-design]) .details-wrap > header button:hover {
+  background: var(--q-hover);
+}
+:where(:root[data-design]) .report-cover,
+:where(:root[data-design]) .report-readout {
+  display: grid;
+  grid-template-columns: minmax(0, 0.94fr) minmax(0, 1fr) minmax(0, 1.18fr);
+  gap: var(--space);
+  padding-block: var(--unit);
+  align-items: start;
+}
+:where(:root[data-design]) .report-cover {
+  border-bottom: 1px solid var(--soft-line);
+  align-items: center;
+}
+:where(:root[data-design]) .report-summary {
+  grid-column: span 2;
+}
+:where(:root[data-design]) .report-metrics {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space);
+}
+:where(:root[data-design]) .report-metric,
+:where(:root[data-design]) .report section h2 {
+  margin: 0;
+}
+.workspace .report section h2 {
+  font-size: 17px;
+  line-height: 1.45;
+  color: var(--foreground);
+  font-weight: 610;
+  letter-spacing: 0;
+  min-height: 31px;
+}
+.workspace .report .report-metric h2 {
+  font-size: 15px;
+  font-weight: 485;
+  color: var(--subtle);
+}
+:where(:root[data-design]) .report .report-info[data-slot] {
+  border: none;
+  box-shadow: none;
+  background: none;
+  justify-content: center;
+  height: 29px;
+  width: 29px;
+  flex: none;
+  border-radius: 50%;
+  color: var(--muted-foreground);
+}
+:where(:root[data-design]) .report .report-info[data-slot] svg {
+  width: 15px;
+  height: 15px;
+  stroke-width: 1.65;
+}
+:where(:root[data-design])
+  .report
+  .report-info:is(:hover, [data-state="open"]) {
+  color: var(--primary);
+  background: var(--primary-soft);
+}
+:where(:root[data-design]) .report-help[data-slot="popover-content"] {
+  width: min(316px, calc(100vw - 32px));
+  color: var(--subtle);
+  font-size: 14px;
+  line-height: 1.72;
+  padding: 14px 17px;
+  box-shadow: var(--shadow);
+  border: 1px solid var(--q-line);
+}
+:where(:root[data-design]) .report-metric p {
+  align-items: baseline;
+  gap: 9px;
+  font-size: 15px;
+  color: var(--muted-foreground);
+  margin-top: 1px;
+  line-height: 1.12;
+}
+:where(:root[data-design]) .report-metric strong {
+  font-size: clamp(43px, 4.1vw, 60px);
+  font-weight: 600;
+  letter-spacing: -0.045em;
+  color: var(--foreground);
+}
+:where(:root[data-design]) .report-metric:first-child strong {
+  color: var(--q-accent);
+}
+:where(:root[data-design]) .report-metric small,
+:where(:root[data-design]) .report .no-history,
+:where(:root[data-design]) .report .report-empty,
+:where(:root[data-design]) .report .quiet-week p {
+  display: block;
+  margin-top: 9px;
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--muted-foreground);
+}
+:where(:root[data-design]) .report .report-days {
+  margin-top: 18px;
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 20px;
+  align-items: end;
+}
+:where(:root[data-design]) .report .byday-title {
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  margin-bottom: 2px;
+}
+.workspace .report .byday-title h2 {
+  font-size: 14px;
+  min-height: 22px;
+  font-weight: 510;
+}
+:where(:root[data-design]) .byday-title span {
+  font-size: 13px;
+  color: var(--muted-foreground);
+  margin-top: 1px;
+}
+:where(:root[data-design]) .day-bars {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+}
+:where(:root[data-design]) .report-bar {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+  min-width: 0;
+  text-align: center;
+  padding: 6px 0;
+  border-radius: 9px;
+  color: var(--muted-foreground);
+}
+:where(:root[data-design]) .daily-plot {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 4px;
+  min-height: 58px;
+  font-size: 13px;
+  line-height: 1.2;
+  font-weight: 525;
+  color: var(--muted-foreground);
+  border-bottom: 1px solid var(--soft-line);
+}
+:where(:root[data-design]) .daily-plot i {
+  flex: none;
+  width: clamp(12px, 1.2vw, 21px);
+  background: var(--graphic);
+  border-radius: 4px 4px 0 0;
+}
+:where(:root[data-design]) .report-bar time {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 4px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  line-height: 1.55;
+  font-size: 12px;
+}
+:where(:root[data-design]) .report-bar time span:first-child {
+  font-size: 13px;
+  color: var(--foreground);
+}
+:where(:root[data-design]) .report-bar[data-future] .daily-plot {
+  border-bottom: 1px dashed var(--soft-line);
+}
+:where(:root[data-design]) .report-bar[data-future] time span:first-child {
+  color: var(--muted-foreground);
+}
+:where(:root[data-design]) .report[data-quiet] .daily-plot {
+  min-height: 19px;
+}
+:where(:root[data-design]) .report button.report-bar .daily-plot {
+  color: var(--foreground);
+}
+:where(:root[data-design])
+  .report
+  button.report-bar:is(:hover, :focus-visible) {
+  background: var(--primary-soft);
+}
+:where(:root[data-design])
+  .report
+  button.report-bar:is(:hover, :focus-visible)
+  .daily-plot
+  span {
+  color: var(--q-accent);
+}
+:where(:root[data-design]) .report .report-calendar {
+  padding-top: 1px;
+  align-self: center;
+}
+:where(:root[data-design]) .report-calendar .month-heat {
+  margin: 14px 0 10px;
+  max-width: 100%;
+  isolation: isolate;
+}
+:where(:root[data-design]) .report-calendar .month-heat button {
+  border-radius: 3px;
+  position: relative;
+  transition: scale var(--trans);
+}
+:where(:root[data-design])
+  .report-calendar
+  .month-heat
+  button:is(:hover, :focus-visible) {
+  z-index: 2;
+  scale: 1.12;
+  outline: 1.5px solid var(--foreground);
+  outline-offset: 1px;
+}
+:where(:root[data-design])
+  .report-calendar
+  .month-heat
+  button[aria-pressed="true"] {
+  box-shadow:
+    0 0 0 1px var(--background),
+    0 0 0 2px var(--foreground);
+}
+:where(:root[data-design]) .report .report-calendar p[aria-live] {
+  min-height: 24px;
+  line-height: 1.6;
+  font-size: 13px;
+  color: var(--muted-foreground);
+}
+:where(:root[data-design]) .report-calendar .month-heat span {
+  font-size: 11px;
+}
+:where(:root[data-design]) .report .report-readout > section > h2 {
+  margin-bottom: 15px;
+}
+:where(:root[data-design]) .report table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: right;
+  font-size: 14px;
+  font-weight: 435;
+  line-height: 1.52;
+}
+:where(:root[data-design]) .report table :is(th, td) {
+  font-weight: inherit;
+  border: none;
+  padding: 0 4px;
+  text-align: right;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+:where(:root[data-design]) .report table th:first-child {
+  text-align: left;
+  padding-left: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+:where(:root[data-design]) .report table :is(th, td):last-child {
+  padding-right: 0;
+}
+:where(:root[data-design]) .report table thead {
+  color: var(--muted-foreground);
+  font-size: 12px;
+}
+:where(:root[data-design]) .report table thead th {
+  padding-block: 0 10px;
+}
+:where(:root[data-design]) .report table tbody tr {
+  border-top: 1px solid var(--q-line);
+}
+:where(:root[data-design]) .report table tbody tr:hover {
+  background-color: var(--q-hover);
+}
+:where(:root[data-design]) .report .muted {
+  color: var(--muted-foreground);
+  font-size: 13px;
+}
+:where(:root[data-design]) .report thead .muted {
+  font-size: 12px;
+}
+:where(:root[data-design]) .report .flow-table tbody :is(th, td) {
+  padding-block: 7px;
+}
+:where(:root[data-design]) .report .flow-table tbody td:not(.muted) {
+  font-weight: 555;
+}
+:where(:root[data-design]) .report .reason-table tbody :is(th, td) {
+  padding-block: 10px;
+}
+:where(:root[data-design]) .report .reason-table :is(th, td):first-child {
+  width: 50%;
+  padding-right: 14px;
+}
+:where(:root[data-design]) .report .reason-track {
+  height: 3px;
+  border-radius: 2px;
+  background: var(--q-line);
+  width: 100%;
+  margin-top: 6px;
+  overflow: hidden;
+}
+:where(:root[data-design]) .report .reason-track i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--graphic);
+}
+:where(:root[data-design]) .report .delay-panel ol li {
+  display: grid;
+  grid-template-columns: 17px 1fr auto;
+  gap: 9px;
+  padding: 11px 0;
+  font-size: 14px;
+  line-height: 1.55;
+}
+:where(:root[data-design]) .report .delay-panel ol li:first-of-type {
+  padding-top: 0;
+}
+:where(:root[data-design]) .report .delay-panel ol li + li {
+  border-top: 1px solid var(--q-line);
+}
+:where(:root[data-design]) .report .delay-panel ol li p {
+  overflow-wrap: anywhere;
+}
+:where(:root[data-design]) .report .delay-panel small {
+  display: block;
+  font-size: 13px;
+  color: var(--muted-foreground);
+  margin-top: 3px;
+}
+:where(:root[data-design]) .report .delay-time {
+  font-size: 13px;
+}
+:where(:root[data-design]) .report .rank-no {
+  font-size: 13px;
+  line-height: 1.7;
+  color: var(--muted-foreground);
+}
+:where(:root[data-design]) .report .flow-panel header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 15px;
+}
+:where(:root[data-design]) .report .quiet-week {
+  color: var(--muted-foreground);
+  font-size: 13px;
+}
+:where(:root[data-design]) .report[data-quiet] .flow-panel {
+  grid-column: 1/-1;
+}
+:where(:root[data-design]) .report .flow-tables {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: calc(var(--space) * 1.7);
+}
+:where(:root[data-design])
+  .report[data-quiet]
+  .flow-tables:not(:has(table + table)) {
+  max-width: 576px;
+}
+:where(:root[data-design]) .report[data-quiet] .flow-table tbody :is(th, td) {
+  padding-block: 11px;
+}
+
+:where(:root[data-design]) .report .details-wrap {
+  border-top: 1px solid var(--soft-line);
+  padding-top: var(--unit);
+}
+:where(:root[data-design]) .details-wrap > header {
+  justify-content: space-between;
+  margin: 0 0 10px;
+}
+:where(:root[data-design]) .details-wrap > header button {
+  gap: 6px;
+  font-size: 14px;
+  min-height: 36px;
+  padding: 0 8px;
+  border-radius: var(--pill);
+}
+:where(:root[data-design]) .date-detail {
+  display: grid;
+  grid-template-columns: minmax(175px, 0.7fr) 3fr;
+  align-items: start;
+  gap: 12px 20px;
+  padding: 14px 0;
+  scroll-margin-top: 20px;
+}
+:where(:root[data-design]) .date-detail + .date-detail {
+  border-top: 1px solid var(--q-line);
+}
+:where(:root[data-design]) .date-detail:focus {
+  outline: none;
+  background: var(--primary-soft);
+  box-shadow: 0 0 0 8px var(--primary-soft);
+  border-radius: var(--pill);
+}
+:where(:root[data-design]) .date-detail h3 {
+  font-size: 15px;
+  line-height: 1.55;
+  font-weight: 560;
+}
+:where(:root[data-design]) .date-detail h3 span {
+  color: var(--muted-foreground);
+  font-weight: 430;
+  font-size: 13px;
+  margin-left: 15px;
+}
+:where(:root[data-design]) .date-detail ul {
+  display: grid;
+  gap: 10px;
+}
+:where(:root[data-design]) .date-detail li {
+  display: grid;
+  grid-template-columns: 1fr 1.3fr;
+  gap: 3px 15px;
+  font-size: 15px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+:where(:root[data-design]) .date-detail li > div {
+  color: var(--muted-foreground);
+  font-size: 14px;
+}
+:where(:root[data-design]) .date-detail li p {
+  font-size: 14px;
+  color: var(--subtle);
+  white-space: pre-wrap;
+  margin-top: 2px;
+}
+:where(:root[data-design]) .date-detail a {
+  color: var(--primary);
+  text-decoration: underline;
+}
+:where(:root[data-design]) .report[data-embedded] {
+  --space: 20px;
+  --unit: 20px;
+}
+:where(:root[data-design]) .report[data-embedded] .report-cover {
+  display: block;
+}
+:where(:root[data-design]) .report[data-embedded] .report-head {
+  padding-bottom: 5px;
+  min-height: 28px;
+}
+:where(:root[data-design]) .report[data-embedded] .report-head .report-dates {
+  font-size: 15px;
+}
+:where(:root[data-design]) .report[data-embedded] .report-readout {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+:where(:root[data-design]) .report[data-embedded] .flow-panel {
+  grid-column: 1/-1;
+}
+:where(:root[data-design]) .report[data-embedded] .report-metric strong {
+  font-size: 40px;
+}
+:where(:root[data-design]) .report[data-embedded] .flow-tables {
+  display: block;
+}
+:where(:root[data-design]) .report[data-embedded] .date-detail {
+  display: block;
+}
+:where(:root[data-design]) .report[data-embedded] .date-detail h3 {
+  margin-bottom: 7px;
+}
+:where(:root[data-design]) .report[data-embedded] .date-detail li {
+  gap: 8px;
+}
+
+/* 在相同统计口径和阅读顺序下沿用三种「今日」的用色和字体。 */
+[data-design="ink"] .report {
+  --graphic: light-dark(#487d98, #81bdcf);
+  --heat-1: light-dark(#d2e7ee, #263f4c);
+  --heat-2: light-dark(#92c4d6, #36677d);
+  --heat-3: light-dark(#5397b5, #599fbb);
+  --heat-4: light-dark(#285e80, #9bd5e6);
+  --muted: light-dark(#eef3f5, #232a30);
+}
+[data-design="ink"] .report-head {
+  border-bottom: 1.5px solid var(--foreground);
+}
+[data-design="ink"] .report-head h1 {
+  font-size: 38px;
+  letter-spacing: 0.065em;
+  font-weight: 580;
+}
+[data-design="ink"] .report-head .report-dates,
+[data-design="ink"] .report .report-metric strong,
+[data-design="ink"] .report .delay-panel ol p,
+[data-design="ink"] .report .date-detail li > span,
+[data-design="ink"] .report table tbody th {
+  font-family: var(--serif);
+}
+[data-design="ink"] .report-metric strong {
+  font-weight: 510;
+}
+[data-design="ink"] .report .report-metric:first-child strong {
+  color: var(--foreground);
+}
+[data-design="ink"] .report-readout > section {
+  border-top: 1px solid var(--foreground);
+  padding-top: 13px;
+}
+[data-design="ink"] .report-cover {
+  border: none;
+  padding-bottom: 0;
+}
+[data-design="ink"] .report-calendar .month-heat :is(button, .bg-muted),
+[data-design="ink"] .report .daily-plot i {
+  border-radius: 1px;
+}
+[data-design="ink"] .report .reason-track {
+  height: 2px;
+}
+[data-design="ink"] .report .reason-track i {
+  border-radius: 0;
+}
+[data-design="ink"] .report table tbody tr,
+[data-design="ink"] .report .delay-panel ol li + li {
+  border-top: 1px dotted var(--soft-line);
+}
+[data-design="flick"] .report {
+  --space: clamp(15px, 1.5vw, 21px);
+  --unit: clamp(21px, 2.9svh, 30px);
+  --pad: clamp(18px, 1.9vw, 30px);
+  --graphic: var(--q-accent);
+}
+[data-design="flick"] .report-head {
+  border: none;
+}
+[data-design="flick"] .report-cover,
+[data-design="flick"] .report-readout > section,
+[data-design="flick"] .report .details-wrap {
+  background: var(--card);
+  border: 0;
+  border-radius: var(--round);
+  padding: var(--unit) var(--pad);
+  box-shadow:
+    0 1px 6px light-dark(#132a4812, #0003),
+    0 0 0 1px light-dark(#19365203, #ddd1);
+}
+[data-design="flick"] .report-readout {
+  padding-block: var(--space);
+  align-items: stretch;
+}
+[data-design="flick"] .report-cover {
+  grid-template-columns: minmax(0, 1.06fr) minmax(0, 1fr) minmax(0, 1.35fr);
+  gap: var(--space) var(--pad);
+}
+[data-design="flick"] .report .daily-plot i {
+  border-radius: 10px 10px 3px 3px;
+}
+[data-design="flick"] .report .week-turns button:not(.report-now) {
+  background: var(--card);
+}
+[data-design="flick"] .report .week-turns button:not([disabled]):hover {
+  color: var(--primary);
+}
+[data-design="flick"] .report .reason-track {
+  height: 5px;
+  border-radius: 6px;
+}
+[data-design="flick"] .report .rank-no {
+  color: var(--primary);
+  font-weight: 570;
+}
+[data-design="flick"] .report .report-calendar .month-heat button {
+  border-radius: 4px;
+}
+[data-design="flick"] .report .report-metrics {
+  gap: var(--pad);
+}
+[data-design="flick"] .report .report-bar time span {
+  font-weight: 505;
+}
+[data-design="flick"] .report[data-embedded] .report-cover {
+  display: block;
+}
+
+@media (max-width: 1150px) {
+  :where(:root[data-design]) .weekly-page {
+    width: calc(100% - 56px);
+  }
+  :where(:root[data-design]) .report {
+    --space: 24px;
+  }
+  :where(:root[data-design]) .report .report-days {
+    gap: 13px;
+  }
+  :where(:root[data-design]) .day-bars {
+    gap: 4px;
+  }
+  :where(:root[data-design]) .report .reason-table :is(th, td):first-child {
+    width: auto;
+    min-width: 68px;
+    padding-right: 9px;
+  }
+  :where(:root[data-design]) .report .delay-panel ol li {
+    gap: 6px;
+    grid-template-columns: 12px 1fr auto;
+  }
+  :where(:root[data-design]) .report table :is(th, td) {
+    padding-inline: 3px;
+  }
+  .workspace .report section h2 {
+    font-size: 16px;
+  }
+  :where(:root[data-design]) .report .report-calendar .month-heat {
+    gap: 2px;
+  }
+  :where(:root[data-design]) .report .flow-table thead th,
+  :where(:root[data-design]) .report .flow-table thead .muted {
+    font-size: 12px;
+  }
+  :where(:root[data-design]) .report .report-days {
+    grid-template-columns: 1fr;
+  }
+  :where(:root[data-design]) .report .byday-title {
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+    margin: 0;
+  }
+  :where(:root[data-design]) .report .daily-plot {
+    min-height: 54px;
+  }
+  :where(:root[data-design]) .report[data-quiet] .daily-plot {
+    min-height: 15px;
+  }
+}
+@media (min-width: 768px) and (max-width: 999px) {
+  :where(:root[data-design]) .report .report-cover,
+  [data-design="flick"] .report .report-cover {
+    grid-template-columns: 1fr 0.98fr;
+  }
+  :where(:root[data-design]) .report-summary {
+    grid-column: 1;
+  }
+  :where(:root[data-design]) .report .report-readout {
+    grid-template-columns: 1fr 1fr;
+  }
+  :where(:root[data-design]) .report .flow-panel {
+    grid-column: 1/-1;
+  }
+  :where(:root[data-design]) .report .flow-tables {
+    gap: 20px;
+  }
+  :where(:root[data-design]) .report .report-calendar > div > div {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  :where(:root[data-design]) .report .report-dates {
+    font-size: 15px;
+  }
+  :where(:root[data-design]) .weekly-page {
+    width: calc(100% - 40px);
+  }
+}
+:where(:root[data-design]) .report[data-embedded] .report-days {
+  grid-template-columns: 1fr;
+  gap: 8px;
+}
+:where(:root[data-design]) .report[data-embedded] .byday-title {
+  flex-direction: row;
+  justify-content: space-between;
+}
+:where(:root[data-design])
+  .report[data-embedded]
+  .flow-tables
+  table
+  + table
+  thead {
+  visibility: collapse;
+}
+@media (max-width: 767px) {
+  :where(:root[data-design]) .weekly-page {
+    width: min(calc(100% - 40px), 540px);
+    padding-top: 12px;
+  }
+  .workspace.is-quiet[data-page="weekly"] {
+    --top: 51px;
+  }
+  :where(:root[data-design]) .report {
+    --unit: 21px;
+    --space: 19px;
+  }
+  :where(:root[data-design]) .report-head {
+    gap: 9px;
+    flex-wrap: wrap;
+    padding-bottom: 12px;
+    align-items: center;
+  }
+  :where(:root[data-design]) .report-head .report-back {
+    margin-left: -7px;
+    margin-right: -6px;
+    min-width: 31px;
+    width: 31px;
+  }
+  :where(:root[data-design]) .report-head h1,
+  [data-design="ink"] .report-head h1 {
+    font-size: 24px;
+  }
+  :where(:root[data-design]) .report .report-dates {
+    font-size: 14px;
+    line-height: 1.3;
+    margin: 0;
+    gap: 7px;
+  }
+  :where(:root[data-design]) .report-dates .current-period {
+    display: none;
+  }
+  :where(:root[data-design]) .report .week-turns {
+    gap: 2px;
+    margin: 0 0 0 auto;
+  }
+  :where(:root[data-design]) .report .week-turns button {
+    min-width: 33px;
+    min-height: 40px;
+    justify-content: center;
+    padding-inline: 5px;
+  }
+  :where(:root[data-design]) .report .week-turns button svg {
+    width: 19px;
+    height: 19px;
+  }
+  :where(:root[data-design]) .report .week-turns .report-now {
+    font-size: 13px;
+  }
+  :where(:root[data-design]) .report .week-turns button span {
+    display: none;
+  }
+  :where(:root[data-design]) .report .report-cover,
+  [data-design="flick"] .report .report-cover,
+  :where(:root[data-design]) .report .report-readout,
+  :where(:root[data-design]) .report[data-embedded] .report-readout {
+    grid-template-columns: minmax(0, 1fr);
+    padding-block: var(--unit);
+    gap: var(--unit);
+  }
+  :where(:root[data-design]) .report-summary {
+    grid-column: auto;
+  }
+  :where(:root[data-design]) .report-metrics {
+    gap: 12px;
+  }
+  :where(:root[data-design]) .report .report-metric strong {
+    font-size: 42px;
+  }
+  :where(:root[data-design]) .report .report-metric small,
+  :where(:root[data-design]) .report .no-history {
+    margin-top: 5px;
+    font-size: 13px;
+  }
+  :where(:root[data-design]) .report .report-calendar .month-heat {
+    gap: 2px;
+    margin-block: 10px 6px;
+  }
+  :where(:root[data-design]) .report .report-calendar .month-heat span {
+    font-size: 10px;
+  }
+  :where(:root[data-design]) .report .report-calendar > div > div {
+    flex-wrap: wrap;
+    gap: 1px 5px;
+  }
+  :where(:root[data-design]) .report .report-calendar p[aria-live] {
+    font-size: 12px;
+  }
+  :where(:root[data-design]) .report .report-days {
+    margin-top: 17px;
+    gap: 6px;
+  }
+  :where(:root[data-design]) .report .report-bar time {
+    font-size: 11px;
+  }
+  :where(:root[data-design]) .report .report-bar time span:first-child {
+    font-size: 12.5px;
+  }
+  :where(:root[data-design]) .report .report-cover {
+    border-bottom: none;
+    padding-bottom: 4px;
+  }
+  :where(:root[data-design]) .report-readout > section,
+  :where(:root[data-design]) .report .report-calendar {
+    border-top: 1px solid var(--soft-line);
+    padding-top: 16px;
+  }
+  :where(:root[data-design]) .report .report-readout > section > h2,
+  :where(:root[data-design]) .report .flow-panel header {
+    margin-bottom: 9px;
+  }
+  :where(:root[data-design]) .report .flow-panel header {
+    display: block;
+  }
+  :where(:root[data-design]) .report .flow-panel .quiet-week {
+    margin-block: 6px 11px;
+    line-height: 1.6;
+  }
+  :where(:root[data-design]) .report table {
+    font-size: 14.5px;
+  }
+  :where(:root[data-design]) .report table thead th {
+    font-size: 12px;
+    padding-bottom: 8px;
+  }
+  :where(:root[data-design]) .report .flow-tables {
+    display: block;
+  }
+  :where(:root[data-design]) .report .flow-tables table {
+    table-layout: fixed;
+  }
+  :where(:root[data-design]) .report .flow-tables table th:first-child {
+    width: 26%;
+  }
+  :where(:root[data-design]) .report .flow-tables table + table thead {
+    visibility: collapse;
+  }
+  :where(:root[data-design]) .report .flow-table tbody :is(th, td),
+  :where(:root[data-design]) .report[data-quiet] .flow-table tbody :is(th, td) {
+    padding-block: 8px;
+  }
+  :where(:root[data-design]) .date-detail {
+    display: block;
+  }
+  :where(:root[data-design]) .date-detail h3 {
+    margin-bottom: 10px;
+  }
+  :where(:root[data-design]) .date-detail li,
+  :where(:root[data-design]) .report[data-embedded] .date-detail li {
+    display: block;
+  }
+  :where(:root[data-design]) .date-detail li > div {
+    margin-top: 3px;
+    font-size: 13.5px;
+  }
+  :where(:root[data-design]) .date-detail h3 {
+    font-size: 14px;
+  }
+  :where(:root[data-design]) .report .details-wrap > header button {
+    font-size: 13px;
+    padding-inline: 2px;
+  }
+  :where(:root[data-design]) .report .details-wrap > header h2 {
+    font-size: 16px;
+  }
+  :where(:root[data-design]) .report .details-wrap > header button svg {
+    width: 15px;
+    height: 15px;
+  }
+  :where(:root[data-design]) .report .report-bar {
+    gap: 5px;
+  }
+  [data-design="flick"] .weekly-page {
+    width: min(calc(100% - 24px), 540px);
+  }
+  [data-design="flick"] .report {
+    --unit: 17px;
+    --pad: 16px;
+    --space: 12px;
+  }
+  [data-design="flick"] .report .report-cover,
+  [data-design="flick"] .report .report-readout > section,
+  [data-design="flick"] .report .details-wrap {
+    border-radius: 19px;
+  }
+  [data-design="flick"] .report .report-readout {
+    padding-block: var(--space);
+    gap: var(--space);
+  }
+  [data-design="flick"] .report .report-metrics {
+    gap: 10px;
+  }
+  [data-design="flick"] .report .report-calendar .month-heat button {
+    border-radius: 2px;
+  }
+  [data-design="flick"] .report .report-head {
+    margin-inline: 5px;
+  }
+  [data-design="flick"] .report .week-turns {
+    gap: 3px;
+  }
+  [data-design="flick"] .report .week-turns button:not(.report-now) {
+    background: none;
+  }
+  [data-design="ink"] .report-head {
+    padding-bottom: 12px;
+  }
+}
+@media (max-width: 375px) {
+  :where(:root[data-design]) .weekly-page {
+    width: calc(100% - 30px);
+  }
+  :where(:root[data-design]) .report-head {
+    gap: 5px;
+  }
+  :where(:root[data-design]) .report .report-head .report-dates {
+    font-size: 13px;
+  }
+  :where(:root[data-design]) .report .week-turns button {
+    min-width: 31px;
+    padding: 0 4px;
+  }
+  :where(:root[data-design]) .report .report-head .report-now {
+    font-size: 12px;
+  }
+  :where(:root[data-design]) .report .report-head h1,
+  [data-design="ink"] .report .report-head h1 {
+    font-size: 22px;
+  }
+  :where(:root[data-design]) .report .report-metric h2 {
+    font-size: 14px;
+  }
+  :where(:root[data-design]) .report .report-metric small {
+    font-size: 12px;
+  }
+  :where(:root[data-design]) .report .report-metric strong {
+    font-size: 37px;
+  }
+  :where(:root[data-design]) .report .flow-table :is(th, td) {
+    font-size: 13px;
+  }
+  :where(:root[data-design]) .report table .muted {
+    font-size: 12px;
+  }
+  :where(:root[data-design]) .report .report-calendar > div > div h2 {
+    font-size: 15px;
+  }
+  :where(:root[data-design]) .report .report-info[data-slot] {
+    width: 24px;
+  }
+  :where(:root[data-design]) .report .details-wrap > header h2 {
+    font-size: 15px;
+  }
+  :where(:root[data-design]) .report .details-wrap > header button {
+    gap: 3px;
+  }
+}
+
+/* 保留表格字号和组间留白，优先把十行池子动态放在同一视野内。 */
+@media (min-width: 1000px) and (max-height: 965px) {
+  :where(:root[data-design]) .weekly-page {
+    padding-top: clamp(10px, 1.6svh, 19px);
+  }
+  :where(:root[data-design]) .weekly-page .report:not([data-quiet]) {
+    --unit: clamp(15px, 1.95svh, 21px);
+  }
+  :where(:root[data-design]) .weekly-page .report-head {
+    padding-bottom: clamp(10px, 1.5svh, 17px);
+  }
+  :where(:root[data-design])
+    .weekly-page
+    .report:not([data-quiet])
+    .report-days {
+    margin-top: 10px;
+  }
+  :where(:root[data-design])
+    .weekly-page
+    .report:not([data-quiet])
+    .flow-table
+    tbody
+    :is(th, td) {
+    padding-block: clamp(4px, calc(2.5svh - 17.5px), 7px);
+  }
+  :where(:root[data-design])
+    .weekly-page
+    .report
+    .report-readout
+    > section
+    > h2,
+  :where(:root[data-design]) .weekly-page .report .flow-panel header {
+    margin-bottom: 11px;
+  }
+}
+@media (min-width: 1000px) and (max-height: 798px) {
+  :where(:root[data-design]) .weekly-page .report .delay-panel ol li {
+    padding-block: 8px;
+  }
+  :where(:root[data-design])
+    .weekly-page
+    .report
+    .delay-panel
+    ol
+    li:first-child {
+    padding-top: 0;
+  }
+  :where(:root[data-design])
+    .weekly-page
+    .report
+    .reason-table
+    tbody
+    :is(th, td) {
+    padding-block: 8px;
+  }
+  :where(:root[data-design]) .weekly-page .report .report-metric strong {
+    font-size: 46px;
+  }
+  :where(:root[data-design]) .weekly-page .report .report-metric small {
+    margin-top: 5px;
+  }
+  :where(:root[data-design]) .weekly-page .report .report-bar time {
+    flex-direction: row;
+    align-items: baseline;
+  }
+  :where(:root[data-design])
+    .weekly-page
+    .report
+    .report-bar
+    time
+    span:first-child {
+    font-size: 12px;
+  }
+}

@@ -1,0 +1,489 @@
+/* 稠密视图沿用今天的操作。次要按钮贴在行尾，不挤窄桌面标题。 */
+:where(:root[data-design]) .panorama .q-task .task-core {
+  padding: calc((var(--row-height) - 24px) / 2) 0;
+}
+:where(:root[data-design]) .panorama .q-task:before {
+  inset: 2px calc(4px - var(--inset));
+  border-radius: var(--pill);
+}
+:where(:root[data-design]) .panorama .q-task:after {
+  left: 0;
+  right: 0;
+  pointer-events: none;
+  background: var(--q-line);
+}
+:where(:root[data-design]) .panorama .q-task:last-child:after {
+  display: none;
+}
+:where(:root[data-design]) .panorama .q-task .q-check[data-check] {
+  height: 24px;
+  min-width: var(--check);
+  flex: none;
+}
+:where(:root[data-design]) .panorama .q-task .q-check[data-check]:after {
+  inset: -5px -4px;
+}
+:where(:root[data-design]) .panorama .q-task .q-check[data-check] span {
+  box-shadow: inset 0 0 0 1.35px currentColor;
+}
+:where(:root[data-design])
+  .panorama
+  .q-task
+  .q-check[data-check][aria-checked="true"]
+  span {
+  box-shadow: none;
+}
+:where(:root[data-design]) .panorama .q-task .item-line {
+  line-height: 1.56;
+}
+:where(:root[data-design]) .panorama .q-task .item-line .q-title {
+  min-height: 24px;
+  font-size: var(--list-text);
+  font-weight: 445;
+  line-height: inherit;
+  letter-spacing: 0.002em;
+  text-wrap: pretty;
+}
+:where(:root[data-design]) .panorama .q-task .q-mainline {
+  min-height: 24px;
+  display: block;
+}
+:where(:root[data-design]) .panorama .q-task .pool-text {
+  gap: 1px;
+}
+:where(:root[data-design]) .panorama .q-task .q-indicators {
+  justify-content: flex-start;
+  gap: 1px 9px;
+  max-width: 100%;
+  margin: 3px 0 0;
+}
+:where(:root[data-design]) .panorama .q-task .q-indicators :is(button, a),
+:where(:root[data-design]) .panorama .q-task .q-note,
+:where(:root[data-design]) .panorama .q-task .pool-notes,
+:where(:root[data-design]) .panorama .q-task .pool-notes button {
+  font-size: var(--meta);
+  min-height: 21px;
+  gap: 4px;
+  line-height: 1.52;
+}
+:where(:root[data-design]) .panorama .q-task .q-indicators svg {
+  width: 15px;
+  height: 15px;
+}
+:where(:root[data-design]) .panorama .q-task .q-note {
+  margin-top: 3px;
+}
+:where(:root[data-design]) .panorama .q-task .q-note-open {
+  font-size: var(--list-text);
+  margin-top: 5px;
+}
+:where(:root[data-design]) .panorama .pool-notes {
+  width: 100%;
+}
+:where(:root[data-design]) .panorama .pool-text .line-mobile {
+  display: block;
+  flex: none;
+  min-width: 24px;
+  height: 24px;
+  margin: 0 -5px 0 0;
+  z-index: 3;
+}
+:where(:root[data-design]) .panorama .q-task .q-more.q-icon,
+:where(:root[data-design]) .panorama .line-mobile .line-popup[data-slot],
+:where(:root[data-design]) .panorama .pool-url {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  min-width: 28px;
+  height: 28px;
+  min-height: 28px;
+  margin: -2px 0 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--muted-foreground);
+  border-radius: 7px;
+}
+:where(:root[data-design]) .panorama .q-task .q-more.q-icon:before,
+:where(:root[data-design]) .panorama .q-task .q-more.q-icon:after {
+  inset: 0;
+}
+:where(:root[data-design])
+  .panorama
+  .q-task
+  :is(.q-more.q-icon, .line-popup[data-slot], .pool-url)
+  svg {
+  width: 17px;
+  height: 17px;
+}
+:where(:root[data-design]) .panorama .q-task .q-more.q-icon {
+  position: absolute;
+  top: 0;
+  left: auto;
+  right: -6px;
+  z-index: 4;
+}
+:where(:root[data-design]) .panorama .q-task .flick-date {
+  display: none;
+}
+:where(:root[data-design])
+  .panorama
+  .q-task
+  :is(.q-more.q-icon, .line-popup[data-slot], .pool-url):is(
+    :hover,
+    :focus-visible,
+    [data-state="open"]
+  ) {
+  color: var(--primary);
+  background: var(--primary-soft);
+}
+:where(:root[data-design]) .panorama .q-task .pool-url {
+  margin-right: -4px;
+}
+:where(:root[data-design]) .panorama .lane-scroll > .pool-entry {
+  --row-height: 46px;
+}
+:where(:root[data-design]) .panorama .pool-entry .entry-write > textarea {
+  font-size: var(--list-text);
+  line-height: 1.56;
+  padding-block: 8px;
+}
+:where(:root[data-design]) .panorama .pool-entry .entry-symbol {
+  display: none;
+}
+:where(:root[data-design]) .panorama .pool-entry .entry-expand {
+  margin-right: -4px;
+  width: 27px;
+}
+:where(:root[data-design]) .panorama .pool-entry .entry-expand svg {
+  width: 16px;
+}
+:where(:root[data-design]) .panorama .entry-commit {
+  font-size: var(--meta);
+  gap: 0 7px;
+  justify-content: flex-end;
+}
+:where(:root[data-design]) .panorama .entry-commit [role="status"] {
+  max-width: 100%;
+}
+:where(:root[data-design]) .panorama .entry-commit button {
+  min-height: 30px;
+}
+:where(:root[data-design]) .panorama .entry-commit .write-confirm svg {
+  display: none;
+}
+:where(:root[data-design]) .lane-compose[data-slot="popover-content"] {
+  --check: 19px;
+  --indent: 29px;
+  --row-height: 50px;
+  --list-text: 16px;
+  width: min(425px, calc(100vw - 24px));
+  max-height: var(--radix-popover-content-available-height);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--q-line);
+  background: var(--card);
+  box-shadow: var(--shadow);
+  border-radius: var(--round);
+  padding: 15px 18px 13px;
+  z-index: 49;
+}
+:where(:root[data-design]) .lane-compose h3 {
+  font-weight: 570;
+  font-size: 16px;
+  line-height: 1.5;
+}
+:where(:root[data-design]) .lane-compose .quick-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  border: none;
+  box-shadow: none;
+  background: none;
+  padding: 8px 0 0;
+}
+:where(:root[data-design]) .lane-compose .quick-form input[data-slot] {
+  padding-inline: 0;
+  flex: 1;
+  font-size: 16px;
+  width: auto;
+  min-width: 80px;
+}
+:where(:root[data-design]) .lane-compose .quick-form button {
+  flex: none;
+}
+:where(:root[data-design])
+  .lane-compose
+  .quick-form
+  button[data-variant="default"] {
+  font-size: 0;
+  width: 40px;
+  padding-inline: 5px;
+  gap: 0;
+}
+:where(:root[data-design]) .lane-compose .ink-write {
+  padding-block: 7px;
+  min-height: 44px;
+}
+:where(:root[data-design]) .lane-compose :is(.ink-entry, .pool-entry) {
+  border-bottom: none;
+}
+:where(:root[data-design]) .lane-compose .entry-commit {
+  padding-bottom: 0;
+}
+:where(:root[data-design]) .lane-compose .entry-symbol {
+  display: none;
+}
+:where(:root[data-design]) .lane-compose .ink-commit {
+  gap: 6px;
+  flex-wrap: wrap;
+  font-size: 14px;
+}
+:where(:root[data-design]) .lane-editor .q-editor {
+  margin: 0;
+  padding: 0;
+  border: none;
+  background: transparent;
+  box-shadow: none;
+}
+:where(:root[data-design]) .lane-editor .q-editor textarea {
+  resize: vertical;
+  field-sizing: content;
+  min-height: 42px;
+  max-height: 32svh;
+}
+:where(:root[data-design]) .lane-editor .q-editor .q-edit-tools {
+  gap: 4px;
+  flex-wrap: wrap;
+}
+
+:where(:root[data-design]) .panorama [data-kind="recurring"] :is(ul, li) {
+  margin: 0;
+}
+:where(:root[data-design]) .panorama [data-kind="recurring"] ul > li {
+  position: relative;
+  background: none;
+  border: 0;
+  border-radius: 0;
+  border-bottom: 1px solid var(--q-line);
+  overflow-wrap: anywhere;
+}
+:where(:root[data-design])
+  .panorama
+  [data-kind="recurring"]
+  ul
+  > li:last-child {
+  border: 0;
+}
+:where(:root[data-design])
+  .panorama
+  [data-kind="recurring"]
+  ul
+  > li
+  > button:first-child {
+  font-size: var(--list-text);
+  font-weight: 445;
+  line-height: 1.56;
+  padding: 10px 0;
+  border-radius: 0;
+}
+:where(:root[data-design])
+  .panorama
+  [data-kind="recurring"]
+  ul
+  > li
+  > button
+  > div {
+  display: flex;
+  gap: 1px 5px;
+  flex-wrap: wrap;
+}
+:where(:root[data-design])
+  .panorama
+  [data-kind="recurring"]
+  ul
+  > li
+  > button
+  > div
+  span:last-child:not(:first-child) {
+  font-size: var(--meta);
+  font-weight: 400;
+}
+:where(:root[data-design])
+  .panorama
+  [data-kind="recurring"]
+  ul
+  > li
+  > button
+  > p {
+  font-size: var(--meta);
+  font-weight: 400;
+  line-height: 1.52;
+  text-wrap: pretty;
+}
+:where(:root[data-design])
+  .panorama
+  [data-kind="recurring"]
+  ul
+  > li
+  > button[data-slot] {
+  width: 27px;
+  height: 30px;
+  margin: 6px -5px 0 2px;
+}
+:where(:root[data-design])
+  .panorama
+  [data-kind="recurring"]
+  ul
+  > li
+  > button[data-slot]
+  > svg {
+  width: 16px;
+}
+:root[data-design="ink"]
+  .panorama
+  :is(
+    .item-line,
+    .item-line .q-title,
+    [data-kind="recurring"] ul > li > button > div span:first-child
+  ) {
+  font-family: var(--serif);
+  font-weight: 500;
+  letter-spacing: 0.012em;
+  line-height: 1.65;
+}
+:root[data-design="ink"] .panorama .q-task .q-check[data-check] span {
+  border-radius: 3px;
+}
+:root[data-design="ink"]
+  .panorama
+  .q-task
+  .q-check[data-check]:not([aria-checked="true"])
+  span {
+  box-shadow: inset 0 0 0 1.12px currentColor;
+}
+:root[data-design="ink"] .panorama .q-task:after {
+  background: none;
+  border-bottom: 1px dotted var(--fade);
+}
+:root[data-design="ink"] .panorama .q-task .item-line .q-title:hover {
+  text-decoration: underline;
+  text-decoration-color: var(--q-ring);
+  text-underline-offset: 4px;
+}
+:root[data-design="ink"] .pool-entry textarea {
+  font-family: var(--serif);
+}
+:root[data-design="flick"] .panorama .q-task .task-core {
+  flex-direction: row-reverse;
+  align-items: center;
+  gap: 6px;
+  padding-inline: var(--inset);
+}
+:root[data-design="flick"] .panorama .q-task .q-check[data-check] {
+  margin: 0;
+  align-self: center;
+}
+:root[data-design="flick"] .panorama .q-task .item-line .q-title {
+  font-weight: 490;
+}
+:root[data-design="flick"] .panorama .q-task:after {
+  z-index: 1;
+  left: var(--inset);
+  right: var(--inset);
+}
+:root[data-design="flick"] .panorama .q-task:before {
+  display: none;
+}
+:root[data-design="flick"]
+  .panorama
+  [data-kind="recurring"]
+  .lane-scroll
+  > div {
+  padding-inline: var(--inset);
+}
+:root[data-design="flick"] .panorama .glide-well button {
+  width: 50%;
+  flex: none;
+  min-height: 40px;
+  gap: 1px;
+  font-size: 13px;
+}
+:root[data-design="flick"] .panorama .glide-well svg {
+  width: 17px;
+  height: 17px;
+}
+:root[data-design="flick"] .panorama .glide-well .glide-finish {
+  position: absolute;
+  left: 0;
+  width: 65px;
+}
+:root[data-design="flick"] .panorama .glider[data-reveal="move"] {
+  --settle: -100%;
+}
+:root[data-design="flick"] .panorama .glider[data-reveal="finish"] {
+  --settle: 65px;
+}
+:root[data-design="flick"]
+  .panorama
+  .glider:is([data-reveal="move"], [data-gliding="move"])
+  .line-mobile {
+  opacity: 0;
+}
+@media (hover: hover) and (pointer: fine) {
+  :where(:root[data-design]) .panorama .pool-text .line-mobile {
+    position: absolute;
+    top: 0;
+    right: 0;
+    opacity: 0;
+    pointer-events: none;
+  }
+  :where(:root[data-design]) .panorama .pool-text:has(.pool-url) .line-mobile {
+    right: 29px;
+  }
+  :where(:root[data-design])
+    .panorama
+    .q-task:is(:hover, :focus-within)
+    .line-mobile,
+  :where(:root[data-design]) .panorama .line-mobile:has([data-state="open"]) {
+    pointer-events: auto;
+    opacity: 1;
+  }
+  :where(:root[data-design])
+    .panorama
+    .q-task
+    .line-mobile
+    .line-popup[data-slot],
+  :where(:root[data-design]) .panorama .q-task .q-more.q-icon {
+    background: var(--card);
+    box-shadow:
+      0 0 0 1px var(--q-line),
+      0 2px 6px #1013200a;
+  }
+  :where(:root[data-design]) .panorama .q-task .q-title {
+    cursor: grab;
+  }
+  :where(:root[data-design]) .panorama .q-task .q-title:active {
+    cursor: grabbing;
+  }
+  :root[data-design="flick"] .panorama .can-flick:hover .glide-face {
+    background: color-mix(in srgb, var(--q-accent) 4%, var(--card));
+  }
+}
+@media (pointer: coarse) {
+  :where(:root[data-design])
+    .panorama
+    .q-task:not([data-state="done"])
+    .q-mainline
+    .item-line {
+    margin-right: 24px;
+  }
+  :where(:root[data-design]) .panorama .pool-text .line-mobile {
+    margin-right: -4px;
+  }
+  :where(:root[data-design]) .panorama .lane-actions button {
+    min-width: 32px;
+    height: 34px;
+  }
+}

@@ -39,6 +39,9 @@ interface Props {
   placeholder?: string;
   disabled?: boolean;
   id?: string;
+  /** 日程标题另有排版；不传时用完整日期。 */
+  labelText?: string;
+  collisionPadding?: number;
   "aria-label"?: string;
   className?: string;
 }
@@ -53,6 +56,8 @@ export function DatePicker({
   placeholder = copy.datePicker.empty,
   disabled = false,
   id,
+  labelText,
+  collisionPadding,
   "aria-label": ariaLabel,
   className,
 }: Props) {
@@ -74,9 +79,10 @@ export function DatePicker({
         )}
       >
         {icon && <CalendarDays className="text-muted-foreground size-4" />}
-        {label}
+        {labelText ?? label}
       </PopoverTrigger>
       <PopoverContent
+        collisionPadding={collisionPadding}
         className="w-auto p-2"
         align="start"
         // 打开时焦点落在选中的那天（没选的是今天），不是左上角的“上个月”

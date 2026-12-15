@@ -1,0 +1,81 @@
+/* 新界面共用的颜色和间距。原版继续使用 theme.css。 */
+:root[data-design] {
+  --font-sans:
+    -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI",
+    "PingFang SC", "Microsoft YaHei UI", "Noto Sans CJK SC", sans-serif;
+  --serif:
+    "Iowan Old Style", "Palatino Linotype", "Songti SC", "STSong",
+    "Source Han Serif SC", "Noto Serif CJK SC", serif;
+  --background: light-dark(#fefefe, #111214);
+  --foreground: light-dark(#212328, #efeff2);
+  --panel: light-dark(#f8f9fb, #191b1e);
+  --card: light-dark(#fff, #1c1e22);
+  --card-foreground: var(--foreground);
+  --popover: var(--card);
+  --popover-foreground: var(--foreground);
+  --primary: var(--q-accent);
+  --primary-foreground: light-dark(#fff, #101924);
+  --secondary: light-dark(#eff2f6, #292d35);
+  --secondary-foreground: var(--foreground);
+  --muted: var(--secondary);
+  --muted-foreground: light-dark(#666c77, #a4aab4);
+  --subtle: light-dark(#61666e, #b9bfc6);
+  --tertiary: light-dark(#848993, #92969e);
+  --accent: color-mix(in srgb, var(--foreground) 5%, transparent);
+  --accent-foreground: var(--foreground);
+  --primary-soft: color-mix(in srgb, var(--primary) 8%, transparent);
+  --primary-mid: color-mix(in srgb, var(--primary) 19%, transparent);
+  --destructive: light-dark(#c12d2b, #ff8178);
+  --border: light-dark(#ebedf0, #2a2c30);
+  --input: light-dark(#d9dce3, #454853);
+  --ring: var(--primary);
+  --delay-1: light-dark(#995300, #ffc56b);
+  --delay-2: light-dark(#b74e16, #ffac71);
+  --delay-3: var(--destructive);
+  --radius: 14px;
+  --round: 17px;
+  --pill: 10px;
+  --shadow: 0 3px 6px #0b203008, 0 12px 40px light-dark(#10203c16, #0004);
+  --top: 76px;
+  --slim: 700px;
+  --dock: 0px;
+  --head-font: var(--font-sans);
+  --headline: clamp(32px, 2.65vw, 42px);
+  --line: 1px solid var(--border);
+  --trans: 160ms cubic-bezier(0.2, 0.6, 0.3, 1);
+  --q-accent: light-dark(#186bd5, #7eb3fd);
+  --q-ring: light-dark(#b1b6bf, #656973);
+  --q-line: color-mix(in srgb, var(--foreground) 8%, transparent);
+  --q-dim: color-mix(in srgb, var(--foreground) 61%, transparent);
+  --q-hover: color-mix(in srgb, var(--foreground) 4%, transparent);
+  --q-amber: light-dark(#a0521e, #f2b47b);
+}
+
+:root[data-design="ink"] {
+  --background: light-dark(#fff, #161617);
+  --foreground: light-dark(#212124, #ededee);
+  --q-accent: light-dark(#202024, #e4e4e5);
+  --muted-foreground: light-dark(#69696d, #a6a6aa);
+  --subtle: var(--muted-foreground);
+  --q-amber: light-dark(#964731, #e3a597);
+  --q-ring: light-dark(#87878b, #838388);
+  --q-line: light-dark(#e2e2e4, #303034);
+  --pill: 6px;
+  --round: 9px;
+  --radius: 8px;
+  --head-font: var(--serif);
+}
+
+:root[data-design="flick"] {
+  --background: light-dark(#f3f6fa, #0e1116);
+  --foreground: light-dark(#122135, #f4f7fc);
+  --q-accent: light-dark(#0069de, #74b1ff);
+  --muted-foreground: light-dark(#5e7086, #a9b8cf);
+  --subtle: light-dark(#55657a, #b1c3db);
+  --q-ring: light-dark(#adbed1, #667991);
+  --q-line: light-dark(#e9edf3, #2b3542);
+  --panel: light-dark(#e9eff7, #171e29);
+  --card: light-dark(#fff, #19222e);
+  --pill: 14px;
+  --round: 24px;
+}

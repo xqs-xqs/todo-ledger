@@ -8,6 +8,7 @@ import type {
   NewItem,
   NewRecurring,
   NewTag,
+  Recurring,
   RecurringUpdate,
 } from "../domain/types";
 
@@ -121,4 +122,20 @@ export function reorderBatches(updates: readonly ItemUpdate[]): Writes[] {
  */
 export function savedItem<T extends Item>(item: T, update: ItemUpdate): T {
   return { ...item, ...update.changes, version: update.version + 1 };
+}
+
+/**
+ * 周期事项的 savedItem：提交成功后，这次改到的那几个周期事项改动生效、版本号 +1，其余不动。
+ * 完成周期事项的那一期会把它推到下一期、版本号 +1，紧接着撤销时要拿这一份，拿完成前的会版本冲突。
+ */
+export function savedRecurring(
+  list: readonly Recurring[],
+  updates: readonly RecurringUpdate[],
+): Recurring[] {
+  return list.map((entry) => {
+    const update = updates.find((candidate) => candidate.id === entry.id);
+    return update
+      ? { ...entry, ...update.changes, version: update.version + 1 }
+      : entry;
+  });
 }

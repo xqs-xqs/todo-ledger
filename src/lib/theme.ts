@@ -6,6 +6,13 @@ import { PREF_PREFIX, readPref, writePref } from "./devicePrefs";
 export const THEMES = ["system", "light", "dark"] as const;
 export type Theme = (typeof THEMES)[number];
 
+/** 界面主题和日夜模式是两份设备偏好。原版不加属性，沿用原有样式。 */
+export const DESIGNS = ["page", "ink", "flick"] as const;
+export const APPEARANCES = ["original", ...DESIGNS] as const;
+export type Design = (typeof DESIGNS)[number];
+export type Appearance = (typeof APPEARANCES)[number];
+
+const APPEARANCE_KEY = "appearance";
 const KEY = "theme";
 const SYSTEM_DARK = "(prefers-color-scheme: dark)";
 
@@ -22,7 +29,24 @@ export function setTheme(theme: Theme): void {
   listeners.forEach((listener) => listener());
 }
 
-/** 日夜模式换了时通知（给 useTheme 用），返回取消的函数。 */
+// 从已应用的属性读，浏览器不允许写入存储时本次打开仍能切换。
+export function currentAppearance(): Appearance {
+  const selected = document.documentElement.dataset.design;
+  return DESIGNS.find((value) => value === selected) ?? "original";
+}
+function applyAppearance(value: Appearance) {
+  const root = document.documentElement;
+  if (value === "original") delete root.dataset.design;
+  else root.dataset.design = value;
+}
+export function setAppearance(value: Appearance) {
+  writePref(APPEARANCE_KEY, value);
+  applyAppearance(value);
+  syncThemeColor();
+  listeners.forEach((listener) => listener());
+}
+
+/** 界面主题或日夜模式变化时通知，返回取消订阅的函数。 */
 export function subscribeTheme(listener: () => void): () => void {
   listeners.add(listener);
   return () => listeners.delete(listener);
@@ -55,6 +79,7 @@ function syncThemeColor(): void {
 
 /** 打开应用时调一次：按存的模式设好；跟随系统时，系统换了日夜，状态栏颜色跟着换。 */
 export function watchTheme(): void {
+  applyAppearance(readPref(APPEARANCE_KEY, APPEARANCES, "original"));
   applyTheme(readTheme());
   matchMedia(SYSTEM_DARK).addEventListener("change", syncThemeColor);
 }
@@ -65,5 +90,7 @@ export function watchTheme(): void {
  */
 export function themeBootScript(): string {
   const key = JSON.stringify(PREF_PREFIX + KEY);
-  return `try{var t=localStorage.getItem(${key});if(t==="light"||t==="dark"){document.documentElement.dataset.theme=t;document.querySelector('meta[name="color-scheme"]').setAttribute("content",t)}}catch(e){}`;
+  const appearance = JSON.stringify(PREF_PREFIX + APPEARANCE_KEY);
+  const designs = JSON.stringify(DESIGNS);
+  return `try{var a=localStorage.getItem(${appearance});if(${designs}.includes(a))document.documentElement.dataset.design=a;var t=localStorage.getItem(${key});if(t==="light"||t==="dark"){document.documentElement.dataset.theme=t;document.querySelector('meta[name="color-scheme"]').setAttribute("content",t)}}catch(e){}`;
 }

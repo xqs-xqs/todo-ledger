@@ -2,6 +2,7 @@
 /* shadcn/ui 组件的进出场动画 */
 @import "tw-animate-css";
 @import "./theme.css";
+@import "./appearance.css";
 
 /*
  * Tailwind 的 dark:（shadcn/ui 组件里自带一些）跟着日夜模式走，不只看系统：

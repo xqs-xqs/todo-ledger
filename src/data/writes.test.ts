@@ -1,10 +1,13 @@
 import { expect, test } from "vitest";
 
+import { completeTask, uncompleteTask } from "../domain/schedule";
+import type { Item, Recurring } from "../domain/types";
 import {
   batchSteps,
   MAX_BATCH_REQUESTS,
   reorderBatches,
   savedItem,
+  savedRecurring,
 } from "./writes";
 
 test("先改条目、再建条目、最后写操作记录；更新带上读到的版本号", () => {
@@ -158,6 +161,73 @@ test("savedItem：改动生效，版本号 +1，其余字段不动", () => {
       changes: { state: "done", done_date: "2026-11-09" },
     }),
   ).toEqual({ ...item, state: "done", done_date: "2026-11-09", version: 4 });
+});
+
+const rent: Recurring = {
+  id: "rent1",
+  name: "房租",
+  rule: { kind: "monthly", day: 13 },
+  next_due: "2026-11-13",
+  remind_days: [3],
+  note: "",
+  stopped: false,
+  version: 2,
+};
+
+test("savedRecurring：只改这次改到的周期事项，改动生效、版本号 +1", () => {
+  const broadband: Recurring = { ...rent, id: "net1", name: "宽带" };
+
+  expect(
+    savedRecurring(
+      [rent, broadband],
+      [{ id: "rent1", version: 2, changes: { next_due: "2026-12-13" } }],
+    ),
+  ).toEqual([{ ...rent, next_due: "2026-12-13", version: 3 }, broadband]);
+  expect(savedRecurring([rent], [])).toEqual([rent]);
+});
+
+test("完成周期事项的那一期后紧接着撤销：拿完成后的周期事项，版本号对得上，推回这一期", () => {
+  const period: Item = {
+    id: "item1",
+    pool: "unscheduled",
+    state: "scheduled",
+    title: "交房租",
+    note: "",
+    url: "",
+    platform: "",
+    pooled_at: "",
+    renew_count: 0,
+    renewed_date: "",
+    planned_date: "2026-11-10",
+    original_date: "2026-11-13",
+    due_date: "",
+    done_date: "",
+    target_count: 0,
+    done_count: 0,
+    reschedule_count: 0,
+    return_count: 0,
+    defer_streak: 0,
+    rank: 0,
+    parent: "",
+    recurring: "rent1",
+    version: 5,
+  };
+  const ctx = {
+    now: new Date(2026, 10, 10, 12),
+    settings: { day_boundary: "04:00" },
+    recurring: [rent],
+  };
+  const done = completeTask(period, ctx);
+  if (!done.ok) throw Error(done.reason);
+  const item = savedItem(period, done.updates[0]!);
+  const recurring = savedRecurring([rent], done.recurringUpdates ?? []);
+
+  const undo = uncompleteTask(item, { ...ctx, recurring });
+
+  expect(undo.ok && undo.updates[0]?.version).toBe(6);
+  expect(undo.ok && undo.recurringUpdates).toEqual([
+    { id: "rent1", version: 3, changes: { next_due: "2026-11-13" } },
+  ]);
 });
 
 test("排顺序的写入按 batch 的上限分批，顺序不变；没有要改的就是空", () => {

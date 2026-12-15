@@ -25,8 +25,8 @@ import {
 import { POOLS, type Settings } from "@/domain/types";
 import { useRestoredState } from "@/hooks/useRestoredState";
 import { useRestoredWindowScroll } from "@/hooks/useRestoredScroll";
-import { useTheme } from "@/hooks/useTheme";
-import { setTheme, THEMES } from "@/lib/theme";
+import { useAppearance, useTheme } from "@/hooks/useTheme";
+import { APPEARANCES, setAppearance, setTheme, THEMES } from "@/lib/theme";
 import { cn } from "@/lib/utils";
 
 import { TagMergeSection } from "./TagMergeSection";
@@ -317,15 +317,39 @@ export function SettingsPage({ settings, onBack }: Props) {
 /** 只管这台设备的设置：存在本机，不进服务器，所以不经过下面的“保存”。 */
 function DeviceSection() {
   const theme = useTheme();
+  const appearance = useAppearance();
   return (
     <Section title={copy.settings.sections.device}>
+      <fieldset className="space-y-2">
+        <legend className="text-sm font-medium">
+          {copy.settings.appearance.label}
+        </legend>
+        <div className="bg-secondary grid grid-cols-4 gap-1 rounded-lg p-1">
+          {APPEARANCES.map((option) => (
+            <label
+              key={option}
+              className="has-checked:bg-card has-checked:text-card-foreground text-muted-foreground has-focus-visible:ring-ring flex min-h-10 cursor-pointer items-center justify-center rounded-md text-sm font-medium has-checked:shadow-xs has-focus-visible:ring-2"
+            >
+              <input
+                className="sr-only"
+                type="radio"
+                name="appearance"
+                value={option}
+                checked={appearance === option}
+                onChange={() => setAppearance(option)}
+              />
+              {copy.settings.appearance.options[option]}
+            </label>
+          ))}
+        </div>
+      </fieldset>
       <Row label={copy.settings.theme.label} hint={copy.settings.theme.hint}>
         <Segmented
           options={THEMES}
           value={theme}
           labels={copy.settings.theme.options}
           onChange={setTheme}
-          className="w-56"
+          className="w-56 max-w-[calc(100vw-8.5rem)] [&>button]:px-1"
         />
       </Row>
     </Section>

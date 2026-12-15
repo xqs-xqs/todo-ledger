@@ -1,0 +1,134 @@
+:root[data-design] .q-task .q-indicators .delay-flag[data-level="2"] {
+  color: var(--delay-2);
+}
+:root[data-design] .q-task .q-indicators .delay-flag[data-level="3"] {
+  color: var(--delay-3);
+}
+:root[data-design] .q-header button {
+  touch-action: manipulation;
+}
+.q-day .q-placeholder {
+  color: var(--muted-foreground);
+}
+.q-task .q-title,
+.q-task .q-body {
+  overflow-wrap: anywhere;
+}
+.q-day .q-indicators {
+  min-width: min-content;
+}
+.q-task .q-indicators > button {
+  font-variant-numeric: tabular-nums;
+}
+.q-task .q-editor {
+  scroll-margin-block: 92px;
+}
+.q-task .q-indicators button:focus-visible,
+.q-task .q-check:focus-visible {
+  outline-offset: 1px;
+}
+.q-task .q-checklist svg {
+  flex-shrink: 0;
+}
+.q-task .q-mainline:has(.q-indicators > :nth-child(3)) {
+  flex-wrap: wrap;
+  row-gap: 1px;
+}
+.q-task .q-mainline:has(.q-indicators > :nth-child(3)) .q-indicators {
+  flex-basis: 100%;
+  max-width: none;
+  justify-content: flex-start;
+  gap: 4px 16px;
+}
+.q-day .q-turns .q-icon:focus-visible {
+  outline-offset: -2px;
+}
+.layout-ink .q-panel {
+  touch-action: pan-y pinch-zoom;
+}
+.q-day > :is(.q-panel, .ink-heading) {
+  min-width: 0;
+}
+:where(:root[data-design])
+  :is(.layout-ink, .layout-flick)
+  .q-entry
+  .quick-form
+  input {
+  font-size: 1rem;
+}
+:root[data-design] .q-day .q-stepper button {
+  touch-action: manipulation;
+}
+@media (hover: hover) {
+  .q-header .nav-item:hover,
+  .nav-sheet button:hover,
+  .q-rows .q-title:hover {
+    color: var(--q-accent);
+  }
+}
+@media (max-width: 767px) {
+  .q-indicators .q-stepper {
+    padding-inline: 8px;
+  }
+  .q-task .q-check:after {
+    min-width: 39px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root[data-design] *,
+  :root[data-design] *:before,
+  :root[data-design] *:after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+.q-task .item-line {
+  min-width: 0;
+  flex: 1;
+  line-height: 1.65;
+  font-size: var(--list-text);
+}
+.q-task .item-line .q-title {
+  width: 100%;
+  display: block;
+  text-align: left;
+}
+.q-task .item-line > button {
+  font-size: 0.875rem;
+  min-height: 32px;
+}
+.q-task .item-line > div {
+  margin-top: -4px;
+  margin-bottom: -4px;
+  padding-block: 4px;
+}
+.q-task .item-line > div[class*="max-h"] {
+  max-height: calc(6lh + 8px);
+}
+.q-task .item-line .q-title > svg {
+  display: inline-block;
+}
+.q-task .q-title::before {
+  inset: -4px 0;
+}
+.q-list > div.flex.justify-end > .text-muted-foreground {
+  margin: 3px 0 4px;
+  font-weight: 400;
+  gap: 6px;
+}
+.q-list > div.flex.justify-end > .text-muted-foreground svg {
+  width: 16px;
+}
+.layout-flick .q-task:after {
+  z-index: 2;
+  pointer-events: none;
+}
+.layout-flick
+  .can-flick:has(.glider[data-reveal]:not([data-reveal="closed"])):after {
+  display: none;
+}
+.layout-flick .q-task .q-mainline .q-indicators .delay-flag {
+  font-size: 0.81rem;
+}

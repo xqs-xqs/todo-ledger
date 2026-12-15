@@ -28,6 +28,8 @@ interface Props {
   empty: ReactNode;
   /** 能拖进某一天提前安排（v0.5 1.7，组合视图里），只能在 BoardDnd 里面用 */
   draggable?: boolean;
+  /** 全览里优先显示倒计时，完整周期、到期和提醒仍可查看。 */
+  compact?: boolean;
 }
 
 /**
@@ -43,6 +45,7 @@ export function RecurringList({
   scheduleItems,
   empty,
   draggable = false,
+  compact = false,
 }: Props) {
   const [editing, setEditing] = useState<string | null>(null);
   const [scheduling, setScheduling] = useState<string | null>(null);
@@ -59,6 +62,7 @@ export function RecurringList({
       !entry.stopped && scheduleItems !== undefined && !inSchedule;
     const props = {
       recurring: entry,
+      compact,
       today,
       inSchedule,
       onOpen: () => setEditing(entry.id),
@@ -120,6 +124,7 @@ interface RowProps {
   onSchedule?: () => void;
   /** 离线时只能看，“安排到”不能点 */
   offline: boolean;
+  compact?: boolean;
   drag?: DragHandle;
 }
 
@@ -132,6 +137,7 @@ function RecurringRow({
   recurring,
   today,
   inSchedule,
+  compact,
   onOpen,
   onSchedule,
   offline,
@@ -162,6 +168,15 @@ function RecurringRow({
       <button
         type="button"
         onClick={onOpen}
+        title={compact ? meta : undefined}
+        aria-label={
+          compact
+            ? recurring.name +
+              "，" +
+              meta +
+              (!recurring.stopped ? "，" + copy.recurring.countdown(days) : "")
+            : undefined
+        }
         className={cn(
           "min-w-0 flex-1 space-y-0.5 rounded-xl p-3 text-left",
           "hover:bg-accent/50 focus-visible:ring-ring/50 outline-none focus-visible:ring-[3px]",
@@ -184,7 +199,15 @@ function RecurringRow({
             </span>
           )}
         </div>
-        <p className="text-muted-foreground text-xs">{meta}</p>
+        {compact ? (
+          inSchedule && (
+            <p className="text-muted-foreground text-xs">
+              {copy.recurring.inSchedule}
+            </p>
+          )
+        ) : (
+          <p className="text-muted-foreground text-xs">{meta}</p>
+        )}
         {recurring.note && (
           <p className="text-muted-foreground text-xs break-words whitespace-pre-wrap">
             {recurring.note}

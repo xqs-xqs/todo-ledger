@@ -30,6 +30,7 @@ export function Page({
 }
 
 export function PageHeader({
+  embedded,
   nav,
   title,
   subtitle,
@@ -37,13 +38,14 @@ export function PageHeader({
 }: {
   /** 宽屏上视图切换和标题排在同一行，放在最左边；窄屏上切换单独一行，不经过这里 */
   nav?: ReactNode;
+  /** 外层已有连接状态和退出入口。 */
+  embedded?: boolean;
   /** 一般是一句字；今天列表顶部是能翻、能点开日历的日期（v0.4 2.2） */
   title: ReactNode;
   subtitle?: string;
   /** 放在退出登录左边的按钮 */
   actions?: ReactNode;
 }) {
-  const queryClient = useQueryClient();
   return (
     <header
       className={cn(
@@ -57,24 +59,32 @@ export function PageHeader({
         {subtitle && (
           <p className="text-muted-foreground text-sm">{subtitle}</p>
         )}
-        <ConnectionStatus />
+        {!embedded && <ConnectionStatus />}
       </div>
       <div className="flex shrink-0 items-center gap-1">
         {actions}
-        <Button
-          variant="ghost"
-          size="icon"
-          aria-label={copy.home.logout}
-          title={copy.home.logout}
-          onClick={() => {
-            logout();
-            queryClient.clear();
-          }}
-        >
-          <LogOut />
-        </Button>
+        {!embedded && <LogoutButton />}
       </div>
     </header>
+  );
+}
+
+export function LogoutButton({ withText = false }: { withText?: boolean }) {
+  const queryClient = useQueryClient();
+  return (
+    <Button
+      variant="ghost"
+      size={withText ? "sm" : "icon"}
+      aria-label={copy.home.logout}
+      title={copy.home.logout}
+      onClick={() => {
+        logout();
+        queryClient.clear();
+      }}
+    >
+      <LogOut />
+      {withText && copy.home.logout}
+    </Button>
   );
 }
 
