@@ -7,3 +7,6 @@ export const NARROW_VIEWS: readonly View[] = ["schedule", "pools"];
 /** 日程里再分今天列表和本周：宽屏上是周视图（看板），手机上是本周列表。 */
 export const SCHEDULE_MODES = ["today", "week"] as const;
 export type ScheduleMode = (typeof SCHEDULE_MODES)[number];
+
+export type Screen =
+  ScheduleMode | "combo" | "pools" | "weekly" | "review" | "settings";

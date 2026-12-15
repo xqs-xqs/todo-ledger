@@ -1,0 +1,377 @@
+:root[data-design] {
+  scroll-padding-top: 12px;
+}
+:where(:root[data-design]) body {
+  font-family: var(--font-sans);
+  font-size: 1rem;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0;
+  -webkit-tap-highlight-color: transparent;
+}
+:where(:root[data-design]) button,
+:where(:root[data-design]) summary,
+:where(:root[data-design]) [role="button"],
+:where(:root[data-design]) a {
+  touch-action: manipulation;
+}
+:where(:root[data-design]) button:not(:disabled),
+:where(:root[data-design]) summary {
+  cursor: pointer;
+}
+:where(:root[data-design]) button:disabled {
+  cursor: default;
+}
+:where(:root[data-design]) button {
+  transition:
+    color var(--trans),
+    background-color var(--trans),
+    box-shadow var(--trans),
+    opacity var(--trans),
+    transform var(--trans);
+}
+:where(:root[data-design]) button:active:not(:disabled) {
+  transform: scale(0.967);
+}
+:where(:root[data-design]) :focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--primary) 64%, transparent);
+  outline-offset: 3px;
+}
+:where(:root[data-design]) button:focus:not(:focus-visible) {
+  outline: none;
+}
+:where(:root[data-design]) * {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--foreground) 20%, transparent)
+    transparent;
+}
+:where(:root[data-design]) ::selection {
+  color: var(--primary-foreground);
+  background: var(--primary);
+}
+.workspace {
+  min-height: 100dvh;
+  isolation: isolate;
+}
+.stage {
+  position: relative;
+  min-width: 0;
+}
+@keyframes q-enter {
+  from {
+    opacity: 0.55;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.stage > main {
+  animation: q-enter 0.21s ease-out;
+}
+:where(:root[data-design]) h1,
+:where(:root[data-design]) h2,
+:where(:root[data-design]) h3 {
+  font-family: var(--head-font);
+}
+:where(:root[data-design]) h1 {
+  font-size: var(--headline);
+  font-weight: 700;
+  letter-spacing: -0.035em;
+  line-height: 1.24;
+}
+.nav-item {
+  display: flex;
+  align-items: center;
+}
+.nav-item svg {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  stroke-width: 1.7;
+}
+.nav-item {
+  position: relative;
+  gap: 11px;
+  padding: 11px 14px;
+  border-radius: var(--pill);
+  font-size: 0.96rem;
+  line-height: 1.42;
+  font-weight: 500;
+  white-space: nowrap;
+  color: var(--subtle);
+}
+.nav-item[aria-current] {
+  background: var(--primary-soft);
+  color: var(--primary);
+  font-weight: 600;
+}
+.nav-item[aria-current] svg {
+  stroke-width: 2;
+}
+.nav-item:hover {
+  background: var(--accent);
+  color: var(--foreground);
+}
+:where(:root[data-design]) [data-slot="button"] {
+  border-radius: var(--pill);
+  font-size: 0.9rem;
+  box-shadow: none;
+  letter-spacing: 0;
+}
+:where(:root[data-design]) [data-variant="outline"] {
+  background: var(--card);
+  border: 1px solid var(--input);
+}
+:where(:root[data-design]) [data-variant="default"] {
+  font-weight: 550;
+}
+:where(:root[data-design]) [data-variant="default"]:not(:disabled):hover {
+  background: color-mix(in srgb, var(--primary) 87%, var(--foreground));
+  color: var(--primary-foreground);
+}
+:where(:root[data-design]) [data-variant="outline"]:not(:disabled):hover,
+:where(:root[data-design]) [data-variant="secondary"]:not(:disabled):hover {
+  background: var(--accent);
+}
+:where(:root[data-design]) [data-variant="ghost"]:not(:disabled):hover {
+  background: var(--primary-soft);
+  color: var(--primary);
+}
+:where(:root[data-design]) [data-slot="dialog-overlay"] {
+  background: light-dark(#1018274d, #0008);
+  backdrop-filter: blur(6px);
+}
+:where(:root[data-design]) [data-slot="dialog-content"],
+:where(:root[data-design]) [data-slot="popover-content"] {
+  background: var(--popover);
+  color: var(--popover-foreground);
+  border: var(--line);
+  box-shadow: var(--shadow);
+  border-radius: var(--round);
+}
+:where(:root[data-design]) [data-slot="dialog-content"] {
+  width: min(510px, calc(100vw - 32px));
+  padding: 26px;
+  gap: 20px;
+}
+:where(:root[data-design])
+  [data-slot="dialog-content"]
+  [data-slot="dialog-title"] {
+  line-height: 1.4;
+  text-align: left;
+  font-size: 1.2rem;
+  padding-right: 32px;
+  letter-spacing: -0.02em;
+}
+:where(:root[data-design])
+  [data-slot="dialog-content"]
+  [data-slot="dialog-description"] {
+  text-align: left;
+}
+:where(:root[data-design])
+  [data-slot="dialog-content"]
+  [data-slot="dialog-close"] {
+  top: 17px;
+  right: 17px;
+  background: var(--secondary);
+  color: var(--subtle);
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  width: 32px;
+  height: 32px;
+  opacity: 1;
+}
+:where(:root[data-design]) [data-slot="dialog-close"]:hover {
+  color: var(--foreground);
+  background: var(--accent);
+}
+:where(:root[data-design])
+  [data-slot="dialog-content"]
+  button[data-variant="outline"]:not([data-size="icon"]),
+:where(:root[data-design]) .review-item [data-slot="button"] {
+  min-height: 39px;
+}
+:where(:root[data-design])
+  [data-slot="dialog-content"]
+  [data-slot="button"]:not([data-size="icon"]) {
+  border-radius: min(14px, var(--pill));
+}
+:where(:root[data-design]) [data-slot="input"],
+:where(:root[data-design]) [data-slot="textarea"],
+:where(:root[data-design]) textarea,
+:where(:root[data-design]) input:not([type="checkbox"], [type="radio"]),
+:where(:root[data-design]) [data-slot="popover-trigger"]:not(.day-date) {
+  border-radius: max(4px, calc(var(--radius) - 4px));
+  box-shadow: none;
+  background-color: color-mix(in srgb, var(--background) 32%, transparent);
+  border-color: var(--input);
+}
+:where(:root[data-design]) input:not([type="checkbox"], [type="radio"]),
+:where(:root[data-design]) textarea {
+  font-size: 1rem;
+}
+:where(:root[data-design]) [data-slot="input"]:focus-visible,
+:where(:root[data-design]) [data-slot="textarea"]:focus-visible {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px var(--primary-mid);
+}
+:where(:root[data-design])
+  [data-slot="dialog-content"]
+  input:not([type="checkbox"], [type="radio"]) {
+  height: 41px;
+}
+:where(:root[data-design]) [data-slot="dialog-content"] textarea {
+  min-height: 80px;
+}
+:where(:root[data-design]) [data-slot="dialog-content"] [data-meta] {
+  background: none;
+}
+:where(:root[data-design]) [data-slot="dialog-content"] [data-card] {
+  padding: 13px;
+  background: var(--panel);
+  border: 0;
+}
+:where(:root[data-design]) [data-slot="dialog-content"].add-dialog .new-task {
+  background: none;
+  border: none;
+  box-shadow: none;
+  padding: 0;
+}
+.add-dialog .new-task > input {
+  margin-bottom: 14px;
+  height: 48px;
+}
+.add-dialog .new-task > div {
+  gap: 10px;
+}
+:where(:root[data-design]) [data-slot="popover-content"] {
+  border-radius: var(--radius);
+  max-width: calc(100vw - 12px);
+}
+:where(:root[data-design]) [data-slot="popover-content"] [role="grid"] {
+  max-width: 100%;
+}
+:where(:root[data-design])
+  [data-slot="popover-content"]
+  [role="gridcell"]
+  button {
+  border-radius: var(--pill);
+}
+:where(:root[data-design]) [data-sonner-toast][data-styled="true"] {
+  border-radius: var(--radius);
+  border: var(--line);
+  box-shadow: var(--shadow);
+  font-size: 0.94rem;
+  color: var(--foreground);
+}
+:where(:root[data-design])
+  [data-sonner-toast][data-styled="true"]
+  [data-button] {
+  height: 32px;
+  padding: 0 13px;
+  font-size: 0.86rem;
+  background: var(--primary);
+  color: var(--primary-foreground);
+  border-radius: var(--pill);
+}
+@media (max-width: 767px) {
+  :where(:root[data-design]) [data-sonner-toaster][data-y-position="bottom"] {
+    bottom: calc(96px + env(safe-area-inset-bottom));
+  }
+  :where(:root[data-design]) [data-sonner-toast][data-styled="true"] {
+    padding: 11px 14px;
+  }
+}
+
+/* 快速录入与完整表单共用同一份草稿，按 Esc 可以收起。 */
+.quick-form {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  border: 1px solid var(--input);
+  background: var(--card);
+  border-radius: var(--radius);
+  padding: 6px;
+  margin-block: 8px;
+}
+.quick-form:focus-within {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px var(--primary-mid);
+}
+.quick-form [data-slot="input"],
+.quick-form [data-slot="input"]:focus-visible {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  outline: 0;
+  min-width: 0;
+  flex: 1;
+}
+.quick-form [data-variant="ghost"] {
+  color: var(--muted-foreground);
+}
+.quick-form [data-variant="default"] {
+  padding-inline: 13px;
+}
+.task-quota {
+  flex: 0 0 100%;
+  display: block;
+  font-size: 0.823rem;
+  line-height: 1.55;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted-foreground);
+}
+.task-quota[data-full="true"] {
+  color: var(--destructive);
+}
+.quick-form:has(.task-quota) {
+  flex-wrap: wrap;
+}
+.quick-form .task-quota {
+  padding-inline: 6px;
+}
+.add-dialog .new-task > div:has(.new-task-actions) {
+  gap: 9px;
+}
+.add-dialog .new-task .new-task-actions {
+  flex-basis: 100%;
+  display: flex;
+  justify-content: space-between;
+  margin-top: 8px;
+}
+.add-dialog .new-task-actions [data-variant="ghost"] {
+  padding-inline: 4px 10px;
+}
+.add-dialog .new-task-actions [data-variant="default"] {
+  min-width: 86px;
+  height: 40px;
+}
+.add-dialog
+  .new-task
+  > div
+  > div:has(label + [data-slot="popover-trigger"])
+  label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.add-dialog .new-task [data-slot="popover-trigger"] {
+  background: var(--panel);
+  border-color: var(--border);
+}
+.add-dialog .new-task [data-slot="popover-trigger"]:hover {
+  background: var(--accent);
+}
+@media (max-width: 540px) {
+  :where(:root[data-design])
+    [data-slot="dialog-content"].add-dialog
+    .new-task
+    [data-slot="popover-trigger"] {
+    padding-inline: 9px;
+    font-size: 0.875rem;
+  }
+}

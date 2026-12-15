@@ -1,5 +1,5 @@
 import { ChartColumn, Settings as SettingsIcon } from "lucide-react";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { Page, StatusMessage } from "@/components/page";
@@ -13,6 +13,7 @@ import { startRealtime } from "@/data/realtime";
 import type { DateString } from "@/domain/dates";
 import { needsMakeup } from "@/domain/review";
 import type { Settings } from "@/domain/types";
+import { ThemedHome } from "@/features/appearance/ThemedHome";
 import { ComboPage } from "@/features/combo/ComboPage";
 import { PoolBoardPage } from "@/features/pools/PoolBoardPage";
 import { isPoolTab, type PoolTab } from "@/features/pools/poolTab";
@@ -31,11 +32,12 @@ import { useDeadlineEntry } from "@/hooks/useDeadlineEntry";
 import { useRecurringEntry } from "@/hooks/useRecurringEntry";
 import { useRestoredState } from "@/hooks/useRestoredState";
 import { useReviewReminder } from "@/hooks/useReviewReminder";
+import { useAppearance } from "@/hooks/useTheme";
 import { useWideScreen } from "@/hooks/useWideScreen";
 import { isBoolean, isDayOrNull } from "@/lib/devicePrefs";
 import { cn } from "@/lib/utils";
 
-import { SCHEDULE_MODES, VIEWS } from "./views";
+import { SCHEDULE_MODES, VIEWS, type Screen } from "./views";
 import { ViewSwitch } from "./ViewSwitch";
 
 /** 登录后的主页。先读设置，日界线和上限都从设置来。别的设备改了数据，经推送马上重新取。 */
@@ -86,6 +88,8 @@ function Home({ settings }: { settings: Settings }) {
   // 池子里设了截止日期的条目到了截止前提前几天自动进日程（v0.3）
   useDeadlineEntry(settings, today, query.data);
   const wide = useWideScreen();
+  const appearance = useAppearance();
+  const [picked, setPicked] = useState<DateString | null>(null);
   const [reviewDay, setReviewDay] = useRestoredState<DateString | null>(
     "review-day",
     null,
@@ -141,6 +145,40 @@ function Home({ settings }: { settings: Settings }) {
   if (settingsOpen) {
     return (
       <SettingsPage settings={settings} onBack={() => setSettingsOpen(false)} />
+    );
+  }
+  if (
+    appearance !== "original" &&
+    view === "schedule" &&
+    scheduleMode === "today" &&
+    !weeklyOpen
+  ) {
+    const go = (screen: Screen) => {
+      if (screen === "settings") return setSettingsOpen(true);
+      if (screen === "review") {
+        if (!offline && items) setReviewDay(today);
+        return;
+      }
+      setWeeklyOpen(screen === "weekly");
+      if (screen === "weekly") return;
+      if (screen === "today" || screen === "week") {
+        if (screen === "today") setPicked(null);
+        setView("schedule");
+        setScheduleMode(screen);
+      } else setView(screen);
+    };
+    return (
+      <ThemedHome
+        design={appearance}
+        page="today"
+        wide={wide}
+        go={go}
+        today={today}
+        date={picked ?? today}
+        onDayChange={(d) => setPicked(d === today ? null : d)}
+        settings={settings}
+        query={query}
+      />
     );
   }
   if (weeklyOpen) {

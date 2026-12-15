@@ -43,7 +43,6 @@ export function PageHeader({
   /** 放在退出登录左边的按钮 */
   actions?: ReactNode;
 }) {
-  const queryClient = useQueryClient();
   return (
     <header
       className={cn(
@@ -61,20 +60,28 @@ export function PageHeader({
       </div>
       <div className="flex shrink-0 items-center gap-1">
         {actions}
-        <Button
-          variant="ghost"
-          size="icon"
-          aria-label={copy.home.logout}
-          title={copy.home.logout}
-          onClick={() => {
-            logout();
-            queryClient.clear();
-          }}
-        >
-          <LogOut />
-        </Button>
+        <LogoutButton />
       </div>
     </header>
+  );
+}
+
+export function LogoutButton({ withText = false }: { withText?: boolean }) {
+  const queryClient = useQueryClient();
+  return (
+    <Button
+      variant="ghost"
+      size={withText ? "sm" : "icon"}
+      aria-label={copy.home.logout}
+      title={copy.home.logout}
+      onClick={() => {
+        logout();
+        queryClient.clear();
+      }}
+    >
+      <LogOut />
+      {withText && copy.home.logout}
+    </Button>
   );
 }
 

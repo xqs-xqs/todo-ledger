@@ -1,4 +1,4 @@
-import { NotebookPen } from "lucide-react";
+import { NotebookPen, Ellipsis, X, CornerDownLeft } from "lucide-react";
 import type { FormEvent } from "react";
 
 import { DatePicker } from "@/components/date-picker";
@@ -9,8 +9,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { copy } from "@/copy";
 import { newRecordId } from "@/data/ids";
 import { pendingItems, useOutbox } from "@/data/outbox";
-import type { DateString } from "@/domain/dates";
-import { createTask } from "@/domain/schedule";
+import { addDays, type DateString } from "@/domain/dates";
+import { countOnDay, createTask } from "@/domain/schedule";
 import type { Item, Settings } from "@/domain/types";
 import { LinkField } from "@/features/pools/LinkField";
 import { useRestoredState } from "@/hooks/useRestoredState";
@@ -20,6 +20,11 @@ import { formatShortDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 interface Props {
+  initialDate?: string;
+  seededTitle?: string;
+  onSeedChange?: (value: string) => void;
+  onAdded?: () => void;
+  compact?: { cancel: () => void; details: () => void; dates?: boolean };
   today: DateString;
   settings: Settings;
   /** 用来数目标日期的名额 */
@@ -64,18 +69,36 @@ const isDraft = (value: unknown): value is Draft =>
  * 离线时也能加，先存在本机（v0.2 M42）。
  */
 export function NewTaskForm({
+  initialDate,
+  seededTitle,
+  onSeedChange,
+  onAdded,
+  compact,
   today,
   settings,
   items,
   inline = false,
   className,
 }: Props) {
-  const [draft, setDraft] = useRestoredState("draft:task", newDraft, isDraft);
-  const { id, title } = draft;
+  const draftKey = initialDate ? "draft:task:" + initialDate : "draft:task";
+  const [draft, setDraft] = useRestoredState(
+    seededTitle === undefined ? draftKey : "detail:" + draftKey,
+    () => ({ ...newDraft(), title: seededTitle ?? "" }),
+    isDraft,
+  );
+  const { id } = draft;
+  const title = seededTitle ?? draft.title;
   // 空字符串表示“今天”，跨过日界线后默认日期自己跟着变；存着的日子已经过了也算今天
-  const pickedDate = draft.date > today ? draft.date : "";
-  const setTitle = (value: string) =>
-    setDraft((current) => ({ ...current, title: value }));
+  const pickedDate =
+    draft.date > today || (initialDate && draft.date === today)
+      ? draft.date
+      : initialDate && initialDate > today
+        ? initialDate
+        : "";
+  const setTitle = (value: string) => {
+    onSeedChange?.(value);
+    setDraft((current) => ({ ...current, title: value, date: pickedDate }));
+  };
   const setPickedDate = (value: string) =>
     setDraft((current) => ({ ...current, date: value }));
   // 存着的截止日期已经过了（草稿放了好几天）就当作不设，不然一提交就被拒绝
@@ -94,9 +117,23 @@ export function NewTaskForm({
   // 离线时加了还没传上的也占名额（v0.2 M42）
   const pending = pendingItems(useOutbox());
   const date = pickedDate || today;
+  const used = countOnDay([...items, ...pending], date);
+  const full = used >= settings.daily_limit;
+  const showDate = compact && !compact.dates && date !== initialDate;
+  const quota = (
+    <span className="task-quota" data-full={full} role="status">
+      {date === today
+        ? copy.today.quota(used, settings.daily_limit)
+        : formatShortDate(date, today) +
+          " " +
+          copy.today.dayQuota(used, settings.daily_limit)}
+      {full && copy.agenda.full}
+    </span>
+  );
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
+    if (submitting) return;
     const result = createTask(
       {
         id,
@@ -124,8 +161,105 @@ export function NewTaskForm({
     if (!outcome) return;
     // 加完收起来，回到一行
     setDraft(newDraft());
+    onAdded?.();
   }
 
+  if (compact) {
+    return (
+      <form
+        className="quick-form"
+        aria-label={copy.composer.quickTitle}
+        onSubmit={(event) => void handleSubmit(event)}
+        onKeyDown={(event) => {
+          if (
+            event.key === "Escape" &&
+            !event.defaultPrevented &&
+            !event.nativeEvent.isComposing &&
+            event.currentTarget.contains(event.target as Node) &&
+            !document.querySelector("[data-slot=popover-content]")
+          )
+            compact.cancel();
+        }}
+      >
+        <Input
+          autoFocus
+          readOnly={submitting}
+          data-writing
+          onKeyDown={(e) => {
+            if (
+              e.key === "Enter" &&
+              (e.nativeEvent.isComposing || e.keyCode === 229)
+            )
+              e.preventDefault();
+          }}
+          aria-label={copy.today.newTitle}
+          placeholder={
+            initialDate ? copy.composer.newPlaceholder : copy.today.newTitle
+          }
+          value={title}
+          onChange={(e) => setTitle(e.target.value)}
+        />
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon"
+          title={copy.composer.details}
+          aria-label={copy.composer.details}
+          disabled={submitting}
+          onClick={compact.details}
+        >
+          <Ellipsis />
+        </Button>
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon"
+          title={copy.composer.cancel}
+          aria-label={copy.composer.cancel}
+          disabled={submitting}
+          onClick={compact.cancel}
+        >
+          <X />
+        </Button>
+        <Button
+          type="submit"
+          aria-label={copy.today.add}
+          disabled={
+            submitting || (initialDate !== undefined && (!title.trim() || full))
+          }
+        >
+          <CornerDownLeft />
+          {copy.today.add}
+        </Button>
+        {compact.dates && (
+          <div className="quick-when">
+            {[today, addDays(today, 1)].map((d, index) => (
+              <button
+                type="button"
+                key={d}
+                aria-pressed={date === d}
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => setPickedDate(d)}
+              >
+                {index ? copy.schedule.tomorrow : copy.scheduleModes.today}
+              </button>
+            ))}
+            <DatePicker
+              today={today}
+              value={date}
+              min={today}
+              aria-label={copy.agenda.changeDate}
+              onChange={setPickedDate}
+              labelText={
+                date <= addDays(today, 1) ? copy.agenda.otherDate : undefined
+              }
+            />
+          </div>
+        )}
+        {(showDate || used >= settings.daily_limit - 1) && quota}
+      </form>
+    );
+  }
   const extras = (
     <div className={cn("space-y-2", inline && "basis-full")}>
       <Textarea
@@ -139,13 +273,9 @@ export function NewTaskForm({
         label={copy.pools.url}
         value={url}
         onChange={(value) => setMore({ url: value })}
-        onShare={({ prefill }) =>
-          setDraft((current) =>
-            current.title.trim() === "" && prefill !== ""
-              ? { ...current, title: prefill }
-              : current,
-          )
-        }
+        onShare={({ prefill }) => {
+          if (!title.trim() && prefill) setTitle(prefill);
+        }}
       />
       <div className="flex items-center gap-1.5">
         <label
@@ -172,7 +302,7 @@ export function NewTaskForm({
   return (
     <form
       className={cn(
-        "bg-card rounded-xl border",
+        "new-task bg-card rounded-xl border",
         // 排成一行的展开后，备注和目标数折到下面一行
         inline ? "flex flex-wrap items-center gap-2 p-2" : "space-y-2 p-3",
         className,
@@ -181,7 +311,9 @@ export function NewTaskForm({
     >
       <Input
         aria-label={copy.today.newTitle}
-        placeholder={copy.today.newTitle}
+        placeholder={
+          initialDate ? copy.composer.newPlaceholder : copy.today.newTitle
+        }
         className={cn(inline && "w-auto flex-1")}
         value={title}
         onChange={(event) => setTitle(event.target.value)}
@@ -200,15 +332,17 @@ export function NewTaskForm({
           today={today}
           min={today}
           value={date}
-          onChange={(picked) => setPickedDate(picked === today ? "" : picked)}
+          onChange={(picked) =>
+            setPickedDate(!initialDate && picked === today ? "" : picked)
+          }
         />
         <DueDateField value={due} onChange={setDue} min={today} />
         {/* 这两个一起折行、靠右 */}
-        <div className="ml-auto flex items-center gap-2">
+        <div className="new-task-actions ml-auto flex items-center gap-2">
           <Button
             type="button"
             variant="ghost"
-            size="icon"
+            size={onAdded ? "sm" : "icon"}
             className={more ? "text-primary" : "text-muted-foreground"}
             aria-label={copy.today.more}
             title={copy.today.more}
@@ -216,13 +350,22 @@ export function NewTaskForm({
             onClick={() => setMore({ more: !more })}
           >
             <NotebookPen />
+            {onAdded &&
+              (more ? copy.composer.hideDetails : copy.composer.moreOptions)}
           </Button>
-          <Button type="submit" disabled={submitting}>
+          <Button
+            type="submit"
+            disabled={
+              submitting ||
+              (initialDate !== undefined && (!title.trim() || full))
+            }
+          >
             {copy.today.add}
           </Button>
         </div>
       </div>
       {more && inline && extras}
+      {initialDate && (!inline || full) && quota}
     </form>
   );
 }

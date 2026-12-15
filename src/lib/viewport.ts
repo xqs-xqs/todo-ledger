@@ -5,11 +5,17 @@
 export function watchVisualViewport(): void {
   const viewport = window.visualViewport;
   if (!viewport) return;
-  const update = () =>
-    document.documentElement.style.setProperty(
-      "--viewport-height",
-      `${viewport.height}px`,
+  const update = () => {
+    const style = document.documentElement.style;
+    style.setProperty("--viewport-height", `${viewport.height}px`);
+    const covered = Math.max(
+      0,
+      window.innerHeight - viewport.height - viewport.offsetTop,
     );
+    style.setProperty("--keyboard-inset", `${covered}px`);
+    style.setProperty("--viewport-top", `${viewport.offsetTop}px`);
+  };
   update();
   viewport.addEventListener("resize", update);
+  viewport.addEventListener("scroll", update);
 }
