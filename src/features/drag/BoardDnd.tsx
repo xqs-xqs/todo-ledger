@@ -2,6 +2,7 @@ import {
   closestCenter,
   DndContext,
   DragOverlay,
+  getClientRect,
   MouseSensor,
   TouchSensor,
   useSensor,
@@ -35,6 +36,8 @@ interface Props {
    * 列表竖着排、一屏看不全，长按拖到别处很容易放错。
    */
   withinList?: boolean;
+  /** 个别视图提供自己的拖动提示，共用相同的落点和写入规则。 */
+  preview?: ReactNode;
   children: ReactNode;
 }
 
@@ -45,6 +48,15 @@ const MOUSE = { activationConstraint: { distance: 6 } };
  * 这个距离要比系统开始滚动的距离小，不然页面已经滚起来了，卡片又被拖起来。
  */
 const TOUCH = { activationConstraint: { delay: 300, tolerance: 5 } };
+const previewMeasuring = {
+  dragOverlay: {
+    // 库默认量提示内容，需要量外层原始行的位置和尺寸，避免第一次位移被计入第二次。
+    measure: (node: HTMLElement) =>
+      getClientRect(node.closest(".drag-preview") ?? node, {
+        ignoreTransform: true,
+      }),
+  },
+};
 
 /**
  * 拖拽，周视图、组合视图、事项池看板、今天列表各包一层；手机上的今天、本周、池子也是，但只能在列表里排顺序。
@@ -60,6 +72,7 @@ export function BoardDnd({
   today,
   scheduleItems,
   withinList = false,
+  preview,
   children,
 }: Props) {
   // 没用 PointerSensor：触屏上它要卡片设 touch-action: none 才拖得起来（不然浏览器把滑动当成滚动，拖到一半被取消），
@@ -83,6 +96,7 @@ export function BoardDnd({
     >
       <DndContext
         sensors={sensors}
+        measuring={preview ? previewMeasuring : undefined}
         collisionDetection={withinList ? sameListOnly : columnOrCard}
         onDragStart={({ active }) => setDragged(active.data.current as Dragged)}
         onDragCancel={() => setDragged(null)}
@@ -100,16 +114,18 @@ export function BoardDnd({
         }}
       >
         {children}
-        <DragOverlay dropAnimation={null} className="cursor-grabbing">
-          {dragged && (
-            <div className="bg-card text-card-foreground h-full rounded-xl border p-3 shadow-lg">
-              <p className="line-clamp-3 break-words">
-                {"item" in dragged && <SourceIcon item={dragged.item} />}
-                {draggedTitle(dragged)}
-              </p>
-            </div>
-          )}
-        </DragOverlay>
+        {preview ?? (
+          <DragOverlay dropAnimation={null} className="cursor-grabbing">
+            {dragged && (
+              <div className="bg-card text-card-foreground h-full rounded-xl border p-3 shadow-lg">
+                <p className="line-clamp-3 break-words">
+                  {"item" in dragged && <SourceIcon item={dragged.item} />}
+                  {draggedTitle(dragged)}
+                </p>
+              </div>
+            )}
+          </DragOverlay>
+        )}
       </DndContext>
       {actions.dialog}
     </DragStateContext.Provider>
@@ -139,6 +155,10 @@ const columnOrCard: CollisionDetection = (args) => {
   const target = listOf(container?.data.current);
   const from = (args.active.data.current as Dragged | undefined)?.from;
   if (!hit || !target || !from) return hit ? [hit] : [];
+  // 目录或日期也是放置目标，并不一定有展开的列表。落在原组标题上不应该触发排序。
+  if (container?.data.current?.shortcut) {
+    return listKey(target) === listKey(from) ? [] : [hit];
+  }
   if (listKey(target) !== listKey(from)) {
     const column = args.droppableContainers.find(
       (candidate) => candidate.id === listKey(target),

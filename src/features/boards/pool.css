@@ -1,0 +1,280 @@
+:where(:root[data-design]) .pool-text,
+:where(:root[data-design]) .pool-actions,
+:where(:root[data-design]) .pool-actions button,
+:where(:root[data-design]) .pool-url,
+:where(:root[data-design]) .pool-notes,
+:where(:root[data-design]) .pool-notes button,
+:where(:root[data-design]) .entry-write,
+:where(:root[data-design]) .entry-commit,
+:where(:root[data-design]) .pool-entry button {
+  display: flex;
+  align-items: center;
+}
+:where(:root[data-design]) .pool-text {
+  position: relative;
+  align-items: flex-start;
+  gap: 6px;
+  min-width: 0;
+}
+:where(:root[data-design]) .pool-text .item-line {
+  align-self: flex-start;
+}
+:where(:root[data-design]) .pool-line .q-title {
+  font-size: var(--list-text);
+}
+:where(:root[data-design]) .pool-actions,
+:where(:root[data-design]) .pool-url {
+  flex: none;
+}
+:where(:root[data-design]) .pool-actions {
+  height: 31px;
+  gap: 3px;
+  margin-right: -6px;
+}
+:where(:root[data-design]) .pool-actions button,
+:where(:root[data-design]) .pool-url {
+  justify-content: center;
+  min-width: 32px;
+  min-height: 32px;
+  color: var(--muted-foreground);
+  border-radius: 8px;
+  position: relative;
+}
+:where(:root[data-design]) .pool-actions button:before,
+:where(:root[data-design]) .pool-url:before {
+  content: "";
+  position: absolute;
+  inset: -5px 0;
+}
+:where(:root[data-design]) .pool-actions svg,
+:where(:root[data-design]) .pool-url svg {
+  height: 18px;
+  width: 18px;
+  stroke-width: 1.65;
+}
+:where(:root[data-design]) .pool-actions .pool-menu svg {
+  stroke-width: 2;
+}
+:where(:root[data-design]) .pool-actions button:hover,
+:where(:root[data-design]) .pool-url:hover {
+  background: var(--primary-soft);
+}
+:where(:root[data-design]) .pool-actions button:focus-visible,
+:where(:root[data-design]) .pool-url:hover {
+  color: var(--primary);
+}
+:where(:root[data-design]) .pool-actions .line-when {
+  font-size: 0.875rem;
+  white-space: nowrap;
+  padding-inline: 9px;
+  color: var(--primary);
+}
+:where(:root[data-design]) .pool-actions .line-when:disabled {
+  color: var(--muted-foreground);
+  opacity: 0.52;
+  text-decoration: line-through;
+}
+:where(:root[data-design]) .pool-notes {
+  flex-wrap: wrap;
+  gap: 1px 12px;
+  line-height: 1.55;
+  margin-top: 2px;
+  color: var(--muted-foreground);
+  font-size: 0.89rem;
+}
+:where(:root[data-design]) .pool-notes button {
+  min-height: 24px;
+  gap: 5px;
+}
+:where(:root[data-design]) .pool-notes button:hover {
+  color: var(--primary);
+}
+:where(:root[data-design]) .pool-notes .pool-summary {
+  display: block;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  white-space: nowrap;
+  max-width: 100%;
+  text-align: left;
+}
+:where(:root[data-design]) .pooled-checks svg {
+  width: 17px;
+  height: 17px;
+}
+:where(:root[data-design]) .pooled-due {
+  color: var(--q-amber);
+}
+:where(:root[data-design]) .pool-editor .edit-pool-title {
+  field-sizing: content;
+  resize: vertical;
+  line-height: 1.6;
+  min-height: 38px;
+}
+:where(:root[data-design]) .pool-editor .q-edit-tools {
+  flex-wrap: wrap;
+}
+:where(:root[data-design]) .pool-line .q-collapse-note svg {
+  transform: none;
+}
+:where(:root[data-design]) .pool-entry {
+  min-width: 0;
+  border-bottom: 1px solid var(--q-line);
+  scroll-margin-top: calc(var(--top) + 45px);
+  transition: border-color var(--trans);
+  animation: q-fade 0.15s ease-out;
+}
+:where(:root[data-design]) .pool-entry:focus-within {
+  border-color: var(--q-accent);
+}
+:where(:root[data-design]) .pool-entry button {
+  color: var(--muted-foreground);
+  min-height: 40px;
+  justify-content: center;
+  flex: none;
+}
+:where(:root[data-design]) .pool-entry button:is(:hover, :focus-visible) {
+  color: var(--primary);
+}
+:where(:root[data-design]) .entry-write {
+  align-items: flex-start;
+  min-height: var(--row-height);
+  padding-block: calc((var(--row-height) - 40px) / 2);
+}
+:where(:root[data-design]) .entry-write > button {
+  width: 36px;
+}
+:where(:root[data-design]) .entry-write > button:last-child {
+  margin-right: -8px;
+}
+:where(:root[data-design]) .entry-write > .entry-symbol {
+  width: var(--check);
+  margin-right: calc(var(--indent) - var(--check));
+}
+:where(:root[data-design]) .entry-write button svg {
+  width: 19px;
+  height: 19px;
+  stroke-width: 1.65;
+}
+:where(:root[data-design]) .entry-write > textarea {
+  font: inherit;
+  display: block;
+  outline: none;
+  box-shadow: none;
+  flex: 1;
+  min-width: 0;
+  resize: none;
+  font-size: max(1rem, var(--list-text));
+  line-height: 1.65;
+  field-sizing: content;
+  min-height: 40px;
+  max-height: 30svh;
+  padding: 6px 0;
+  color: var(--foreground);
+  border: none;
+  background: none;
+}
+:where(:root[data-design]) .entry-write > textarea::placeholder {
+  color: var(--muted-foreground);
+}
+:where(:root[data-design]) .entry-commit {
+  font-size: 0.874rem;
+  gap: 12px;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  padding-bottom: 10px;
+}
+:where(:root[data-design]) .entry-commit [role="status"] {
+  margin-right: auto;
+  color: var(--muted-foreground);
+}
+:where(:root[data-design]) .entry-commit [role="status"][data-limit="true"] {
+  color: var(--q-amber);
+}
+:where(:root[data-design]) .entry-commit .write-confirm {
+  color: var(--primary);
+  font-weight: 555;
+  gap: 7px;
+}
+:where(:root[data-design]) .entry-commit .write-confirm:disabled {
+  color: var(--muted-foreground);
+  opacity: 0.62;
+}
+:where(:root[data-design]) .entry-commit button svg {
+  width: 15px;
+  height: 15px;
+}
+:where(:root[data-design])
+  .pool-entry:not(:focus-within)[data-filled="false"]
+  .entry-commit {
+  display: none;
+}
+:where(:root[data-design]) .pool-line .pool-text .pool-url {
+  z-index: 4;
+}
+:where(:root[data-design]) .mobile-actions[data-slot="popover-content"] {
+  width: auto;
+  max-width: calc(100vw - 24px);
+  padding: 6px;
+  border-radius: 15px;
+}
+:where(:root[data-design]) .mobile-actions .pool-actions {
+  margin: 0;
+  height: auto;
+  gap: 0;
+}
+:where(:root[data-design]) .mobile-actions .pool-actions button {
+  display: flex;
+  min-height: 43px;
+  font-size: 0.919rem;
+  padding: 0 13px;
+  color: var(--foreground);
+}
+:where(:root[data-design]) .mobile-actions .pool-actions .line-when {
+  color: var(--primary);
+}
+@media (max-width: 767px), (pointer: coarse) {
+  :where(:root[data-design]) .pool-line .pool-text {
+    gap: 4px;
+  }
+  :where(:root[data-design]) .pool-line .pool-text .line-mobile {
+    display: block;
+    margin: 0 -9px 0 0;
+    flex: none;
+    height: 30px;
+  }
+  :where(:root[data-design]) .line-mobile .line-popup[data-slot] {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    width: 39px;
+    height: 42px;
+    margin-top: -6px;
+    background: transparent;
+    border: none;
+    color: var(--muted-foreground);
+  }
+  :where(:root[data-design]) .line-mobile .line-popup[data-state="open"] {
+    color: var(--primary);
+    background: var(--primary-soft);
+  }
+  :where(:root[data-design]) .line-mobile .line-popup svg {
+    width: 18px;
+    height: 18px;
+    stroke-width: 1.65;
+  }
+  :where(:root[data-design]) .line-mobile .line-popup svg.lucide-ellipsis {
+    stroke-width: 2.15;
+  }
+  :where(:root[data-design]) .pool-url {
+    min-width: 28px;
+  }
+}
+@media (max-width: 365px) {
+  :where(:root[data-design]) .pool-entry .entry-commit {
+    font-size: 0.82rem;
+    gap: 5px 10px;
+  }
+  :where(:root[data-design]) .mobile-actions .pool-actions button {
+    padding: 0 10px;
+  }
+}

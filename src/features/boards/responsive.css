@@ -1,0 +1,1054 @@
+/* 先让事项自己换行。小窗口不从左右截掉整列。 */
+:where(:root[data-design])
+  .panorama
+  [data-kind="recurring"]
+  ul
+  > li
+  > button
+  > div {
+  display: block;
+}
+:where(:root[data-design])
+  .panorama
+  [data-kind="recurring"]
+  ul
+  > li
+  > button
+  > div
+  span {
+  display: block;
+}
+:where(:root[data-design])
+  .panorama
+  [data-kind="recurring"]
+  ul
+  > li
+  > button
+  > div
+  span
+  + span {
+  margin-top: 2px;
+}
+:where(:root[data-design])
+  .panorama
+  [data-kind="recurring"]
+  ul
+  > li
+  > button
+  > p {
+  margin-top: 0;
+}
+:where(:root[data-design])
+  .panorama
+  .look-lane[data-kind="recurring"]
+  .lane-scroll
+  ul
+  > li
+  > button:first-child {
+  padding-block: 8px;
+}
+:where(:root[data-design]) .panorama .lane-head:has([data-slot="button"]) {
+  row-gap: 0;
+}
+:where(:root[data-design]) .panorama .lane-scroll {
+  padding-bottom: 4px;
+}
+:where(:root[data-design]) .panorama[data-view="combo"] .pool-cells .look-lane {
+  --row-height: 42px;
+}
+:where(:root[data-design])
+  .panorama
+  .pool-cells
+  .look-lane:has(.q-rows > :nth-child(5)) {
+  --row-height: clamp(32px, 4.55svh, 52px);
+}
+:where(:root[data-design])
+  .panorama
+  .pool-cells
+  .look-lane:has(.q-rows > :nth-child(6)) {
+  --row-height: clamp(32px, 4.25svh, 44px);
+}
+:where(:root[data-design])
+  .panorama[data-view="combo"]
+  .pool-cells
+  .q-task
+  .item-line {
+  line-height: 1.5;
+}
+@container lane (max-width:168px) {
+  :where(:root[data-design])
+    .panorama
+    .look-lane:not([data-kind="day"])
+    .lane-head {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: auto auto;
+    min-height: 59px;
+    align-content: center;
+    gap: 3px 0;
+    padding-block: 8px;
+  }
+  :where(:root[data-design])
+    .panorama
+    .look-lane:not([data-kind="day"])
+    .lane-head
+    h2 {
+    font-size: 15.5px;
+  }
+  :where(:root[data-design])
+    .panorama
+    .look-lane:not([data-kind="day"])
+    h2
+    button {
+    min-height: 0;
+  }
+  :where(:root[data-design])
+    .panorama
+    .look-lane:not([data-kind="day"])
+    .lane-actions {
+    grid-column: 2;
+    grid-row: 1 / 3;
+  }
+  :where(:root[data-design])
+    .panorama
+    .look-lane:not([data-kind="day"])
+    .lane-actions:has([data-slot="button"]) {
+    max-width: 28px;
+    flex-direction: column;
+  }
+  :where(:root[data-design])
+    .panorama
+    .look-lane:not([data-kind="day"])
+    .lane-actions:has([data-slot="button"])
+    > button {
+    min-height: 24px;
+    height: 24px;
+  }
+  :where(:root[data-design])
+    .panorama
+    .look-lane:not([data-kind="day"])
+    .lane-capacity {
+    grid-area: 2 / 1;
+    gap: 4px;
+  }
+  :where(:root[data-design]) .panorama .lane-capacity .book-ring {
+    width: 13px;
+    height: 13px;
+  }
+  :where(:root[data-design]) .panorama .look-lane .lane-head .book-count {
+    font-size: 12px;
+  }
+}
+@container lane (max-width:119px) {
+  :where(:root[data-design])
+    .panorama
+    .look-lane:not([data-kind="day"])
+    .lane-head
+    h2 {
+    font-size: 14px;
+  }
+  :where(:root[data-design]) .panorama .look-lane .lane-head .book-count {
+    gap: 1px;
+  }
+  :where(:root[data-design]) .panorama .lane-head .lane-capacity .book-ring {
+    display: none;
+  }
+  :where(:root[data-design])
+    .panorama
+    .look-lane:not([data-kind="day"])
+    .lane-head
+    .lane-actions
+    button {
+    min-width: 24px;
+    width: 24px;
+  }
+}
+@media (min-width: 960px) and (max-width: 1255px) {
+  :where(:root[data-design]) .panorama,
+  :where(:root[data-design]) .panorama[data-view="combo"],
+  :where(:root[data-design]) .panorama[data-view="week"] {
+    --edge: 15px;
+    --inset: 6px;
+    --list-text: 14px;
+    --indent: 21px;
+    --check: 15px;
+    --group: 15px;
+  }
+  :where(:root[data-design]) .panorama .pool-cells .look-lane,
+  :where(:root[data-design])
+    .panorama[data-view="combo"]
+    .pool-cells
+    .look-lane {
+    --row-height: 36px;
+  }
+  :where(:root[data-design])
+    .panorama
+    .pool-cells
+    .look-lane:has(.q-rows > :nth-child(5)) {
+    --row-height: clamp(31px, 4svh, 38px);
+  }
+  :where(:root[data-design])
+    .panorama
+    .look-lane:not([data-kind="day"])
+    .lane-head {
+    min-height: 51px;
+    padding-block: 4px;
+  }
+  :where(:root[data-design])
+    .panorama
+    .day-pair[data-stack="true"]
+    .look-lane[data-kind="day"]
+    .lane-head {
+    min-height: 52px;
+    padding-block: 4px;
+  }
+  :where(:root[data-design])
+    .panorama
+    .day-pair[data-stack="true"]
+    .look-lane[data-kind="day"]
+    .lane-scroll {
+    padding-block: 0 2px;
+  }
+  :where(:root[data-design])
+    .panorama
+    [data-stack="true"]
+    .look-lane[data-kind="day"]
+    .lane-head {
+    min-height: 60px;
+    padding-block: 7px;
+  }
+  :where(:root[data-design]) .panorama [data-stack="true"] .look-lane .q-task {
+    --row-height: 35px;
+  }
+  :where(:root[data-design]) .panorama .q-task .item-line {
+    line-height: 1.49;
+  }
+}
+@media (min-width: 960px) and (max-height: 800px) {
+  :where(:root[data-design]) .panorama .board-title {
+    min-height: 64px;
+    padding-bottom: 8px;
+  }
+  :where(:root[data-design]) .panorama .lane-head {
+    min-height: 46px;
+  }
+  :where(:root[data-design]) .panorama .look-lane[data-kind="day"] .lane-head {
+    min-height: 63px;
+    padding-block: 6px;
+  }
+  :where(:root[data-design]) .panorama .pool-cells .look-lane,
+  :where(:root[data-design])
+    .panorama[data-view="combo"]
+    .pool-cells
+    .look-lane {
+    --row-height: 36px;
+  }
+  :where(:root[data-design])
+    .panorama
+    .pool-cells
+    .look-lane:has(.q-rows > :nth-child(5)) {
+    --row-height: clamp(31px, 4.3svh, 37px);
+  }
+  :where(:root[data-design]) .panorama .pool-cells .q-task .item-line {
+    line-height: 1.46;
+  }
+  :where(:root[data-design]) .panorama .q-task .q-note {
+    margin: 0;
+  }
+  :where(:root[data-design]) .panorama .look-lane .lane-done {
+    padding-top: 3px;
+  }
+  :where(:root[data-design]) .panorama .lane-done .q-task {
+    --row-height: 40px;
+  }
+  :where(:root[data-design]) .panorama[data-view="week"] {
+    --row-height: 46px;
+  }
+  :where(:root[data-design]) .panorama {
+    padding-bottom: 14px;
+  }
+}
+@media (max-width: 959px) {
+  .workspace.is-quiet:has(.panorama) {
+    --top: 54px;
+  }
+  :where(:root[data-design]) .panorama,
+  :where(:root[data-design]) .panorama[data-view="combo"],
+  :where(:root[data-design]) .panorama[data-view="week"] {
+    --edge: 15px;
+    --gap: 10px;
+    --inset: 9px;
+    --list-text: 15px;
+    --indent: 24px;
+    --check: 17px;
+    --group: 16px;
+    --row-height: 43px;
+  }
+  :where(:root[data-design]) .panorama[data-view="week"] .seven-days {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-rows: repeat(2, minmax(0, 1fr));
+  }
+  :where(:root[data-design]) .panorama .seven-days > .look-lane:first-child {
+    grid-row: span 2;
+  }
+  :where(:root[data-design])
+    .panorama
+    .seven-days
+    > .look-lane:nth-child(4)::after {
+    display: none;
+  }
+  :where(:root[data-design]) .small-board {
+    display: flex;
+    flex-direction: column;
+    gap: var(--gap);
+    min-height: 0;
+  }
+  :where(:root[data-design]) .small-pools {
+    display: grid;
+    gap: var(--gap);
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-auto-rows: minmax(0, 1fr);
+    flex: 1;
+    min-height: 0;
+  }
+  :where(:root[data-design])
+    .small-pools
+    > .look-lane:first-child[data-section="idea"] {
+    grid-row: span 2;
+  }
+  :where(:root[data-design]) .panorama .look-lane[data-kind="day"] .lane-head {
+    min-height: 58px;
+    padding-block: 6px;
+  }
+  :where(:root[data-design]) .panorama .look-lane[data-kind="day"] h2 {
+    font-size: 16px;
+  }
+  :where(:root[data-design]) .panorama .look-lane .lane-head {
+    min-height: 41px;
+    padding-block: 4px;
+  }
+  :where(:root[data-design]) .panorama .board-title {
+    min-height: 62px;
+    padding-bottom: 8px;
+  }
+  :where(:root[data-design]) .panorama .board-config span {
+    display: none;
+  }
+  :where(:root[data-design]) .panorama .lane-head:after,
+  :where(:root[data-design])
+    .panorama
+    .small-pools
+    .look-lane
+    .lane-head:after {
+    content: "";
+    position: absolute;
+    bottom: 0;
+    left: var(--inset);
+    right: var(--inset);
+    background: var(--q-line);
+    height: 1px;
+  }
+  [data-design="ink"] .panorama .small-pools .lane-head:after {
+    display: none;
+  }
+  :where(:root[data-design]) .panorama [data-kind="day"] .lane-done {
+    padding-top: 4px;
+  }
+}
+@media (max-width: 767px) {
+  .workspace.is-quiet:has(.panorama) {
+    --top: 51px;
+  }
+  .workspace:has(.panorama) .q-header {
+    padding-inline: 8px;
+  }
+  :where(:root[data-design]) .panorama,
+  :where(:root[data-design]) .panorama[data-view="combo"],
+  :where(:root[data-design]) .panorama[data-view="week"] {
+    height: auto;
+    min-height: 0;
+    --edge: 10px;
+    --gap: 8px;
+    --inset: 8px;
+    --list-text: 14.5px;
+    --indent: 22px;
+    --check: 16px;
+    --row-height: 42px;
+    padding-bottom: 48px;
+  }
+  :where(:root[data-design]) .panorama .board-title {
+    min-height: 59px;
+    padding: 1px 4px 6px 7px;
+    gap: 0;
+  }
+  :where(:root[data-design]) .panorama .board-stamp {
+    gap: 11px;
+    font-size: 13px;
+  }
+  :where(:root[data-design]) .panorama .board-stamp h1,
+  [data-design="ink"] .panorama .board-stamp h1 {
+    font-size: 24px;
+  }
+  :where(:root[data-design]) .board-stamp .week-total {
+    display: none;
+  }
+  :where(:root[data-design]) .board-tools {
+    gap: 0;
+    margin-right: -4px;
+  }
+  :where(:root[data-design]) .board-tools button,
+  :where(:root[data-design]) .board-tools .book-tools[data-slot] {
+    min-width: 37px;
+    min-height: 42px;
+    height: 42px;
+    gap: 4px;
+    padding: 0 6px;
+    font-size: 14px;
+  }
+  :where(:root[data-design]) .board-tools button.board-review svg {
+    display: none;
+  }
+  :where(:root[data-design]) .board-tools button.board-review {
+    padding-inline: 7px;
+  }
+  :where(:root[data-design]) .panorama .day-pair,
+  :where(:root[data-design]) .panorama[data-view="week"] .seven-days,
+  :where(:root[data-design]) .panorama .small-pools {
+    display: grid;
+    grid-auto-rows: auto;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: auto;
+    gap: var(--gap);
+  }
+  :where(:root[data-design]) .panorama .small-board .day-pair,
+  :where(:root[data-design]) .panorama .small-board .small-pools {
+    flex: none;
+  }
+  :where(:root[data-design]) .panorama .small-board .day-pair {
+    margin-bottom: 6px;
+  }
+  :where(:root[data-design])
+    .panorama
+    .seven-days
+    > .look-lane:nth-child(n)::after {
+    display: none;
+  }
+  :where(:root[data-design]) .panorama .small-pools .look-lane {
+    grid-row: auto;
+  }
+  :where(:root[data-design]) .panorama .look-lane .lane-scroll {
+    overflow: visible;
+    flex: none;
+    padding-bottom: 7px;
+  }
+  :where(:root[data-design]) .panorama .lane-head h2 button {
+    min-height: 34px;
+  }
+  :where(:root[data-design]) .panorama .look-lane[data-kind="day"] .lane-head {
+    min-height: 59px;
+    padding-block: 6px;
+  }
+  :where(:root[data-design])
+    .panorama
+    .look-lane[data-kind="day"]
+    .lane-scroll {
+    padding-top: 0;
+  }
+  :where(:root[data-design]) .panorama .look-lane[data-kind="day"] h2 {
+    column-gap: 7px;
+  }
+  :where(:root[data-design])
+    .panorama
+    .look-lane[data-kind="day"]
+    .lane-actions {
+    top: 6px;
+  }
+  :where(:root[data-design])
+    .panorama
+    .look-lane[data-kind="day"]
+    .lane-actions:has([data-slot="button"]) {
+    top: auto;
+    bottom: 3px;
+  }
+  :where(:root[data-design]) .panorama .look-lane .lane-head {
+    min-height: 48px;
+  }
+  :where(:root[data-design]) .panorama .look-lane .q-task .item-line {
+    line-height: 1.48;
+  }
+  :where(:root[data-design]) .panorama .q-task .q-mainline .item-line {
+    margin-right: 21px;
+  }
+  :where(:root[data-design]) .panorama .q-task .q-mainline .q-more.q-icon {
+    width: 27px;
+    min-width: 27px;
+    right: -7px;
+  }
+  :where(:root[data-design]) .panorama .pool-text .line-mobile {
+    margin-right: -6px;
+  }
+  :where(:root[data-design]) .panorama .q-task .q-check[data-check]:after {
+    min-width: 0;
+    inset: -6px -5px -6px -8px;
+  }
+  [data-design="flick"] .panorama .q-task .q-check[data-check]:after {
+    inset: -6px -8px -6px -5px;
+  }
+  :where(:root[data-design]) .panorama .look-lane .q-task .q-note {
+    font-size: 12.5px;
+  }
+  :where(:root[data-design]) .panorama .q-task .q-indicators :is(button, a) {
+    min-height: 24px;
+  }
+  :where(:root[data-design]) .panorama .look-lane .lane-done .q-task {
+    --row-height: 35px;
+  }
+  :where(:root[data-design]) .panorama[data-view="week"] {
+    --row-height: 36px;
+  }
+  :where(:root[data-design])
+    .panorama[data-view="week"]
+    .look-lane
+    .lane-scroll {
+    padding-bottom: 1px;
+  }
+  :where(:root[data-design]) .panorama[data-view="week"] .q-task .q-indicators,
+  :where(:root[data-design]) .panorama[data-view="week"] .q-task .q-note {
+    margin-top: 0;
+  }
+  :where(:root[data-design]) .panorama[data-view="week"] .lane-done {
+    padding-top: 0;
+  }
+  :where(:root[data-design]) .panorama[data-view="week"] .q-task .q-mainline,
+  :where(:root[data-design])
+    .panorama[data-view="week"]
+    .q-task
+    .item-line
+    .q-title {
+    min-height: 23px;
+  }
+  :where(:root[data-design])
+    .panorama[data-view="week"]
+    .look-lane[data-kind="day"]
+    .lane-head {
+    min-height: 44px;
+    padding-block: 4px;
+  }
+  :where(:root[data-design])
+    .panorama
+    .look-lane[data-kind="day"]
+    .lane-head:not(:has([data-slot="button"], [data-full])) {
+    min-height: 44px;
+    padding-block: 4px;
+    gap: 0 7px;
+    flex-wrap: nowrap;
+  }
+  :where(:root[data-design])
+    .panorama
+    .look-lane[data-kind="day"]
+    .lane-head:not(:has([data-slot="button"], [data-full]))
+    h2 {
+    flex: none;
+    padding: 0;
+    column-gap: 5px;
+  }
+  :where(:root[data-design])
+    .panorama
+    .look-lane[data-kind="day"]
+    .lane-head:not(:has([data-slot="button"], [data-full]))
+    .lane-actions {
+    position: static;
+  }
+  :where(:root[data-design])
+    .panorama
+    .look-lane[data-kind="day"]
+    .lane-head:not(:has([data-slot="button"], [data-full]))
+    .lane-capacity {
+    flex: 0 1 auto;
+    order: 0;
+    gap: 3px;
+  }
+  :where(:root[data-design])
+    .panorama
+    .look-lane[data-kind="day"]
+    .lane-capacity::before {
+    display: none;
+  }
+  :where(:root[data-design])
+    .panorama
+    .look-lane[data-kind="day"]
+    .lane-head
+    .book-count {
+    gap: 1px;
+  }
+  :where(:root[data-design])
+    .panorama
+    .look-lane[data-kind="day"]
+    .lane-head
+    time {
+    font-size: 12px;
+  }
+  :where(:root[data-design])
+    .panorama
+    .look-lane[data-kind="day"]
+    .lane-head
+    .book-ring {
+    width: 13px;
+    height: 13px;
+  }
+  @container lane (max-width:168px) {
+    :where(:root[data-design])
+      .panorama
+      .look-lane[data-kind="day"]
+      .lane-head
+      .book-ring {
+      display: none;
+    }
+  }
+  :where(:root[data-design]) .panorama .lane-done > button {
+    min-height: 30px;
+  }
+  :where(:root[data-design]) .panorama .lane-actions button,
+  :where(:root[data-design]) .panorama .lane-actions button[data-slot] {
+    min-width: 32px;
+    width: 32px;
+    min-height: 35px;
+    height: 35px;
+  }
+  :where(:root[data-design]) .panorama .lane-actions button svg {
+    width: 18px;
+    height: 18px;
+  }
+  :where(:root[data-design])
+    .panorama
+    .look-lane[data-kind="recurring"]
+    ul
+    > li
+    > button:first-child {
+    padding-block: 9px;
+  }
+  :where(:root[data-design]) .panorama .lane-scroll .q-note-open {
+    font-size: 14px;
+  }
+  :where(:root[data-design])
+    .panorama
+    .look-lane[data-kind="day"]
+    .lane-head
+    .date-weekday {
+    display: none;
+  }
+  [data-design="flick"] .panorama .glider {
+    border-radius: 9px;
+  }
+  :where(:root[data-design]) .mobile-actions[data-slot] .pool-actions button {
+    padding-inline: 10px;
+  }
+}
+@media (min-width: 540px) and (max-width: 767px) {
+  :where(:root[data-design]) .panorama .small-pools {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  :where(:root[data-design])
+    .panorama
+    .small-pools
+    > .look-lane:first-child[data-section="idea"] {
+    grid-row: span 2;
+  }
+}
+@media (max-width: 375px) {
+  :where(:root[data-design]) .panorama,
+  :where(:root[data-design]) .panorama[data-view="week"],
+  :where(:root[data-design]) .panorama[data-view="combo"] {
+    --edge: 7px;
+    --inset: 7px;
+    --list-text: 14px;
+    --gap: 6px;
+  }
+  :where(:root[data-design]) .panorama .board-stamp {
+    font-size: 12px;
+    gap: 7px;
+  }
+  :where(:root[data-design]) .panorama .board-tools button,
+  :where(:root[data-design]) .panorama .board-tools .book-tools[data-slot] {
+    padding-inline: 5px;
+  }
+  :where(:root[data-design]) .panorama .board-stamp h1,
+  [data-design="ink"] .panorama .board-stamp h1 {
+    font-size: 22px;
+  }
+  :where(:root[data-design]) .panorama .lane-actions {
+    margin-right: -5px;
+  }
+  :where(:root[data-design]) .panorama .line-mobile .line-popup[data-slot] {
+    width: 25px;
+    min-width: 25px;
+  }
+}
+
+@media (max-width: 767px) {
+  :where(:root[data-design])
+    .panorama
+    .look-lane[data-kind="day"]
+    .lane-head:not(:has([data-slot="button"], [data-full]))
+    .lane-capacity {
+    margin-left: auto;
+  }
+  :where(:root[data-design])
+    .panorama
+    .look-lane[data-kind="day"]
+    .lane-head:not(:has([data-slot="button"], [data-full]))
+    .lane-actions {
+    margin-left: 0;
+  }
+  :where(:root[data-design]) .transfer-tray {
+    position: fixed;
+    z-index: 41;
+    inset-inline: 8px;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding: 4px;
+    border-radius: var(--round);
+    background: var(--card);
+    box-shadow:
+      var(--shadow),
+      0 0 0 1px var(--q-line);
+  }
+  :where(:root[data-design]) .transfer-tray[data-edge="top"] {
+    top: calc(8px + env(safe-area-inset-top));
+  }
+  :where(:root[data-design]) .transfer-tray[data-edge="bottom"] {
+    bottom: calc(8px + env(safe-area-inset-bottom));
+  }
+  :where(:root[data-design]) .transfer-tray button {
+    gap: 9px;
+    justify-content: center;
+    min-height: 56px;
+    color: var(--q-accent);
+    border-radius: var(--pill);
+    font-size: 16px;
+    font-weight: 560;
+  }
+  :where(:root[data-design]) .transfer-tray .book-count {
+    gap: 2px;
+    font-size: 13px;
+  }
+  :where(:root[data-design]) .transfer-tray [data-full] b {
+    display: none;
+  }
+}
+
+@media (max-width: 959px) {
+  :where(:root[data-design]) .panorama .small-pools > .look-lane:only-child {
+    grid-column: 1/-1;
+    grid-row: auto;
+  }
+}
+
+/* 同屏的两天按实际内容分配高度，另一栏最少保有三成空间。 */
+:where(:root[data-design]) .panorama .day-pair[data-stack="true"] {
+  display: flex;
+  flex-direction: column;
+}
+:where(:root[data-design]) .panorama .day-pair[data-stack="true"] .look-lane {
+  flex: 1 1 auto;
+  min-height: 30%;
+}
+:where(:root[data-design]) .panorama .day-pair[data-stack="true"] .lane-scroll {
+  flex: 1 1 auto;
+}
+:where(:root[data-design]) .panorama .day-pair[data-stack="true"] .lane-head {
+  min-height: 52px;
+}
+:where(:root[data-design])
+  .panorama
+  .day-pair[data-stack="true"]
+  .lane-done
+  .q-task {
+  --row-height: 32px;
+}
+:where(:root[data-design])
+  .panorama
+  .day-pair[data-stack="true"]
+  .lane-done
+  > button {
+  min-height: 26px;
+}
+@media (min-width: 768px) and (max-width: 959px) {
+  :where(:root[data-design]) .panorama[data-view="combo"] {
+    --gap: 8px;
+    --inset: 6px;
+    --list-text: 14px;
+    --indent: 20px;
+    --check: 15px;
+    --row-height: clamp(31px, 3.25svh, 41px);
+    padding-bottom: 14px;
+  }
+  :where(:root[data-design]) .tablet-combo .tablet-top {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--gap);
+    min-height: 0;
+    flex: 1.2 1 0;
+  }
+  :where(:root[data-design]) .tablet-combo .tablet-top[data-idea="true"] {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  :where(:root[data-design]) .tablet-combo .tablet-top .lane-head {
+    min-height: 58px;
+  }
+  :where(:root[data-design]) .tablet-combo .lane-done .q-task {
+    --row-height: 32px;
+  }
+  :where(:root[data-design]) .tablet-combo .lane-done > button {
+    min-height: 26px;
+  }
+  :where(:root[data-design]) .panorama .tablet-combo .lane-scroll {
+    padding-block: 0 2px;
+  }
+  :where(:root[data-design]) .panorama .tablet-combo .q-task .q-indicators {
+    margin-top: 0;
+  }
+  :where(:root[data-design]) .panorama .tablet-combo .q-task .item-line {
+    line-height: 1.48;
+  }
+  :where(:root[data-design])
+    .panorama
+    .tablet-combo
+    .look-lane:not([data-kind="day"])
+    .lane-head {
+    min-height: 48px;
+    padding-block: 3px;
+  }
+  :where(:root[data-design]) .panorama .tablet-top .q-task .q-mainline {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1px 7px;
+  }
+  :where(:root[data-design])
+    .panorama
+    .tablet-top
+    .q-task
+    .q-mainline
+    .item-line {
+    flex: 1 1 max-content;
+  }
+  :where(:root[data-design])
+    .panorama
+    .tablet-top
+    .q-task
+    .q-mainline
+    .q-indicators {
+    align-self: center;
+  }
+  :where(:root[data-design])
+    .panorama
+    .tablet-top
+    .look-lane[data-kind="day"]
+    .lane-head:not(:has([data-slot="button"], [data-full])) {
+    min-height: 48px;
+    gap: 6px;
+    flex-wrap: nowrap;
+  }
+  :where(:root[data-design])
+    .panorama
+    .tablet-top
+    .look-lane[data-kind="day"]
+    .lane-head:not(:has([data-slot="button"], [data-full]))
+    h2 {
+    flex: none;
+    padding: 0;
+  }
+  :where(:root[data-design])
+    .panorama
+    .tablet-top
+    .look-lane[data-kind="day"]
+    .lane-capacity {
+    margin-left: auto;
+  }
+  :where(:root[data-design])
+    .panorama
+    .tablet-top
+    .look-lane[data-kind="day"]
+    .lane-head:not(:has([data-slot="button"], [data-full]))
+    .lane-actions {
+    position: static;
+    margin-left: 0;
+  }
+  :where(:root[data-design])
+    .panorama
+    .tablet-top
+    .look-lane[data-kind="day"]
+    .lane-capacity:before {
+    display: none;
+  }
+  :where(:root[data-design])
+    .panorama
+    .tablet-combo
+    .small-pools
+    .look-lane:has(.q-rows > :nth-child(5)) {
+    --row-height: clamp(30px, 2.9svh, 40px);
+  }
+  :where(:root[data-design])
+    .panorama
+    .tablet-combo
+    .look-lane[data-kind="recurring"]
+    .lane-scroll
+    ul
+    > li
+    > button:first-child {
+    padding-block: 6px;
+  }
+}
+
+@media (min-width: 768px) and (pointer: coarse) {
+  :where(:root[data-design]) .panorama .pool-text .line-mobile {
+    margin-right: -5px;
+  }
+  :where(:root[data-design])
+    .panorama
+    .pool-text
+    .line-mobile
+    .line-popup[data-slot] {
+    width: 24px;
+    min-width: 24px;
+  }
+  :where(:root[data-design])
+    .panorama
+    .q-task:not([data-state="done"])
+    .q-mainline
+    .item-line {
+    margin-right: 20px;
+  }
+  :where(:root[data-design]) .panorama .q-task .q-mainline .q-more.q-icon {
+    min-width: 25px;
+    width: 25px;
+  }
+  :where(:root[data-design])
+    .panorama
+    .day-pair[data-stack="true"]
+    .look-lane
+    .q-task {
+    --row-height: 35px;
+  }
+  :where(:root[data-design])
+    .panorama
+    .day-pair[data-stack="true"]
+    .look-lane[data-kind="day"]
+    .lane-head {
+    min-height: 53px;
+    padding-block: 5px;
+  }
+  :where(:root[data-design]) .panorama .day-pair[data-stack="true"] .lane-done {
+    padding-top: 2px;
+  }
+}
+
+/* 平板上日期栏可并排显示状态，给常驻的更多按钮单独留位。 */
+@media (min-width: 768px) and (max-width: 959px) {
+  :where(:root[data-design])
+    .panorama
+    .tablet-top
+    .q-task:not([data-state="done"])
+    .q-mainline {
+    padding-inline-end: 22px;
+  }
+  :where(:root[data-design])
+    .panorama
+    .tablet-top
+    .q-task:not([data-state="done"])
+    .q-mainline
+    .item-line {
+    margin-right: 0;
+  }
+  :root[data-design="ink"]
+    .panorama
+    .tablet-combo
+    .small-pools
+    .q-task
+    .item-line,
+  :root[data-design="ink"]
+    .panorama
+    .tablet-combo
+    .small-pools
+    .q-task
+    .item-line
+    .q-title {
+    line-height: 1.47;
+  }
+}
+@media (min-width: 960px) and (max-width: 1310px) and (max-height: 820px) {
+  :root[data-design="ink"] .panorama[data-view="combo"] .q-task .item-line,
+  :root[data-design="ink"]
+    .panorama[data-view="combo"]
+    .q-task
+    .item-line
+    .q-title {
+    line-height: 1.45;
+  }
+  :where(:root[data-design])
+    .panorama
+    .day-pair[data-stack="true"]
+    .look-lane
+    .q-task {
+    --row-height: 32px;
+  }
+  :where(:root[data-design])
+    .panorama
+    .day-pair[data-stack="true"]
+    .look-lane
+    .lane-done
+    .q-task {
+    --row-height: 31px;
+  }
+  :where(:root[data-design])
+    .panorama
+    .day-pair[data-stack="true"]
+    .look-lane
+    .q-task
+    .q-indicators {
+    margin-top: 1px;
+  }
+}
+@media (pointer: coarse) and (min-width: 960px) and (max-width: 1023px) {
+  :where(:root[data-design]) .panorama[data-view="combo"] {
+    --edge: 9px;
+    --inset: 4px;
+    --indent: 19px;
+  }
+  :where(:root[data-design])
+    .panorama[data-view="combo"]
+    .pool-text
+    .line-mobile {
+    margin-right: -6px;
+  }
+  :where(:root[data-design])
+    .panorama
+    .day-pair[data-stack="true"]
+    .look-lane[data-kind="day"]
+    .lane-head {
+    padding-block: 3px;
+    min-height: 49px;
+  }
+}
+
+@media (min-width: 768px) and (max-width: 959px) {
+  :where(:root[data-design]) .panorama[data-view="pools"] {
+    padding-bottom: 14px;
+  }
+  :where(:root[data-design])
+    .panorama[data-view="pools"]
+    .small-pools
+    .look-lane:has(.q-rows > :nth-child(4)) {
+    --row-height: clamp(32px, 3.2svh, 43px);
+  }
+}
+
+/* 宽而矮的窗口内字体会随宽度增大，给换行多的列少留一点行间空白。 */
+@media (min-width: 1256px) and (min-aspect-ratio: 17/10) {
+  :where(:root[data-design])
+    .panorama[data-view="combo"]
+    .pool-cells
+    .look-lane:has(.q-rows > :nth-child(5)) {
+    --row-height: clamp(31px, 4svh, 44px);
+  }
+}

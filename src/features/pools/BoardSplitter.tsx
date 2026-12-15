@@ -22,6 +22,9 @@ interface Props {
   measure?: () => number;
   /** 一直画出那道线（组合视图原来就有一道竖线）；不画的平时看不见，鼠标移上去、选中、拖着时才出现 */
   line?: boolean;
+  /** 全览看板把原有像素偏好映射到自适应列宽，指针仍跟随屏幕上的分隔线。 */
+  scale?: number;
+  movement?: number;
   className?: string;
   style?: CSSProperties;
 }
@@ -44,6 +47,8 @@ export function BoardSplitter({
   room,
   measure,
   line = false,
+  scale = 1,
+  movement = scale,
   className,
   style,
 }: Props) {
@@ -75,7 +80,7 @@ export function BoardSplitter({
     const moved = moveSplit(
       id,
       current.start,
-      position(event) - current.pointer,
+      (position(event) - current.pointer) / movement,
       current.size,
     );
     current.value = clampSplit(id, moved, room);
@@ -102,10 +107,10 @@ export function BoardSplitter({
         text: copy.board.splitters.percent(Math.round(value * 100)),
       }
     : {
-        now: Math.round(value),
-        min,
-        max: Math.round(upper),
-        text: copy.board.splitters.pixels(Math.round(value)),
+        now: Math.round(value * scale),
+        min: Math.round(min * scale),
+        max: Math.round(upper * scale),
+        text: copy.board.splitters.pixels(Math.round(value * scale)),
       };
 
   return (

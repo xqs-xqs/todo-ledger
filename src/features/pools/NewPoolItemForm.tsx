@@ -28,6 +28,8 @@ interface Props {
   today: DateString;
   /** 加好了（存上、或者进了待传队列）：看板里的添加框收起来（v0.5 1.2） */
   onAdded?: () => void;
+  seededTitle?: string;
+  onSeedChange?: (text: string) => void;
 }
 
 /**
@@ -67,9 +69,12 @@ export function NewPoolItemForm({
   draftKey,
   today,
   onAdded,
+  seededTitle,
+  onSeedChange,
 }: Props) {
   const [draft, setDraft] = useRestoredState(draftKey, newDraft, isDraft);
-  const { id, title, note, url } = draft;
+  const { id, note, url } = draft;
+  const title = seededTitle ?? draft.title;
   const source = isAiSource(draft.source) ? draft.source : "";
   // 存着的截止日期已经过了（草稿放了好几天）就当作不设
   const due = draft.due !== undefined && draft.due >= today ? draft.due : "";
@@ -110,13 +115,12 @@ export function NewPoolItemForm({
       label={linkFirst ? copy.pools.shareUrl : copy.pools.url}
       value={url}
       onChange={(value) => set({ url: value })}
-      onShare={({ prefill }) =>
-        setDraft((current) =>
-          current.title.trim() === "" && prefill !== ""
-            ? { ...current, title: prefill }
-            : current,
-        )
-      }
+      onShare={({ prefill }) => {
+        if (!title.trim() && prefill) {
+          onSeedChange?.(prefill);
+          set({ title: prefill });
+        }
+      }}
     />
   );
 
@@ -132,7 +136,10 @@ export function NewPoolItemForm({
           aria-label={copy.pools.titleLabels[pool]}
           placeholder={copy.pools.titleLabels[pool]}
           value={title}
-          onChange={(event) => set({ title: event.target.value })}
+          onChange={(event) => {
+            onSeedChange?.(event.target.value);
+            set({ title: event.target.value });
+          }}
         />
         {fields.note && (
           <Textarea

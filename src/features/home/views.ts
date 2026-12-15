@@ -1,4 +1,4 @@
-/** 三种视图。组合视图只在宽屏上有：手机上不能拖进日程，用“安排到”代替。 */
+/** 三种视图。原版的组合视图限宽屏，其他主题在手机上也提供组合视图。 */
 export const VIEWS = ["schedule", "pools", "combo"] as const;
 export type View = (typeof VIEWS)[number];
 

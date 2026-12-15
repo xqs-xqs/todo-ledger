@@ -21,6 +21,8 @@ import { PoolItems } from "./PoolsPage";
 interface Props {
   /** 顶部的视图切换 */
   nav: ReactNode;
+  /** 新主题已有外层导航和连接状态。 */
+  embedded?: boolean;
   settings: Settings;
   today: DateString;
   /** 日程里的任务（主页取好的），“安排到”数每天的名额 */
@@ -39,6 +41,7 @@ interface Props {
  */
 export function PoolPage({
   nav,
+  embedded,
   settings,
   today,
   scheduleItems,
@@ -126,8 +129,9 @@ export function PoolPage({
   };
 
   return (
-    <Page layout="wide">
+    <Page layout={embedded ? "narrow" : "wide"}>
       <PageHeader
+        embedded={embedded}
         nav={nav}
         title={
           <span className="flex items-center gap-1">

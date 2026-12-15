@@ -54,7 +54,13 @@ export function ColumnsButton() {
  * 每列一行：勾掉就隐藏，上下箭头挪顺序，点了马上生效（看板就在弹窗后面，看得到变化）。
  * 灵感固定在最左边，只能隐藏；至少留一列。规则在 boardColumns.ts。
  */
-function ColumnsDialog({ onClose }: { onClose: () => void }) {
+export function ColumnsDialog({
+  onClose,
+  grouped,
+}: {
+  onClose: () => void;
+  grouped?: boolean;
+}) {
   const layout = useBoardColumns();
 
   function move(id: GridColumnId, delta: -1 | 1) {
@@ -102,16 +108,23 @@ function ColumnsDialog({ onClose }: { onClose: () => void }) {
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent onOpenAutoFocus={(event) => event.preventDefault()}>
+      <DialogContent
+        className={grouped ? "group-settings" : undefined}
+        onOpenAutoFocus={(event) => event.preventDefault()}
+      >
         <DialogHeader>
-          <DialogTitle>{copy.board.columns.title}</DialogTitle>
-          <DialogDescription>{copy.board.columns.hint}</DialogDescription>
+          <DialogTitle>
+            {grouped ? copy.overview.organize : copy.board.columns.title}
+          </DialogTitle>
+          <DialogDescription>
+            {grouped ? copy.overview.organizeHint : copy.board.columns.hint}
+          </DialogDescription>
         </DialogHeader>
         <ul className="max-h-[60dvh] divide-y overflow-y-auto">
           {row(
             "idea",
             <span className="text-muted-foreground shrink-0 pr-2 text-xs">
-              {copy.board.columns.ideaFixed}
+              {grouped ? copy.overview.fixed : copy.board.columns.ideaFixed}
             </span>,
           )}
           {layout.order.map((id, index) =>

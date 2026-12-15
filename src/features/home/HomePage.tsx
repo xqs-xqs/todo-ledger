@@ -73,7 +73,7 @@ export function HomePage() {
  * 跨过日界线后还有没处理的任务，先出补做，补完才显示今天和事项池。
  * 晚上的收尾从今天页顶部进去，记的是哪天开始的，跨过日界线自然就退出了。
  * 补做和收尾时不显示视图切换，旁边的全局搜索、周报、设置入口也不显示（补做和收尾优先于设置页、周报页）。
- * 视图按设备记住上次用的。组合视图只在宽屏上有，窗口变窄时先显示日程，记着的不改。
+ * 视图按设备记住上次用的。原版组合视图只在宽屏上有，窗口变窄时先显示日程，记着的不改。
  * 日程里再分今天列表和本周（宽屏是周视图，手机是本周列表），也按设备记住。
  * 关掉程序再打开，停在关之前的页面：晚上的收尾做到一半的接着收尾（还是同一天的话），设置页、周报页、选中的池子也还在。
  * 离线时（v0.2）不出补做、不进收尾，照常显示各个视图（只能看）：补做和收尾全是修改，离线做不了，
@@ -96,7 +96,10 @@ function Home({ settings }: { settings: Settings }) {
     isDayOrNull,
   );
   const [savedView, setView] = useDevicePref("view", VIEWS, "schedule");
-  const view = !wide && savedView === "combo" ? "schedule" : savedView;
+  const view =
+    !wide && savedView === "combo" && appearance === "original"
+      ? "schedule"
+      : savedView;
   const [scheduleMode, setScheduleMode] = useDevicePref(
     "schedule-mode",
     SCHEDULE_MODES,
@@ -147,12 +150,7 @@ function Home({ settings }: { settings: Settings }) {
       <SettingsPage settings={settings} onBack={() => setSettingsOpen(false)} />
     );
   }
-  if (
-    appearance !== "original" &&
-    view === "schedule" &&
-    scheduleMode === "today" &&
-    !weeklyOpen
-  ) {
+  if (appearance !== "original" && !weeklyOpen) {
     const go = (screen: Screen) => {
       if (screen === "settings") return setSettingsOpen(true);
       if (screen === "review") {
@@ -170,7 +168,8 @@ function Home({ settings }: { settings: Settings }) {
     return (
       <ThemedHome
         design={appearance}
-        page="today"
+        page={view === "schedule" ? scheduleMode : view}
+        onPoolChange={setPool}
         wide={wide}
         go={go}
         today={today}
