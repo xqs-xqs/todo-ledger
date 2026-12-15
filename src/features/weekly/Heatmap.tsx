@@ -14,8 +14,10 @@ import {
 } from "@/domain/heatmap";
 import { formatLongDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { Hint } from "./Hint";
 
 interface Props {
+  themed?: boolean;
   today: DateString;
   reportDay: number;
   /** 最早一条操作记录的所属日期；没有记录是 null，还在取是 undefined。这之前的格子不能点 */
@@ -47,7 +49,14 @@ const ARROW_DAYS: Record<string, number> = {
  * 完成率热力图（v0.3 M50）：周报页最上面，过去 26 周，一列一周、一行一个星期几，和周报的一周对齐。
  * 点一格在下面写那天的完成数，周报翻到那一周。键盘：整张图只有一格能 Tab 进来，方向键在格子间走。
  */
-export function Heatmap({ today, reportDay, first, shownEnd, onPick }: Props) {
+export function Heatmap({
+  today,
+  reportDay,
+  first,
+  shownEnd,
+  onPick,
+  themed = false,
+}: Props) {
   const query = useHeatmapData(today, reportDay);
   const [selected, setSelected] = useState<DateString | null>(null);
   const [focused, setFocused] = useState<DateString | null>(null);
@@ -87,29 +96,51 @@ export function Heatmap({ today, reportDay, first, shownEnd, onPick }: Props) {
       ?.focus();
   };
 
+  // 翻到别的一周时，概览下方不继续显示上次选中的日期。
+  const current =
+    themed &&
+    selected &&
+    (selected < addDays(shownEnd, -6) || selected > shownEnd)
+      ? null
+      : selected;
   const selectedDay =
-    selected === null
+    current === null
       ? undefined
-      : weeks
-          .flatMap((week) => week.days)
-          .find((day) => day?.date === selected);
+      : weeks.flatMap((week) => week.days).find((day) => day?.date === current);
 
   return (
-    <section className="bg-card text-card-foreground space-y-3 rounded-xl border p-4">
+    <section
+      className={
+        themed
+          ? "report-calendar"
+          : "bg-card text-card-foreground space-y-3 rounded-xl border p-4"
+      }
+    >
       <div className="space-y-0.5">
         <div className="flex items-center justify-between gap-3">
-          <h2 className="text-sm font-medium">{copy.weekly.heatmap.title}</h2>
+          <h2 className={themed ? undefined : "text-sm font-medium"}>
+            {copy.weekly.heatmap.title}
+            {themed && (
+              <Hint
+                label={copy.weekly.heatmap.title}
+                text={copy.report.heatHint + copy.weekly.heatmap.hint}
+              />
+            )}
+          </h2>
           <Legend />
         </div>
-        <p className="text-muted-foreground text-xs">
-          {copy.weekly.heatmap.hint}
-        </p>
+        {!themed && (
+          <p className="text-muted-foreground text-xs">
+            {copy.weekly.heatmap.hint}
+          </p>
+        )}
       </div>
 
       <div
         ref={grid}
         className={cn(
           "grid gap-[3px] transition-opacity",
+          themed && "month-heat",
           !ready && "opacity-60",
         )}
         style={{
@@ -128,7 +159,8 @@ export function Heatmap({ today, reportDay, first, shownEnd, onPick }: Props) {
                 column={column}
                 row={row}
                 clickable={clickable(day.date)}
-                selected={day.date === selected}
+                title={themed ? dayText(day, true) : undefined}
+                selected={day.date === current}
                 tabbable={day.date === tabStop}
                 onPick={pick}
                 onMove={move}
@@ -162,7 +194,11 @@ export function Heatmap({ today, reportDay, first, shownEnd, onPick }: Props) {
         </div>
       ) : (
         <p className="text-muted-foreground text-sm" aria-live="polite">
-          {selectedDay ? dayText(selectedDay, true) : copy.weekly.heatmap.pick}
+          {selectedDay
+            ? dayText(selectedDay, true)
+            : themed
+              ? copy.report.pick
+              : copy.weekly.heatmap.pick}
         </p>
       )}
     </section>
@@ -179,6 +215,7 @@ function dayText(day: HeatmapDay, withDate: boolean): string {
 }
 
 function Cell({
+  title,
   day,
   column,
   row,
@@ -190,6 +227,7 @@ function Cell({
   onFocus,
 }: {
   day: HeatmapDay;
+  title?: string;
   column: number;
   row: number;
   clickable: boolean;
@@ -211,6 +249,7 @@ function Cell({
     <button
       type="button"
       data-date={day.date}
+      title={title}
       tabIndex={tabbable ? 0 : -1}
       aria-pressed={selected}
       aria-label={copy.weekly.heatmap.cell(

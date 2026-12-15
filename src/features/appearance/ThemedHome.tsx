@@ -10,11 +10,13 @@ import { useRestoredState } from "@/hooks/useRestoredState";
 import { Frame } from "./Frame";
 import { OverviewBoard } from "@/features/boards/OverviewBoard";
 import type { View } from "@/features/boards/model";
+import { WeeklyPage } from "@/features/weekly/WeeklyPage";
 import { QuietDay } from "./QuietDay";
 
 interface Props {
   design: Design;
-  page: "today" | View;
+  page: "today" | View | "weekly";
+  onBack: () => void;
   onPoolChange: (pool: PoolTab) => void;
   today: string;
   date: string;
@@ -34,6 +36,7 @@ export function ThemedHome({
   wide,
   go,
   onPoolChange,
+  onBack,
   settings,
   query,
 }: Props) {
@@ -52,6 +55,8 @@ export function ThemedHome({
     go(next);
   }
   function content() {
+    if (page === "weekly")
+      return <WeeklyPage settings={settings} today={today} onBack={onBack} />;
     if (page === "pools" && single) {
       return (
         <PoolPage

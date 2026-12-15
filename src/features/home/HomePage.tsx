@@ -150,7 +150,7 @@ function Home({ settings }: { settings: Settings }) {
       <SettingsPage settings={settings} onBack={() => setSettingsOpen(false)} />
     );
   }
-  if (appearance !== "original" && !weeklyOpen) {
+  if (appearance !== "original") {
     const go = (screen: Screen) => {
       if (screen === "settings") return setSettingsOpen(true);
       if (screen === "review") {
@@ -168,7 +168,8 @@ function Home({ settings }: { settings: Settings }) {
     return (
       <ThemedHome
         design={appearance}
-        page={view === "schedule" ? scheduleMode : view}
+        page={weeklyOpen ? "weekly" : view === "schedule" ? scheduleMode : view}
+        onBack={() => setWeeklyOpen(false)}
         onPoolChange={setPool}
         wide={wide}
         go={go}

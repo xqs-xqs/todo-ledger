@@ -33,24 +33,26 @@ export function useRestoredScroll(
   return setNode;
 }
 
-/** 整个页面的滚动位置（今天列表、手机上的池子页这种页面自己滚的）。 */
-export function useRestoredWindowScroll(key: string, ready: boolean): void {
+/** 页面自己滚动时记住位置。嵌在其他页面里的内容传 null，由外层负责。 */
+export function useRestoredWindowScroll(
+  key: string | null,
+  ready: boolean,
+): void {
   const restoredFor = useRef<string | null>(null);
 
   useEffect(() => {
-    if (!ready || restoredFor.current === key) return;
+    if (!key || !ready || restoredFor.current === key) return;
     restoredFor.current = key;
     const saved = readScroll(key);
     if (saved) window.scrollTo(saved.left, saved.top);
   }, [key, ready]);
 
-  useEffect(
-    () =>
-      onScrollStop(window, () =>
-        writeScroll(key, { left: window.scrollX, top: window.scrollY }),
-      ),
-    [key],
-  );
+  useEffect(() => {
+    if (!key) return;
+    return onScrollStop(window, () =>
+      writeScroll(key, { left: window.scrollX, top: window.scrollY }),
+    );
+  }, [key]);
 }
 
 function onScrollStop(target: HTMLElement | Window, save: () => void) {

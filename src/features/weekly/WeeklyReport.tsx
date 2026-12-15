@@ -8,32 +8,51 @@ import type { DateString } from "@/domain/dates";
 import {
   UNTAGGED,
   weeklyReport,
-  type Leftover,
-  type PoolFlow,
   type WeeklyReport as Report,
 } from "@/domain/weekly";
+import { useRestoredWindowScroll } from "@/hooks/useRestoredScroll";
+import { useAppearance } from "@/hooks/useTheme";
 import { formatAverage, formatLongDate, formatShortDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
-interface Props {
+import { WeeklyOverview, type ReportLayout } from "./WeeklyOverview";
+import { hasFlow, leftoverReason } from "./reportText";
+import "./report.css";
+
+interface Props extends ReportLayout {
   /** 这一周的最后一天（周报那天） */
   end: DateString;
   today: DateString;
+  /** 独立周报页记住滚动位置。收尾里沿用收尾页自己的位置。 */
+  scrollKey?: string;
 }
 
 /**
  * 一周的周报（v0.2）：每次从操作记录现算（src/domain/weekly.ts）。顶栏的周报页和收尾第 3 步共用。
  * 往前翻时先接着显示上一周的，标题的日期跟着显示的那一周，数据回来再换。
  */
-export function WeeklyReport({ end, today }: Props) {
+export function WeeklyReport({ end, today, scrollKey, ...layout }: Props) {
+  const themed = useAppearance() !== "original";
   const { week, first } = useWeekData(end);
   const { tags } = useTags();
-  if (week.data && first.data !== undefined && tags.data) {
+  // 加载提示还没有足够的高度，提前恢复会把位置截到顶部。
+  const ready = !!week.data && first.data !== undefined && !!tags.data;
+  useRestoredWindowScroll(scrollKey ?? null, ready);
+  if (ready) {
     const report = weeklyReport({
       ...week.data,
       tags: tags.data,
       firstDate: first.data,
     });
+    if (themed)
+      return (
+        <WeeklyOverview
+          report={report}
+          today={today}
+          stale={week.isPlaceholderData}
+          {...layout}
+        />
+      );
     return (
       <ReportBody
         report={report}
@@ -42,19 +61,32 @@ export function WeeklyReport({ end, today }: Props) {
       />
     );
   }
-  if (week.isError || first.isError || tags.isError) {
-    return (
-      <StatusMessage
-        text={copy.weekly.loadFailed}
-        onRetry={() => {
-          void week.refetch();
-          void first.refetch();
-          void tags.refetch();
-        }}
-      />
-    );
-  }
-  return <StatusMessage text={copy.common.loading} />;
+  const failed = week.isError || first.isError || tags.isError;
+  const message = (
+    <StatusMessage
+      text={failed ? copy.weekly.loadFailed : copy.common.loading}
+      onRetry={
+        failed
+          ? () => {
+              void week.refetch();
+              void first.refetch();
+              void tags.refetch();
+            }
+          : undefined
+      }
+    />
+  );
+  if (!layout.back) return message;
+  return (
+    <article className="report">
+      <header className="report-head">
+        {layout.back}
+        <h1>{copy.weekly.title}</h1>
+        {layout.tools}
+      </header>
+      {message}
+    </article>
+  );
 }
 
 /** 这一周是哪几天：“11/16 – 11/22” */
@@ -225,16 +257,6 @@ function ReportBody({
   );
 }
 
-/** 本周有进出，或者过去几周有：都是 0 的池子不列 */
-function hasFlow(flow: PoolFlow): boolean {
-  return [
-    flow.added,
-    flow.digested,
-    flow.averageAdded ?? 0,
-    flow.averageDigested ?? 0,
-  ].some((value) => value > 0);
-}
-
 function FlowCell({
   value,
   average,
@@ -317,15 +339,6 @@ function Line({
       </span>
     </li>
   );
-}
-
-/** “每天剩几条”右边：怎么处理的、选的标签；只写了说明的只写怎么处理的（说明在下一行） */
-function leftoverReason(left: Leftover): string {
-  const { weekly } = copy;
-  const names = left.tagNames.filter((name) => name !== "").join("、");
-  const action = weekly.actions[left.action] ?? "";
-  if (names !== "") return `${action} · ${names}`;
-  return left.note !== "" ? action : `${action} · ${weekly.noTag}`;
 }
 
 function Empty({ text }: { text: string }) {

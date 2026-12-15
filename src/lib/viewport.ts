@@ -13,7 +13,6 @@ export function watchVisualViewport(): void {
       window.innerHeight - viewport.height - viewport.offsetTop,
     );
     style.setProperty("--keyboard-inset", `${covered}px`);
-    style.setProperty("--viewport-top", `${viewport.offsetTop}px`);
   };
   update();
   viewport.addEventListener("resize", update);
