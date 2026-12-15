@@ -15,9 +15,17 @@
 
 ## 截图
 
-<p align="center"><img src="docs/images/desktop.png" alt="电脑上的组合视图：左边事项池看板，右边今天和明天" width="100%"></p>
+<p align="center"><img src="docs/images/week.png" alt="电脑上的本周视图（行间主题）：今天起七天，每天一列" width="100%"></p>
 
-<p align="center"><sub>组合视图：左边事项池，右边今天和明天 · 数据是编的示例</sub></p>
+<p align="center"><sub>本周（行间主题）：今天起七天，每天一列 · 数据是编的示例</sub></p>
+
+<p align="center"><img src="docs/images/pools.png" alt="电脑上的事项池（行间主题）：灵感、各个池子和周期事项" width="100%"></p>
+
+<p align="center"><sub>事项池（行间主题）：灵感单独一列，其他池子和周期事项排成看板</sub></p>
+
+<p align="center"><img src="docs/images/phone-themes.png" alt="手机上的今天页，三个新主题并排：一页、行间、轻划" width="100%"></p>
+
+<p align="center"><sub>手机上的今天，三个新主题从左到右：一页、行间、轻划</sub></p>
 
 ## 动机
 
