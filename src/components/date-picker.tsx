@@ -125,8 +125,9 @@ const NAV_BUTTON =
  * 那一月之前、之后也翻不过去。键盘：方向键挪一天或一周（跨月自动翻过去），PageUp / PageDown 翻月，Enter 选中。
  * 只有一天能用 Tab 进来（选中的那天，没选的是今天），其余靠方向键，和一张表格的用法一样。
  */
-function Calendar({
+export function Calendar({
   gridRef,
+  dayHints,
   value,
   today,
   min,
@@ -134,6 +135,8 @@ function Calendar({
   onPick,
 }: {
   gridRef: RefObject<HTMLDivElement | null>;
+  /** 常驻月历可标出有日程的日期，弹出的日期选择器不传。 */
+  dayHints?: ReadonlyMap<DateString, string>;
   value: DateString;
   today: DateString;
   min?: DateString;
@@ -243,7 +246,15 @@ function Calendar({
                     disabled={!allowed(date)}
                     aria-pressed={date === value}
                     aria-current={date === today ? "date" : undefined}
-                    aria-label={formatLongDate(date)}
+                    data-planned={dayHints?.has(date) || undefined}
+                    title={dayHints?.get(date)}
+                    aria-label={
+                      dayHints?.has(date)
+                        ? formatLongDate(date) +
+                          copy.task.separator +
+                          dayHints.get(date)
+                        : formatLongDate(date)
+                    }
                     onClick={() => onPick(date)}
                     onFocus={() => setFocused(date)}
                     className={cn(

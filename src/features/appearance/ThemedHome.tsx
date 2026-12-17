@@ -82,7 +82,7 @@ export function ThemedHome({
     if (page === "today")
       return (
         <QuietDay
-          {...{ design, today, items, settings, date, onDayChange }}
+          {...{ design, today, items, settings, date, onDayChange, wide }}
           review={() => go("review")}
         />
       );

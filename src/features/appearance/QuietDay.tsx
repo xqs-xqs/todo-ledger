@@ -14,6 +14,7 @@ import { FlickDesk } from "./FlickDesk";
 
 interface Props extends TaskContext {
   design: Design;
+  wide: boolean;
   date: string;
   onDayChange: (d: string) => void;
   review: () => void;
@@ -59,6 +60,7 @@ function InkHeading({ days }: { days: Days }) {
 
 export function QuietDay({
   design,
+  wide,
   today,
   date,
   onDayChange,
@@ -115,6 +117,7 @@ export function QuietDay({
         review={review}
         change={change}
         design={design}
+        sideCalendar={design === "flick" && wide}
       />
     </DayPanel>
   );
@@ -127,7 +130,9 @@ export function QuietDay({
         withinList
       >
         {design === "flick" ? (
-          <FlickDesk days={days}>{list}</FlickDesk>
+          <FlickDesk days={days} items={items} wide={wide}>
+            {list}
+          </FlickDesk>
         ) : (
           <>
             {design === "ink" ? (

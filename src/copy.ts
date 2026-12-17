@@ -620,6 +620,10 @@ export const copy = {
   agenda: {
     pick: "选择日期",
     addToday: "给今天添加任务",
+    nextDays: "接下来",
+    jumpDate: "切换日程日期",
+    pendingCount: (count: number) => `${count} 件待办`,
+    dayHint: (date: string, count: number) => `${date}，${count} 件待办`,
     add: "添加任务",
     review: "今日收尾",
     todayFull: "今天满",

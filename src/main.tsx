@@ -24,7 +24,7 @@ createRoot(root).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>
       <App />
-      <Toaster position="top-center" />
+      <Toaster />
     </QueryClientProvider>
   </StrictMode>,
 );

@@ -330,3 +330,19 @@
 .q-connection:not(:empty) {
   padding: 4px max(22px, 2.4vw) 8px;
 }
+
+.layout-page .q-entry .add-line {
+  color: var(--q-accent);
+}
+[data-phone] .q-day.layout-page {
+  --row-height: 58px;
+  --top-space: 18px;
+}
+[data-phone] .q-day .q-turns .q-icon,
+[data-phone] .q-day .q-turns .q-return {
+  min-width: 42px;
+  height: 44px;
+}
+[data-phone] .q-day .q-folds button {
+  min-height: 44px;
+}

@@ -3,12 +3,13 @@
 import type { CSSProperties } from "react";
 import { Toaster as Sonner, type ToasterProps } from "sonner";
 
-import { useTheme } from "@/hooks/useTheme";
+import { useAppearance, useTheme } from "@/hooks/useTheme";
 
 function Toaster(props: ToasterProps) {
   return (
     <Sonner
       theme={useTheme()}
+      position={useAppearance() === "original" ? "top-center" : "bottom-right"}
       className="toaster group"
       style={
         {

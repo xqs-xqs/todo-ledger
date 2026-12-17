@@ -80,13 +80,16 @@ function Entry({
       if (
         e.target instanceof Element &&
         !holder.current?.contains(e.target) &&
-        !e.target.closest("[data-sonner-toaster]")
+        !e.target.closest(
+          "[data-sonner-toaster], [data-slot=popover-content], [role=dialog]",
+        )
       )
         close();
     }
-    document.addEventListener("pointerdown", away);
+    // 等手指松开再收起。按下时就缩短页面，会把刚点的日期或按钮挪出手指下方。
+    document.addEventListener("click", away, true);
     return () => {
-      document.removeEventListener("pointerdown", away);
+      document.removeEventListener("click", away, true);
     };
   }, [quick, show]);
   return (
@@ -119,6 +122,7 @@ interface ListProps {
   review: () => void;
   change: (date: string) => void;
   design: Design;
+  sideCalendar: boolean;
 }
 export function QuietList(props: ListProps) {
   const { date, context } = props;
@@ -135,7 +139,14 @@ export function QuietList(props: ListProps) {
     );
   return <LiveList {...props} key={date} />;
 }
-function LiveList({ date, context, design, review, change }: ListProps) {
+function LiveList({
+  date,
+  context,
+  design,
+  review,
+  change,
+  sideCalendar,
+}: ListProps) {
   const { today, items } = context;
   const list: ListRef = { kind: "day", date };
   const isToday = today === date;
@@ -176,7 +187,12 @@ function LiveList({ date, context, design, review, change }: ListProps) {
         <Entry date={date} context={context} dates={design === "flick"} />
       )}
       {isToday && (
-        <DayFooter context={context} review={review} change={change} />
+        <DayFooter
+          context={context}
+          review={review}
+          change={change}
+          sideCalendar={sideCalendar}
+        />
       )}
     </section>
   );
@@ -185,7 +201,8 @@ function DayFooter({
   context,
   review,
   change,
-}: Pick<ListProps, "context" | "review" | "change">) {
+  sideCalendar,
+}: Pick<ListProps, "context" | "review" | "change" | "sideCalendar">) {
   const { today, items, settings } = context;
   const offline = useOffline();
   const { done } = todayList(items, today);
@@ -197,7 +214,7 @@ function DayFooter({
       v === null || v === "done" || v === "due" || v === "later",
   );
   const due = dueSoonList(items, today, settings.due_lead_days);
-  const later = upcomingByDate(items, today);
+  const later = sideCalendar ? [] : upcomingByDate(items, today);
   const link = (key: NonNullable<typeof pane>, title: string, n?: number) => (
     <button
       aria-expanded={pane === key}
@@ -246,7 +263,7 @@ function DayFooter({
           <span>{copy.review.title}</span>
         </button>
       </div>
-      {pane === "later" && (
+      {pane === "later" && !sideCalendar && (
         <ul className="q-later">
           {later.map((group) => (
             <li key={group.date}>
