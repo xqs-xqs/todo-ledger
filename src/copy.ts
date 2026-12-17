@@ -619,7 +619,6 @@ export const copy = {
   },
   agenda: {
     pick: "选择日期",
-    quick: "快捷操作",
     addToday: "给今天添加任务",
     add: "添加任务",
     review: "今日收尾",
@@ -757,7 +756,6 @@ export const copy = {
   },
   navigation: {
     title: "主导航",
-    open: "切换视图",
     searchKey: "搜索  ⌘ K / Ctrl K",
   },
   /** 设置页：阈值、上限、提醒时间、过期天数 */
@@ -781,7 +779,18 @@ export const copy = {
     },
     appearance: {
       label: "界面主题",
-      options: { original: "原版", page: "一页", ink: "行间", flick: "轻划" },
+      options: {
+        original: "原版",
+        page: "极简清单",
+        ink: "纸感手账",
+        flick: "卡片日程",
+      },
+      hints: {
+        original: "经典布局，保留原来的操作",
+        page: "紧凑列表，点标题直接改",
+        ink: "横线排版，粘贴清单逐行添加",
+        flick: "分组卡片，轻点日期切换日程",
+      },
     },
     theme: {
       label: "日夜模式",

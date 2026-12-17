@@ -1,0 +1,152 @@
+/* 主导航随可用空间改变。电脑所有页面共用顶栏，手机切换页面时底栏位置保持不变。 */
+.q-header .search-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding-inline: 10px;
+  font-size: 14px;
+}
+.q-direct .nav-item {
+  position: relative;
+  min-width: 68px;
+  line-height: 22px;
+  border-radius: var(--pill);
+}
+[data-design="page"] .q-direct [aria-current] {
+  color: var(--q-accent);
+  background: var(--primary-soft);
+}
+[data-design="ink"] .q-direct .nav-item {
+  font-family: var(--head-font);
+  font-size: 16px;
+}
+[data-design="ink"] .q-direct [aria-current]::after {
+  content: "";
+  position: absolute;
+  bottom: 2px;
+  inset-inline: 14px;
+  height: 2px;
+  background: currentColor;
+}
+[data-design="flick"] .q-direct {
+  padding: 4px;
+  background: color-mix(in srgb, var(--foreground) 5%, transparent);
+  border-radius: 19px;
+  gap: 2px;
+}
+[data-design="flick"] .q-direct .nav-item {
+  padding-block: 7px;
+}
+[data-design="flick"] .q-direct [aria-current] {
+  color: var(--q-accent);
+  background: var(--card);
+  box-shadow: 0 1px 4px var(--q-line);
+}
+.workspace.is-quiet[data-phone] {
+  --top: 50px;
+  --dock: calc(62px + env(safe-area-inset-bottom));
+  padding-bottom: var(--dock);
+  min-height: 100svh;
+}
+.workspace[data-phone] .q-header {
+  height: calc(50px + env(safe-area-inset-top));
+  padding-inline: max(10px, env(safe-area-inset-left))
+    max(10px, env(safe-area-inset-right));
+  border-bottom: none;
+}
+.workspace[data-phone] .q-header .q-icon {
+  min-width: 44px;
+  min-height: 44px;
+}
+.phone-tabs {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 30;
+  padding: 0 max(8px, env(safe-area-inset-right)) env(safe-area-inset-bottom)
+    max(8px, env(safe-area-inset-left));
+  background: var(--background);
+  border-top: 1px solid var(--q-line);
+  color: var(--muted-foreground);
+}
+.phone-tabs button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-height: 61px;
+  font-size: 12px;
+  line-height: 16px;
+  position: relative;
+}
+.phone-tabs svg {
+  width: 22px;
+  height: 22px;
+  stroke-width: 1.7;
+}
+.phone-tabs button[aria-current] {
+  color: var(--q-accent);
+  font-weight: 620;
+}
+.phone-tabs button[aria-current] svg {
+  stroke-width: 2.1;
+}
+[data-design="ink"] .phone-tabs {
+  border-top-color: var(--border);
+}
+[data-design="ink"] .phone-tabs button {
+  font-family: var(--head-font);
+  font-size: 13px;
+}
+[data-design="ink"] .phone-tabs button[aria-current]::before {
+  content: "";
+  height: 2px;
+  width: 32px;
+  position: absolute;
+  top: -1px;
+  background: currentColor;
+}
+[data-design="flick"] .phone-tabs {
+  background: var(--card);
+}
+[data-design="flick"] .phone-tabs button[aria-current]::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  width: min(78px, 100%);
+  inset-block: 6px;
+  border-radius: 14px;
+  background: var(--primary-soft);
+}
+:root[data-design]:has(.workspace[data-phone]) {
+  scroll-padding-bottom: calc(72px + env(safe-area-inset-bottom));
+}
+:root[data-design]:has(.workspace[data-phone])
+  [data-sonner-toaster][data-y-position="bottom"] {
+  bottom: calc(72px + env(safe-area-inset-bottom));
+}
+/* 键盘弹起时把空间还给输入框。 */
+.workspace[data-phone]:has(
+    input:not([type="radio"], [type="checkbox"]):focus,
+    textarea:focus,
+    [contenteditable]:focus
+  )
+  .phone-tabs {
+  display: none;
+}
+@media (max-height: 520px) {
+  .workspace[data-phone] .phone-tabs button {
+    min-height: 44px;
+    flex-direction: row;
+    gap: 6px;
+  }
+  .phone-tabs svg {
+    width: 18px;
+    height: 18px;
+  }
+  .workspace.is-quiet[data-phone] {
+    --dock: calc(45px + env(safe-area-inset-bottom));
+  }
+}

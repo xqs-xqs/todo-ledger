@@ -51,7 +51,15 @@ export function SortableTask({
     />
   );
 }
-function Entry({ date, context }: { date: string; context: TaskContext }) {
+function Entry({
+  date,
+  context,
+  dates,
+}: {
+  date: string;
+  context: TaskContext;
+  dates: boolean;
+}) {
   const compose = useComposer();
   const more = () => {
     show(false);
@@ -82,12 +90,12 @@ function Entry({ date, context }: { date: string; context: TaskContext }) {
     };
   }, [quick, show]);
   return (
-    <div className="q-entry" ref={holder}>
+    <div className={dates ? "q-entry flick-compose" : "q-entry"} ref={holder}>
       {quick ? (
         <NewTaskForm
           initialDate={date}
           {...context}
-          compact={{ cancel: () => show(false), details: more }}
+          compact={{ cancel: () => show(false), details: more, dates }}
           onAdded={() => {
             const input = holder.current?.querySelector("input");
             input?.focus({ preventScroll: true });
@@ -164,16 +172,11 @@ function LiveList({ date, context, design, review, change }: ListProps) {
       )}
       {design === "ink" ? (
         <InkEntry context={context} date={date} />
-      ) : design !== "flick" ? (
-        <Entry date={date} context={context} />
-      ) : null}
+      ) : (
+        <Entry date={date} context={context} dates={design === "flick"} />
+      )}
       {isToday && (
-        <DayFooter
-          context={context}
-          review={review}
-          change={change}
-          inDock={design === "flick"}
-        />
+        <DayFooter context={context} review={review} change={change} />
       )}
     </section>
   );
@@ -182,10 +185,7 @@ function DayFooter({
   context,
   review,
   change,
-  inDock = false,
-}: Pick<ListProps, "context" | "review" | "change"> & {
-  inDock?: boolean;
-}) {
+}: Pick<ListProps, "context" | "review" | "change">) {
   const { today, items, settings } = context;
   const offline = useOffline();
   const { done } = todayList(items, today);
@@ -210,7 +210,7 @@ function DayFooter({
           requestAnimationFrame(() => {
             if (!toolbar?.isConnected) return;
             const r = toolbar.getBoundingClientRect();
-            const needed = inDock ? 248 : 166;
+            const needed = 210;
             if (r.bottom + needed > window.innerHeight)
               window.scrollBy({
                 top: Math.min(
@@ -235,18 +235,16 @@ function DayFooter({
         {done.length > 0 && link("done", copy.today.doneHeading, done.length)}
         {due.length > 0 && link("due", copy.today.dueSoonHeading, due.length)}
         {later.length > 0 && link("later", copy.agenda.later)}
-        {!inDock && (
-          <button
-            className="wrap-up"
-            aria-label={copy.agenda.review}
-            title={copy.agenda.review}
-            disabled={offline}
-            onClick={review}
-          >
-            <Moon />
-            <span>{copy.review.title}</span>
-          </button>
-        )}
+        <button
+          className="wrap-up"
+          aria-label={copy.agenda.review}
+          title={copy.agenda.review}
+          disabled={offline}
+          onClick={review}
+        >
+          <Moon />
+          <span>{copy.review.title}</span>
+        </button>
       </div>
       {pane === "later" && (
         <ul className="q-later">

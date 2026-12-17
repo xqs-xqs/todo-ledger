@@ -67,6 +67,7 @@
 }
 
 :root[data-design="flick"] {
+  --swipe-more: light-dark(#54647a, #b3c0d4);
   --background: light-dark(#f3f6fa, #0e1116);
   --foreground: light-dark(#122135, #f4f7fc);
   --q-accent: light-dark(#0069de, #74b1ff);
