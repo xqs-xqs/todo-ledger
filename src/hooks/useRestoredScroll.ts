@@ -42,9 +42,13 @@ export function useRestoredWindowScroll(
 
   useEffect(() => {
     if (!key || !ready || restoredFor.current === key) return;
-    restoredFor.current = key;
     const saved = readScroll(key);
-    if (saved) window.scrollTo(saved.left, saved.top);
+    // 长标题量完行数才会加上“展开”。等布局确定再定位，避免浏览器多滚一行。
+    const frame = requestAnimationFrame(() => {
+      restoredFor.current = key;
+      window.scrollTo(saved?.left ?? 0, saved?.top ?? 0);
+    });
+    return () => cancelAnimationFrame(frame);
   }, [key, ready]);
 
   useEffect(() => {

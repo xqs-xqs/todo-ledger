@@ -26,17 +26,7 @@ const abovePointer: Modifier = ({
   if (!start) return transform;
   const x = start.clientX + transform.x,
     y = start.clientY + transform.y;
-  const tray = document
-    .querySelector(".transfer-tray")
-    ?.getBoundingClientRect();
-  const rowY =
-    tray && tray.top > 0.5 * innerHeight && y >= tray.top - 4
-      ? Math.max(14, tray.top - 63)
-      : tray && tray.bottom < 0.5 * innerHeight && y < tray.bottom + 92
-        ? Math.max(tray.bottom + 8, y + 37)
-        : y > 94
-          ? y - 85
-          : y + 37;
+  const rowY = y > 94 ? y - 85 : y + 37;
   return {
     ...transform,
     x:

@@ -63,6 +63,7 @@
   --border: light-dark(#dedbcf, #3a3834);
   --card: light-dark(#fffefb, #211f1c);
   --paper-mark: light-dark(#934635, #e3a597);
+  --secondary: light-dark(#f3efe7, #302e27);
   --pill: 6px;
   --round: 9px;
   --radius: 8px;

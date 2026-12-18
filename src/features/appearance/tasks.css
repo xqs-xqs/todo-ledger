@@ -517,7 +517,7 @@
   width: 16px;
   color: var(--muted-foreground);
 }
-@media (hover: hover) and (pointer: fine) {
+@media (hover: hover) and (pointer: fine) and (min-width: 768px) {
   .q-task:not(.is-editing):hover::before {
     opacity: 1;
   }
@@ -651,8 +651,41 @@
     gap: 5px;
   }
 }
-@media (max-width: 767px), (pointer: coarse) {
-  .q-task .q-more.q-icon {
-    display: none;
-  }
+/* 手指点按时始终有更多入口。进度、链接和延期信息另起一行。 */
+.workspace[data-phone] .q-task .q-mainline {
+  display: grid;
+  gap: 0 4px;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+}
+.workspace[data-phone] .q-task .q-mainline .q-indicators {
+  grid-column: 1/-1;
+  grid-row: 2;
+  max-width: 100%;
+  min-width: 0;
+  justify-content: flex-start;
+  gap: 0 12px;
+  margin: 0;
+}
+.workspace[data-phone] .q-task .q-mainline .q-more.q-icon {
+  display: flex;
+  grid-column: 2;
+  grid-row: 1;
+  visibility: visible;
+  opacity: 1;
+  pointer-events: auto;
+  width: 44px;
+  min-width: 44px;
+  height: 44px;
+  margin: -7px -8px -7px 0;
+}
+.workspace[data-phone] .q-task .q-check[data-check]::after {
+  content: "";
+  position: absolute;
+  inset: -7px -11px;
+}
+.workspace[data-phone] .q-task .item-line > button {
+  min-height: 44px;
+  min-width: 44px;
+  text-align: left;
 }

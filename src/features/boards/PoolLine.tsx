@@ -52,7 +52,7 @@ interface Props {
 }
 
 export function PoolLine({ item, board }: Props) {
-  const { today, settings, pooled, items, view, style } = board;
+  const { today, settings, pooled, items, view, style, wide } = board;
   const { complete, busy } = useCompleteItem(settings, offerUndo);
   const { run, submitting } = useSubmit();
   const [open, show] = useState<Action | null>(null);
@@ -135,6 +135,19 @@ export function PoolLine({ item, board }: Props) {
       </button>
     );
   };
+  const link = item.url && (
+    <a
+      className="pool-url"
+      href={item.url}
+      target="_blank"
+      rel="noreferrer"
+      aria-label={copy.agenda.openLink + copy.task.separator + item.title}
+      title={copy.agenda.openLink}
+    >
+      <ArrowUpRight aria-hidden />
+      {!wide && <span>{copy.agenda.openLink}</span>}
+    </a>
+  );
   return (
     <li
       {...card}
@@ -167,7 +180,7 @@ export function PoolLine({ item, board }: Props) {
         }}
       >
         <div className="task-core">
-          {(!isIdea || flick) && (
+          {(!isIdea || flick || !wide) && (
             <button
               className="q-check"
               data-check
@@ -198,63 +211,53 @@ export function PoolLine({ item, board }: Props) {
                 </Fold>
                 <FoldToggle fold={fold} />
               </div>
-              {item.url && (
-                <a
-                  className="pool-url"
-                  href={item.url}
-                  target="_blank"
-                  rel="noreferrer"
-                  aria-label={
-                    copy.agenda.openLink + copy.task.separator + item.title
-                  }
-                  title={copy.agenda.openLink}
-                >
-                  <ArrowUpRight />
-                </a>
+              {wide && link}
+              {wide && (
+                <div className="line-mobile">
+                  <Popover open={popup} onOpenChange={peek}>
+                    <PopoverTrigger
+                      className="line-popup"
+                      title={copy.overview.actions}
+                      disabled={blocked}
+                      aria-label={
+                        copy.overview.actions + copy.task.separator + item.title
+                      }
+                    >
+                      {plan ? <CalendarPlus /> : <Ellipsis />}
+                    </PopoverTrigger>
+                    <PopoverContent
+                      className="mobile-actions"
+                      align="end"
+                      sideOffset={5}
+                      collisionPadding={12}
+                    >
+                      <div className="pool-actions">
+                        {fast(0)}
+                        {fast(1)}
+                        <button
+                          onClick={() => {
+                            peek(false);
+                            show("schedule");
+                          }}
+                        >
+                          {copy.datePicker.empty}
+                        </button>
+                        <button
+                          onClick={() => {
+                            peek(false);
+                            show("menu");
+                          }}
+                        >
+                          {copy.agenda.more}
+                        </button>
+                      </div>
+                    </PopoverContent>
+                  </Popover>
+                </div>
               )}
-              <div className="line-mobile">
-                <Popover open={popup} onOpenChange={peek}>
-                  <PopoverTrigger
-                    className="line-popup"
-                    title={copy.overview.actions}
-                    disabled={blocked}
-                    aria-label={
-                      copy.overview.actions + copy.task.separator + item.title
-                    }
-                  >
-                    {plan ? <CalendarPlus /> : <Ellipsis />}
-                  </PopoverTrigger>
-                  <PopoverContent
-                    className="mobile-actions"
-                    align="end"
-                    sideOffset={5}
-                    collisionPadding={12}
-                  >
-                    <div className="pool-actions">
-                      {fast(0)}
-                      {fast(1)}
-                      <button
-                        onClick={() => {
-                          peek(false);
-                          show("schedule");
-                        }}
-                      >
-                        {copy.datePicker.empty}
-                      </button>
-                      <button
-                        onClick={() => {
-                          peek(false);
-                          show("menu");
-                        }}
-                      >
-                        {copy.agenda.more}
-                      </button>
-                    </div>
-                  </PopoverContent>
-                </Popover>
-              </div>
             </div>
-            {summary ||
+            {!wide ||
+            summary ||
             item.target_count > 0 ||
             checks.length > 0 ||
             expired ||
@@ -311,6 +314,35 @@ export function PoolLine({ item, board }: Props) {
                   >
                     {summary.text}
                   </button>
+                )}
+
+                {!wide && (
+                  <>
+                    {link}
+                    <button
+                      type="button"
+                      className="phone-plan"
+                      aria-label={
+                        copy.schedule.button + copy.task.separator + item.title
+                      }
+                      disabled={blocked}
+                      onClick={() => show("schedule")}
+                    >
+                      <CalendarPlus aria-hidden />
+                      {copy.overview.plan}
+                    </button>
+                    <button
+                      type="button"
+                      className="phone-more"
+                      aria-label={
+                        copy.pools.more + copy.task.separator + item.title
+                      }
+                      disabled={blocked}
+                      onClick={() => show("menu")}
+                    >
+                      <Ellipsis aria-hidden />
+                    </button>
+                  </>
                 )}
               </div>
             ) : null}

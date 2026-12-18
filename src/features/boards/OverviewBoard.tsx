@@ -44,7 +44,9 @@ export function OverviewBoard(props: Props) {
   };
   const ready = view === "week" || !!(poolQuery.data && recurringQuery.data);
   useRestoredWindowScroll(
-    "wide:" + style + ":" + view + (props.wide ? ":desk" : ":pocket"),
+    props.wide
+      ? "wide:" + style + ":" + view + ":desk"
+      : "phone:" + style + ":" + view,
     ready,
   );
   if (!ready) {
@@ -66,11 +68,12 @@ export function OverviewBoard(props: Props) {
     );
   }
   return (
-    <main className="panorama" data-view={view}>
+    <main className={props.wide ? "panorama" : "phone-board"} data-view={view}>
       <BoardDnd
         today={today}
         settings={settings}
         scheduleItems={items}
+        withinList={!props.wide}
         preview={<BoardPreview />}
       >
         <Panorama board={board} />

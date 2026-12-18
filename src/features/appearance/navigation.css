@@ -1,4 +1,13 @@
 /* 主导航随可用空间改变。电脑所有页面共用顶栏，手机切换页面时底栏位置保持不变。 */
+.workspace:not([data-phone]) .q-header {
+  position: sticky;
+  top: 0;
+  z-index: 15;
+  background: var(--background);
+}
+:root:has(.workspace.is-quiet:not([data-phone])) {
+  scroll-padding-top: calc(76px + env(safe-area-inset-top));
+}
 .q-header .search-button {
   display: inline-flex;
   align-items: center;
@@ -47,6 +56,17 @@
   --dock: calc(62px + env(safe-area-inset-bottom));
   padding-bottom: var(--dock);
   min-height: 100svh;
+}
+.workspace[data-phone] .stage > main {
+  animation-name: phone-enter;
+}
+@keyframes phone-enter {
+  from {
+    opacity: 0.76;
+  }
+  to {
+    opacity: 1;
+  }
 }
 .workspace[data-phone] .q-header {
   height: calc(50px + env(safe-area-inset-top));
@@ -127,12 +147,18 @@
   [data-sonner-toaster][data-y-position="bottom"] {
   bottom: calc(72px + env(safe-area-inset-bottom));
 }
-/* 键盘弹起时把空间还给输入框。 */
-.workspace[data-phone]:has(
+/* 新弹出的面板盖住上一个操作的反馈，失败提示仍可见、可重试。 */
+:root:has([data-phone-sheet])
+  [data-sonner-toaster]:not(:has([data-type="error"])) {
+  z-index: 40;
+}
+/* 添加框会挂在工作区外，输入时也要把底栏的空间还给键盘。 */
+:root[data-design]:has(
     input:not([type="radio"], [type="checkbox"]):focus,
     textarea:focus,
     [contenteditable]:focus
   )
+  .workspace[data-phone]
   .phone-tabs {
   display: none;
 }

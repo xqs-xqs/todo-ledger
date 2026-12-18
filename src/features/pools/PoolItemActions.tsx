@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useContext, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -8,6 +8,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { PhoneContext } from "@/features/appearance/phone";
 import { copy } from "@/copy";
 import { useItemActions } from "@/data/queries";
 import {
@@ -69,6 +70,7 @@ export function PoolItemActions({
   start = "menu",
   onClose,
 }: Props) {
+  const phone = useContext(PhoneContext);
   const [step, setStep] = useState<Step>({ kind: start });
   const [values, setValues] = useState<EditValues>(() => editValues(item));
   const { run, busy } = useSubmit();
@@ -142,6 +144,7 @@ export function PoolItemActions({
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent
+        data-phone-sheet={(phone && step.kind === "menu") || undefined}
         className="top-[max(1rem,env(safe-area-inset-top))] translate-y-0 sm:top-[50%] sm:translate-y-[-50%]"
         onOpenAutoFocus={(event) => event.preventDefault()}
       >

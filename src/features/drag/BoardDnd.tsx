@@ -155,10 +155,6 @@ const columnOrCard: CollisionDetection = (args) => {
   const target = listOf(container?.data.current);
   const from = (args.active.data.current as Dragged | undefined)?.from;
   if (!hit || !target || !from) return hit ? [hit] : [];
-  // 目录或日期也是放置目标，并不一定有展开的列表。落在原组标题上不应该触发排序。
-  if (container?.data.current?.shortcut) {
-    return listKey(target) === listKey(from) ? [] : [hit];
-  }
   if (listKey(target) !== listKey(from)) {
     const column = args.droppableContainers.find(
       (candidate) => candidate.id === listKey(target),

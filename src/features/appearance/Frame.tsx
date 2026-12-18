@@ -88,8 +88,8 @@ export function Frame({
             document.activeElement?.closest("[data-section]") ??
             document.querySelector(
               page === "pools"
-                ? ".panorama [data-section]"
-                : '.panorama [data-kind="day"]',
+                ? ".workspace [data-section]"
+                : '.workspace [data-kind="day"]',
             );
           lane?.querySelector<HTMLButtonElement>("[data-group-add]")?.click();
           return;

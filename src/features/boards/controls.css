@@ -1,4 +1,3 @@
-:where(:root[data-design]) .book-jump,
 :where(:root[data-design]) .book-count {
   display: flex;
   align-items: center;
@@ -53,16 +52,6 @@
 }
 :where(:root[data-design]) .ring-value {
   transition: stroke-dasharray 0.28s ease-out;
-}
-:where(:root[data-design]) .panorama .book-jump[data-drop] {
-  background: var(--primary-soft);
-  color: var(--primary);
-  box-shadow: inset 0 0 0 1.5px var(--primary);
-}
-:where(:root[data-design]) .panorama .book-jump[data-drop="full"] {
-  background: color-mix(in srgb, var(--destructive) 6%, var(--background));
-  box-shadow: inset 0 0 0 1.5px var(--destructive);
-  color: var(--destructive);
 }
 :where(:root[data-design]) .book-count[data-full="true"] > b {
   white-space: nowrap;

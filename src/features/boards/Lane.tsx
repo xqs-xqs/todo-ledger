@@ -2,7 +2,7 @@ import { copy } from "@/copy";
 import { useOffline } from "@/data/offline";
 import { useComposer } from "@/features/appearance/composer";
 import { useState, useRef, type ReactNode } from "react";
-import { ChevronDown, Plus } from "lucide-react";
+import { ChevronDown, LayoutGrid, Plus } from "lucide-react";
 import {
   Dialog,
   DialogTitle,
@@ -116,6 +116,21 @@ function Heading({
             items={day ? board.items : board.pooled}
           />
         )}
+        {!board.wide && !day && (
+          <button
+            type="button"
+            className="back-to-pools"
+            aria-label={copy.overview.backToIndex}
+            onClick={() => {
+              document
+                .getElementById("pool-index")
+                ?.focus({ preventScroll: true });
+              window.scrollTo({ top: 0, behavior: "instant" });
+            }}
+          >
+            <LayoutGrid aria-hidden />
+          </button>
+        )}
         {add}
       </div>
       {board.style === "ink" && (
@@ -128,7 +143,9 @@ function Heading({
 }
 
 function LaneScroll({ s, board, children }: Props & { children: ReactNode }) {
-  const scroll = useRestoredScroll("wide:" + board.view + ":" + s.id);
+  const scroll = useRestoredScroll(
+    board.wide ? "wide:" + board.view + ":" + s.id : null,
+  );
   return (
     <div ref={scroll} className="lane-scroll">
       {children}
@@ -151,7 +168,7 @@ function Live({ s, board, list }: Props & { list: ListRef }) {
   const [showDone, setDone] = useState(true);
   const [writing, write] = useState(false);
   const desktop = useWideScreen(960);
-  const notebook = pool === "idea" && desktop;
+  const notebook = pool === "idea" && board.wide && desktop;
   const root = useRef<HTMLElement | null>(null);
   const label = date
     ? copy.overview.addDay(s.title)
@@ -239,6 +256,8 @@ function Live({ s, board, list }: Props & { list: ListRef }) {
         ref(el);
         root.current = el;
       }}
+      id={board.wide ? undefined : "section-" + s.id}
+      tabIndex={board.wide ? undefined : -1}
       data-section={s.id}
       data-kind={list.kind}
       data-today={date === today || undefined}
@@ -269,6 +288,7 @@ function Live({ s, board, list }: Props & { list: ListRef }) {
             </ul>
           </SortableList>
         ) : (
+          board.wide &&
           !notebook && (
             <button className="lane-empty" onClick={start}>
               {done.length
@@ -318,6 +338,8 @@ function Recurring({ s, board }: Props) {
   return (
     <section
       className="look-lane"
+      id={board.wide ? undefined : "section-" + s.id}
+      tabIndex={board.wide ? undefined : -1}
       data-section={s.id}
       data-kind="recurring"
       aria-label={describe(s)}
@@ -325,20 +347,22 @@ function Recurring({ s, board }: Props) {
       <Heading s={s} board={board} add={add} />
       <LaneScroll s={s} board={board}>
         <RecurringList
-          compact
+          compact={board.wide}
           recurring={recurring}
           scheduleItems={items}
           settings={settings}
           today={today}
           draggable={view === "combo"}
           empty={
-            <button
-              className="lane-empty"
-              disabled={offline}
-              onClick={() => create(true)}
-            >
-              {copy.overview.emptyRecurring}
-            </button>
+            board.wide && (
+              <button
+                className="lane-empty"
+                disabled={offline}
+                onClick={() => create(true)}
+              >
+                {copy.overview.emptyRecurring}
+              </button>
+            )
           }
         />
       </LaneScroll>

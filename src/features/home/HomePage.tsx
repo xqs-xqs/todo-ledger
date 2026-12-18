@@ -13,6 +13,7 @@ import { startRealtime } from "@/data/realtime";
 import type { DateString } from "@/domain/dates";
 import { needsMakeup } from "@/domain/review";
 import type { Settings } from "@/domain/types";
+import { PhoneContext } from "@/features/appearance/phone";
 import { ThemedHome } from "@/features/appearance/ThemedHome";
 import { ComboPage } from "@/features/combo/ComboPage";
 import { PoolBoardPage } from "@/features/pools/PoolBoardPage";
@@ -35,6 +36,7 @@ import { useReviewReminder } from "@/hooks/useReviewReminder";
 import { useAppearance } from "@/hooks/useTheme";
 import { useWideWorkspace } from "@/hooks/useWideScreen";
 import { isBoolean, isDayOrNull } from "@/lib/devicePrefs";
+import type { Appearance } from "@/lib/theme";
 import { cn } from "@/lib/utils";
 
 import { availableView, SCHEDULE_MODES, VIEWS, type Screen } from "./views";
@@ -48,9 +50,16 @@ export function HomePage() {
   // 登录着就接收推送：别的设备改了什么，这里一秒左右跟着变；退出登录时这一页卸载，推送跟着停
   useEffect(() => startRealtime(), []);
   const settings = useSettings();
+  const appearance = useAppearance();
+  const wide = useWideWorkspace(appearance === "original");
 
   // 已经取到过设置，后面重取失败（比如托盘里断了一会儿网）就接着用旧的，不把页面换成“加载失败”
-  if (settings.data) return <Home settings={settings.data} />;
+  if (settings.data)
+    return (
+      <PhoneContext.Provider value={!wide && appearance !== "original"}>
+        <Home settings={settings.data} appearance={appearance} wide={wide} />
+      </PhoneContext.Provider>
+    );
   if (settings.isPending) {
     return (
       <Page>
@@ -79,7 +88,15 @@ export function HomePage() {
  * 离线时（v0.2）不出补做、不进收尾，照常显示各个视图（只能看）：补做和收尾全是修改，离线做不了，
  * 拦着反而什么都看不到。连上后该补做的照样出现，收尾做到一半的接着做。
  */
-function Home({ settings }: { settings: Settings }) {
+function Home({
+  settings,
+  appearance,
+  wide,
+}: {
+  settings: Settings;
+  appearance: Appearance;
+  wide: boolean;
+}) {
   const today = useLogicalToday(settings.day_boundary);
   const query = useActiveItems(today);
   useReviewReminder(settings);
@@ -87,8 +104,6 @@ function Home({ settings }: { settings: Settings }) {
   useRecurringEntry(settings, today, query.data);
   // 池子里设了截止日期的条目到了截止前提前几天自动进日程（v0.3）
   useDeadlineEntry(settings, today, query.data);
-  const appearance = useAppearance();
-  const wide = useWideWorkspace(appearance === "original");
   const [picked, setPicked] = useState<DateString | null>(null);
   const [reviewDay, setReviewDay] = useRestoredState<DateString | null>(
     "review-day",

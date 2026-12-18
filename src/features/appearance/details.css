@@ -132,3 +132,100 @@
 .layout-flick .q-task .q-mainline .q-indicators .delay-flag {
   font-size: 0.81rem;
 }
+
+/* 点按安排时，把今天、明天、其他日期和当天名额放在拇指附近。 */
+[data-phone-sheet] {
+  top: auto;
+  bottom: 0;
+  translate: -50% 0;
+  width: 100%;
+  max-width: 520px;
+  border-radius: 22px 22px 0 0;
+  padding: 22px 20px calc(20px + env(safe-area-inset-bottom));
+  transform-origin: center bottom;
+}
+[data-phone-sheet] form {
+  flex-wrap: wrap;
+}
+[data-phone-sheet] button {
+  min-height: 44px;
+}
+[data-phone-sheet] button[data-slot="dialog-close"] {
+  min-width: 44px;
+  top: 6px;
+  right: 6px;
+  display: grid;
+  place-content: center;
+}
+[data-phone-sheet] [data-slot="dialog-header"] {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+[data-phone-sheet]
+  :is([data-slot="dialog-title"], [data-slot="dialog-description"]) {
+  max-height: 5lh;
+  overflow: auto;
+}
+.phone-dates {
+  display: grid;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  gap: 6px;
+  font-variant-numeric: tabular-nums;
+}
+.phone-dates button {
+  grid-column: span 2;
+  display: grid;
+  justify-content: center;
+  justify-items: center;
+  align-content: center;
+  row-gap: 2px;
+  min-height: 72px;
+  padding-block: 6px;
+  font-size: 12px;
+  color: var(--muted-foreground);
+  background: var(--secondary);
+  border-radius: var(--pill);
+  line-height: 1.4;
+}
+.phone-dates button:nth-child(-n + 2) {
+  grid-column: span 5;
+  grid-template-columns: auto auto;
+  align-items: center;
+  column-gap: 6px;
+  min-height: 64px;
+}
+.phone-dates time,
+.phone-dates button:nth-child(-n + 2) span {
+  font-size: 16px;
+  font-weight: 570;
+  color: var(--foreground);
+}
+.phone-dates button:nth-child(-n + 2) time {
+  color: inherit;
+  font-size: 14px;
+  font-weight: 400;
+}
+.phone-dates small {
+  grid-column: 1/-1;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.phone-dates button:disabled {
+  opacity: 0.45;
+}
+.phone-dates button:is(:active, [aria-pressed="true"]):enabled {
+  color: var(--primary-foreground);
+  background: var(--primary);
+}
+.phone-dates button:is(:active, [aria-pressed="true"]):enabled :is(span, time) {
+  color: inherit;
+}
+@media (max-width: 355px), (max-height: 500px) {
+  [data-phone-sheet] {
+    padding: 16px 14px calc(14px + env(safe-area-inset-bottom));
+    row-gap: 12px;
+  }
+  .phone-dates {
+    gap: 4px;
+  }
+}

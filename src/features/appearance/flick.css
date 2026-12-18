@@ -251,7 +251,7 @@
   color: var(--primary);
   background: var(--primary-soft);
 }
-@media (hover: hover) and (pointer: fine) and (min-width: 960px) {
+@media (hover: hover) and (pointer: fine) and (min-width: 768px) {
   .layout-flick .q-task .q-indicators {
     margin-right: 12px;
   }
@@ -266,9 +266,26 @@
     background: color-mix(in srgb, var(--primary) 3%, var(--card));
   }
 }
-@media (max-width: 959px), (pointer: coarse) {
-  .layout-flick .q-task :is(.q-more.q-icon, .flick-date.q-icon) {
-    display: none;
+[data-phone] .layout-flick .q-task .flick-date {
+  display: none;
+}
+[data-phone] .layout-flick .q-task .task-core {
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 13px;
+}
+[data-phone] .layout-flick .q-task .q-check[data-check] {
+  align-self: flex-start;
+}
+@media (pointer: coarse) {
+  .workspace:not([data-phone])
+    .layout-flick
+    .q-task
+    :is(.q-more.q-icon, .flick-date.q-icon) {
+    opacity: 1;
+    visibility: visible;
+    min-height: 44px;
+    min-width: 44px;
   }
 }
 @media (max-width: 767px) {
@@ -278,9 +295,6 @@
     --in: 20px;
     --list-text: 1.083rem;
     --check: 24px;
-  }
-  .layout-flick .q-task .task-core {
-    gap: 13px;
   }
   .layout-flick .q-task .q-mainline {
     gap: 0;
@@ -305,19 +319,6 @@
     font-size: 0.875rem;
     margin-top: 1px;
   }
-  .layout-flick .q-task .q-body:has(.q-indicators .delay-flag) .q-mainline {
-    flex-wrap: nowrap;
-    gap: 8px;
-  }
-  .layout-flick .q-task .q-body:has(.q-indicators .delay-flag) .item-line {
-    flex-basis: 50%;
-  }
-  .layout-flick .q-task .q-body:has(.q-indicators .delay-flag) .q-indicators {
-    flex-basis: auto;
-  }
-  .layout-flick .q-task .q-check[data-check] {
-    width: var(--check);
-  }
   .flick-compose .quick-form {
     padding: 5px;
   }
@@ -327,13 +328,6 @@
     --in: 16px;
     --list-text: 1rem;
     --check: 22px;
-  }
-  .layout-flick .q-task .q-body:has(.q-indicators .delay-flag) .q-mainline {
-    flex-wrap: wrap;
-    gap: 0;
-  }
-  .layout-flick .q-task .q-body:has(.q-indicators .delay-flag) .item-line {
-    flex-basis: 100%;
   }
   .flick-compose .quick-form button[data-variant="default"] {
     padding-inline: 10px;
