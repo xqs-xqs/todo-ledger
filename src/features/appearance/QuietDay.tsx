@@ -2,7 +2,6 @@ import { useEffect, type ReactNode } from "react";
 import { useRestoredWindowScroll } from "@/hooks/useRestoredScroll";
 import { useFirstEventDate } from "@/data/queries";
 import type { Design } from "@/lib/theme";
-import type { Screen } from "@/features/home/views";
 import { addDays } from "@/domain/dates";
 import { BoardDnd } from "@/features/drag/BoardDnd";
 import { QuietList } from "./QuietList";
@@ -15,10 +14,10 @@ import { FlickDesk } from "./FlickDesk";
 
 interface Props extends TaskContext {
   design: Design;
+  wide: boolean;
   date: string;
   onDayChange: (d: string) => void;
   review: () => void;
-  go: (view: Screen) => void;
 }
 function DayPanel({
   days,
@@ -61,13 +60,13 @@ function InkHeading({ days }: { days: Days }) {
 
 export function QuietDay({
   design,
+  wide,
   today,
   date,
   onDayChange,
   settings,
   items,
   review,
-  go,
 }: Props) {
   const earliest = useFirstEventDate().data ?? today;
   const first = earliest > today ? today : earliest;
@@ -118,6 +117,7 @@ export function QuietDay({
         review={review}
         change={change}
         design={design}
+        sideCalendar={design === "flick" && wide}
       />
     </DayPanel>
   );
@@ -130,7 +130,7 @@ export function QuietDay({
         withinList
       >
         {design === "flick" ? (
-          <FlickDesk days={days} context={context} go={go}>
+          <FlickDesk days={days} items={items} wide={wide}>
             {list}
           </FlickDesk>
         ) : (

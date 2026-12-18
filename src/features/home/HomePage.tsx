@@ -13,6 +13,7 @@ import { startRealtime } from "@/data/realtime";
 import type { DateString } from "@/domain/dates";
 import { needsMakeup } from "@/domain/review";
 import type { Settings } from "@/domain/types";
+import { PhoneContext } from "@/features/appearance/phone";
 import { ThemedHome } from "@/features/appearance/ThemedHome";
 import { ComboPage } from "@/features/combo/ComboPage";
 import { PoolBoardPage } from "@/features/pools/PoolBoardPage";
@@ -33,11 +34,12 @@ import { useRecurringEntry } from "@/hooks/useRecurringEntry";
 import { useRestoredState } from "@/hooks/useRestoredState";
 import { useReviewReminder } from "@/hooks/useReviewReminder";
 import { useAppearance } from "@/hooks/useTheme";
-import { useWideScreen } from "@/hooks/useWideScreen";
+import { useWideWorkspace } from "@/hooks/useWideScreen";
 import { isBoolean, isDayOrNull } from "@/lib/devicePrefs";
+import type { Appearance } from "@/lib/theme";
 import { cn } from "@/lib/utils";
 
-import { SCHEDULE_MODES, VIEWS, type Screen } from "./views";
+import { availableView, SCHEDULE_MODES, VIEWS, type Screen } from "./views";
 import { ViewSwitch } from "./ViewSwitch";
 
 /** 登录后的主页。先读设置，日界线和上限都从设置来。别的设备改了数据，经推送马上重新取。 */
@@ -48,9 +50,16 @@ export function HomePage() {
   // 登录着就接收推送：别的设备改了什么，这里一秒左右跟着变；退出登录时这一页卸载，推送跟着停
   useEffect(() => startRealtime(), []);
   const settings = useSettings();
+  const appearance = useAppearance();
+  const wide = useWideWorkspace(appearance === "original");
 
   // 已经取到过设置，后面重取失败（比如托盘里断了一会儿网）就接着用旧的，不把页面换成“加载失败”
-  if (settings.data) return <Home settings={settings.data} />;
+  if (settings.data)
+    return (
+      <PhoneContext.Provider value={!wide && appearance !== "original"}>
+        <Home settings={settings.data} appearance={appearance} wide={wide} />
+      </PhoneContext.Provider>
+    );
   if (settings.isPending) {
     return (
       <Page>
@@ -73,13 +82,21 @@ export function HomePage() {
  * 跨过日界线后还有没处理的任务，先出补做，补完才显示今天和事项池。
  * 晚上的收尾从今天页顶部进去，记的是哪天开始的，跨过日界线自然就退出了。
  * 补做和收尾时不显示视图切换，旁边的全局搜索、周报、设置入口也不显示（补做和收尾优先于设置页、周报页）。
- * 视图按设备记住上次用的。原版组合视图只在宽屏上有，窗口变窄时先显示日程，记着的不改。
+ * 视图按设备记住上次用的。组合只在宽屏上有，窗口变窄时先显示可用视图，记着的不改。
  * 日程里再分今天列表和本周（宽屏是周视图，手机是本周列表），也按设备记住。
  * 关掉程序再打开，停在关之前的页面：晚上的收尾做到一半的接着收尾（还是同一天的话），设置页、周报页、选中的池子也还在。
  * 离线时（v0.2）不出补做、不进收尾，照常显示各个视图（只能看）：补做和收尾全是修改，离线做不了，
  * 拦着反而什么都看不到。连上后该补做的照样出现，收尾做到一半的接着做。
  */
-function Home({ settings }: { settings: Settings }) {
+function Home({
+  settings,
+  appearance,
+  wide,
+}: {
+  settings: Settings;
+  appearance: Appearance;
+  wide: boolean;
+}) {
   const today = useLogicalToday(settings.day_boundary);
   const query = useActiveItems(today);
   useReviewReminder(settings);
@@ -87,8 +104,6 @@ function Home({ settings }: { settings: Settings }) {
   useRecurringEntry(settings, today, query.data);
   // 池子里设了截止日期的条目到了截止前提前几天自动进日程（v0.3）
   useDeadlineEntry(settings, today, query.data);
-  const wide = useWideScreen();
-  const appearance = useAppearance();
   const [picked, setPicked] = useState<DateString | null>(null);
   const [reviewDay, setReviewDay] = useRestoredState<DateString | null>(
     "review-day",
@@ -96,10 +111,7 @@ function Home({ settings }: { settings: Settings }) {
     isDayOrNull,
   );
   const [savedView, setView] = useDevicePref("view", VIEWS, "schedule");
-  const view =
-    !wide && savedView === "combo" && appearance === "original"
-      ? "schedule"
-      : savedView;
+  const view = availableView(savedView, wide, appearance);
   const [scheduleMode, setScheduleMode] = useDevicePref(
     "schedule-mode",
     SCHEDULE_MODES,

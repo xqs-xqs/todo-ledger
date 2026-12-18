@@ -52,14 +52,18 @@
 }
 
 :root[data-design="ink"] {
-  --background: light-dark(#fff, #161617);
-  --foreground: light-dark(#212124, #ededee);
+  --background: light-dark(#fcfaf5, #191816);
+  --foreground: light-dark(#27241f, #f1ede5);
   --q-accent: light-dark(#202024, #e4e4e5);
   --muted-foreground: light-dark(#69696d, #a6a6aa);
   --subtle: var(--muted-foreground);
   --q-amber: light-dark(#964731, #e3a597);
   --q-ring: light-dark(#87878b, #838388);
-  --q-line: light-dark(#e2e2e4, #303034);
+  --q-line: light-dark(#e3dfd5, #393733);
+  --border: light-dark(#dedbcf, #3a3834);
+  --card: light-dark(#fffefb, #211f1c);
+  --paper-mark: light-dark(#934635, #e3a597);
+  --secondary: light-dark(#f3efe7, #302e27);
   --pill: 6px;
   --round: 9px;
   --radius: 8px;
@@ -67,6 +71,10 @@
 }
 
 :root[data-design="flick"] {
+  --card-shadow:
+    0 1px 3px light-dark(#142d4810, #0003),
+    0 6px 24px light-dark(#142d4805, #0001);
+  --swipe-more: light-dark(#54647a, #b3c0d4);
   --background: light-dark(#f3f6fa, #0e1116);
   --foreground: light-dark(#122135, #f4f7fc);
   --q-accent: light-dark(#0069de, #74b1ff);

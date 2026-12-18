@@ -297,3 +297,22 @@
     gap: 9px;
   }
 }
+
+.ink-jump > span {
+  color: var(--paper-mark);
+  border: 1px solid color-mix(in srgb, var(--paper-mark) 60%, transparent);
+  border-radius: 4px;
+  padding: 2px 6px;
+  font-size: 14px;
+  font-weight: 550;
+}
+.layout-ink .q-task:after {
+  background: var(--q-line);
+}
+[data-phone] .q-day.layout-ink {
+  --top-space: 20px;
+  --row-height: 60px;
+}
+[data-phone] .q-day.layout-ink .ink-jump > span {
+  font-size: 13px;
+}

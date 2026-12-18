@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useContext, useState } from "react";
 import { toast } from "sonner";
 
 import { DatePicker } from "@/components/date-picker";
@@ -10,6 +10,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { PhoneContext } from "@/features/appearance/phone";
 import { copy } from "@/copy";
 import { useItemActions, usePoolItems, useRecurring } from "@/data/queries";
 import { addDays, type DateString } from "@/domain/dates";
@@ -44,6 +45,7 @@ import {
 } from "@/features/pools/editValues";
 import { ItemHistory } from "@/features/history/ItemHistory";
 import { EvictPicker } from "@/features/pools/EvictPicker";
+import { PhoneDates } from "@/features/today/PhoneDates";
 import { useSubmit } from "@/hooks/useSubmit";
 import { formatShortDate } from "@/lib/format";
 
@@ -103,6 +105,7 @@ export function TaskActions({
   moveTo,
   onClose,
 }: Props) {
+  const phone = useContext(PhoneContext);
   const [step, setStep] = useState<Step>(start);
   const [parts, setParts] = useState<SplitPart[]>(() => {
     const date =
@@ -309,7 +312,10 @@ export function TaskActions({
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent
-        // 手机上贴近顶部，弹出键盘时不被挡住
+        data-phone-sheet={
+          (phone && (step.kind === "menu" || step.kind === "move")) || undefined
+        }
+        // 要输入文字的步骤仍靠近顶部，避免被键盘挡住。
         className="top-[max(1rem,env(safe-area-inset-top))] translate-y-0 sm:top-[50%] sm:translate-y-[-50%]"
         // 打开时不自动聚焦第一个按钮或输入框：不预选，也不在手机上弹出键盘
         onOpenAutoFocus={(event) => event.preventDefault()}
@@ -396,6 +402,17 @@ export function TaskActions({
           />
         )}
 
+        {phone && step.kind === "move" && (
+          <PhoneDates
+            today={today}
+            items={items}
+            limit={settings.daily_limit}
+            current={item.planned_date}
+            selected={date}
+            busy={busy}
+            onPick={setDate}
+          />
+        )}
         {step.kind === "move" && (
           <form
             className="flex items-center gap-2"

@@ -31,6 +31,7 @@ import { cn } from "@/lib/utils";
 
 import { TagMergeSection } from "./TagMergeSection";
 import { useSaveSettings } from "./useSaveSettings";
+import "./appearance.css";
 
 const DEFER_BASES = ["delay_days", "defer_streak"] as const;
 /** 周报在星期几的选项：一到日（存的是 0–6，0 是星期日） */
@@ -324,21 +325,29 @@ function DeviceSection() {
         <legend className="text-sm font-medium">
           {copy.settings.appearance.label}
         </legend>
-        <div className="bg-secondary grid grid-cols-4 gap-1 rounded-lg p-1">
+        <div className="appearance-picker">
           {APPEARANCES.map((option) => (
-            <label
-              key={option}
-              className="has-checked:bg-card has-checked:text-card-foreground text-muted-foreground has-focus-visible:ring-ring flex min-h-10 cursor-pointer items-center justify-center rounded-md text-sm font-medium has-checked:shadow-xs has-focus-visible:ring-2"
-            >
+            <label key={option} data-sample={option}>
               <input
-                className="sr-only"
                 type="radio"
                 name="appearance"
                 value={option}
+                aria-label={copy.settings.appearance.options[option]}
+                aria-describedby={"sample-" + option}
                 checked={appearance === option}
                 onChange={() => setAppearance(option)}
               />
-              {copy.settings.appearance.options[option]}
+              <span className="sample-page" aria-hidden>
+                <i />
+                <i />
+                <i />
+              </span>
+              <span>
+                <strong>{copy.settings.appearance.options[option]}</strong>
+                <small id={"sample-" + option}>
+                  {copy.settings.appearance.hints[option]}
+                </small>
+              </span>
             </label>
           ))}
         </div>

@@ -29,7 +29,7 @@ for (const target of [
   { kind: "pool", pool: "idea" },
 ] as const) {
   const day = target.kind === "day";
-  describe(day ? "行间新增任务" : "行间添加到事项池", () => {
+  describe(day ? "纸感手账新增任务" : "纸感手账添加到事项池", () => {
     test("和分别添加相同，每一行都有自己的记录、归属和顺序", () => {
       const result = createLines(lines, target, context);
       if (!result.ok) throw new Error(result.reason);

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useContext, useState } from "react";
 import { toast } from "sonner";
 
 import { DatePicker } from "@/components/date-picker";
@@ -10,6 +10,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { PhoneContext } from "@/features/appearance/phone";
 import { copy } from "@/copy";
 import { newRecordId } from "@/data/ids";
 import { addDays, type DateString } from "@/domain/dates";
@@ -21,6 +22,7 @@ import {
   scheduleRecurring,
 } from "@/domain/schedule";
 import type { Item, Recurring, Settings } from "@/domain/types";
+import { PhoneDates } from "@/features/today/PhoneDates";
 import { useSubmit } from "@/hooks/useSubmit";
 import { formatShortDate } from "@/lib/format";
 
@@ -49,12 +51,14 @@ export function ScheduleDialog({
   scheduleItems,
   onClose,
 }: Props) {
+  const phone = useContext(PhoneContext);
   const { run, busy } = useSubmit();
   // 周期事项的这一期是新建的一条：id 先定好，重试时沿用
   const [newId] = useState(() => newRecordId());
   const max = recurring?.next_due;
   const tomorrow = addDays(today, 1);
   const [date, setDate] = useState(() => {
+    if (phone) return "";
     const later = addDays(today, 2);
     return max !== undefined && later > max ? max : later;
   });
@@ -83,7 +87,8 @@ export function ScheduleDialog({
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent
-        className="top-[max(1rem,env(safe-area-inset-top))] translate-y-0 sm:top-[50%] sm:translate-y-[-50%]"
+        data-phone-sheet={phone || undefined}
+        className="schedule-dialog top-[max(1rem,env(safe-area-inset-top))] translate-y-0 sm:top-[50%] sm:translate-y-[-50%]"
         onOpenAutoFocus={(event) => event.preventDefault()}
       >
         <DialogHeader>
@@ -97,34 +102,50 @@ export function ScheduleDialog({
               : item.title}
           </DialogDescription>
         </DialogHeader>
-        <div className="grid grid-cols-2 gap-2">
-          {[
-            { label: copy.schedule.today, target: today },
-            { label: copy.schedule.tomorrow, target: tomorrow },
-          ].map(({ label, target }) => (
-            <Button
-              key={target}
-              variant="secondary"
-              className="h-auto flex-col gap-0.5 py-2"
-              disabled={busy || blocked(target)}
-              onClick={() => void schedule(target)}
-            >
-              {label}
-              <span className="text-muted-foreground text-xs font-normal">
-                {load(target)}
-              </span>
-            </Button>
-          ))}
-        </div>
+        {phone ? (
+          <PhoneDates
+            today={today}
+            items={scheduleItems}
+            limit={limit}
+            max={max}
+            busy={busy}
+            onPick={(target) => {
+              if (item && isPastDeadline(item, target)) setDate(target);
+              else void schedule(target);
+            }}
+          />
+        ) : (
+          <div className="grid grid-cols-2 gap-2">
+            {[
+              { label: copy.schedule.today, target: today },
+              { label: copy.schedule.tomorrow, target: tomorrow },
+            ].map(({ label, target }) => (
+              <Button
+                key={target}
+                variant="secondary"
+                className="h-auto flex-col gap-0.5 py-2"
+                disabled={busy || blocked(target)}
+                onClick={() => void schedule(target)}
+              >
+                {label}
+                <span className="text-muted-foreground text-xs font-normal">
+                  {load(target)}
+                </span>
+              </Button>
+            ))}
+          </div>
+        )}
         <form
           className="flex items-center gap-2"
           onSubmit={(event) => {
             event.preventDefault();
-            void schedule(date);
+            if (date && !busy && !blocked(date)) void schedule(date);
           }}
         >
           <DatePicker
             aria-label={copy.schedule.title}
+            placeholder={copy.agenda.otherDate}
+            className={!date ? "w-full justify-center" : undefined}
             today={today}
             min={today}
             max={max}
@@ -134,16 +155,18 @@ export function ScheduleDialog({
           {date && (
             <span className="text-muted-foreground text-xs">{load(date)}</span>
           )}
-          <Button
-            type="submit"
-            className="ml-auto"
-            disabled={busy || blocked(date)}
-          >
-            {copy.schedule.confirm}
-          </Button>
+          {date && (
+            <Button
+              type="submit"
+              className="ml-auto"
+              disabled={busy || blocked(date)}
+            >
+              {copy.schedule.confirm}
+            </Button>
+          )}
         </form>
         {/* 排到截止之后（v0.3）：提示一句，照样能排 */}
-        {item && isPastDeadline(item, date) && (
+        {item && date && isPastDeadline(item, date) && (
           <p className="text-delay-2 text-sm">
             {copy.due.pastHint(formatShortDate(item.due_date, today))}
           </p>

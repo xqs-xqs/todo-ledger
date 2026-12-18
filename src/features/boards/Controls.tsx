@@ -1,8 +1,5 @@
 import { copy } from "@/copy";
-import { useContext, useId, type ReactNode } from "react";
-import { useDroppable } from "@dnd-kit/core";
 import { Repeat2 } from "lucide-react";
-import { DragStateContext } from "@/features/drag/state";
 import { capacityStatus, describe, isFull, ratio, type Section } from "./model";
 
 export function Amount({ s }: { s: Section }) {
@@ -49,36 +46,5 @@ export function Ring({ s }: { s: Section }) {
         transform="rotate(-90 14 14)"
       />
     </svg>
-  );
-}
-export function DropKey({
-  s,
-  choose,
-  children,
-}: {
-  s: Section;
-  choose: () => void;
-  children: ReactNode;
-}) {
-  const id = useId();
-  const { dragged, verdict } = useContext(DragStateContext);
-  const { setNodeRef, isOver } = useDroppable({
-    id: "jump:" + id,
-    data: { list: s.list, shortcut: true },
-    disabled: !s.list,
-  });
-  const over = dragged && isOver && s.list ? verdict(dragged, s.list) : null;
-  return (
-    <button
-      className="book-jump"
-      ref={setNodeRef}
-      data-key={s.id}
-      data-drop={over}
-      onClick={choose}
-      title={describe(s)}
-      aria-label={describe(s)}
-    >
-      {children}
-    </button>
   );
 }

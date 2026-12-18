@@ -4,9 +4,7 @@ import {
   useSyncExternalStore,
   type CSSProperties,
 } from "react";
-import type { Dragged } from "@/features/drag/lists";
-import { useDndMonitor } from "@dnd-kit/core";
-import { Amount, DropKey } from "./Controls";
+import { PhoneBoard } from "./PhoneBoard";
 import { Columns3, Ellipsis, Plus, Moon } from "lucide-react";
 import {
   Popover,
@@ -34,20 +32,16 @@ export function Panorama({ board }: { board: Board }) {
   return (
     <>
       <BoardTitle board={board} />
-      {view === "week" ? (
+      {!board.wide ? (
+        <PhoneBoard board={board} />
+      ) : view === "week" ? (
         <div className="seven-days">{days.map(group)}</div>
       ) : desktop ? (
         <Desk board={board} />
-      ) : board.wide && view === "combo" ? (
+      ) : view === "combo" ? (
         <TabletCombo board={board} />
       ) : (
         <div className="small-board">
-          {view === "combo" && (
-            <>
-              <div className="day-pair">{days.map(group)}</div>
-              <PhoneTargets days={days} />
-            </>
-          )}
           <div className="small-pools">{pools.map(group)}</div>
         </div>
       )}
@@ -79,59 +73,6 @@ function TabletCombo({ board }: { board: Board }) {
           {others.map(group)}
         </div>
       )}
-    </div>
-  );
-}
-
-// 从下方的池子安排时，手指不用一直拖到页面开头。开始拖动时选远离手指的一边，
-// 落点固定到松手为止，避免自动滚动时突然挡住正在操作的条目。
-function PhoneTargets({ days }: { days: Section[] }) {
-  const [edge, setEdge] = useState<"top" | "bottom" | null>(null);
-  useDndMonitor({
-    onDragStart({ active, activatorEvent }) {
-      const pair = document.querySelector(".panorama .day-pair");
-      if (
-        !pair ||
-        pair.getBoundingClientRect().bottom > 90 ||
-        (active.data.current as Dragged | undefined)?.from.kind === "day"
-      )
-        return;
-      const y =
-        activatorEvent instanceof MouseEvent
-          ? activatorEvent.clientY
-          : (activatorEvent as TouchEvent).changedTouches?.[0]?.clientY;
-      setEdge((y ?? 0) < window.innerHeight / 2 ? "bottom" : "top");
-    },
-    onDragCancel() {
-      setEdge(null);
-    },
-    onDragEnd() {
-      setEdge(null);
-    },
-  });
-  if (!edge) return null;
-  return (
-    <div
-      className="transfer-tray"
-      data-edge={edge}
-      role="group"
-      aria-label={copy.overview.transfer}
-    >
-      {days.map((s) => (
-        <DropKey
-          key={s.id}
-          s={s}
-
-          choose={() =>
-            document
-              .querySelector<HTMLElement>('[data-section="' + s.id + '"]')
-              ?.scrollIntoView({ block: "start" })
-          }
-        >
-          <span>{s.title}</span>
-          <Amount s={s} />
-        </DropKey>
-      ))}
     </div>
   );
 }

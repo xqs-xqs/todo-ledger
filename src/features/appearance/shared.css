@@ -277,9 +277,6 @@
   border-radius: var(--pill);
 }
 @media (max-width: 767px) {
-  :where(:root[data-design]) [data-sonner-toaster][data-y-position="bottom"] {
-    bottom: calc(96px + env(safe-area-inset-bottom));
-  }
   :where(:root[data-design]) [data-sonner-toast][data-styled="true"] {
     padding: 11px 14px;
   }

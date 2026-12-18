@@ -88,8 +88,8 @@ export function Frame({
             document.activeElement?.closest("[data-section]") ??
             document.querySelector(
               page === "pools"
-                ? ".panorama [data-section]"
-                : '.panorama [data-kind="day"]',
+                ? ".workspace [data-section]"
+                : '.workspace [data-kind="day"]',
             );
           lane?.querySelector<HTMLButtonElement>("[data-group-add]")?.click();
           return;
@@ -110,6 +110,7 @@ export function Frame({
     <div
       className={"workspace is-quiet" + (wide && isBoard ? " has-board" : "")}
       data-page={page}
+      data-phone={!wide || undefined}
     >
       <QuietHeader
         page={page}

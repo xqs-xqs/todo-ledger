@@ -7,8 +7,7 @@
 .q-start,
 .q-end,
 .q-direct,
-.q-icon,
-.q-header .q-back {
+.q-icon {
   display: flex;
   align-items: center;
 }
@@ -26,9 +25,7 @@
 .q-end {
   justify-content: flex-end;
 }
-.q-icon,
-.q-header button.open-nav,
-.q-header button.q-back {
+.q-icon {
   height: 42px;
   flex: none;
   min-width: 42px;
@@ -116,11 +113,6 @@
 }
 .nav-sheet button:not([aria-current]):hover {
   background-color: var(--q-hover);
-}
-.nav-sheet .q-utils {
-  border-top: 1px solid var(--q-line);
-  margin-top: 6px;
-  padding-top: 6px;
 }
 
 .q-day {
@@ -244,16 +236,6 @@
   .q-end {
     gap: 0;
   }
-  .q-start .open-nav svg {
-    height: 22px;
-    width: 22px;
-  }
-  .q-header .q-back {
-    color: var(--primary);
-    height: 42px;
-    font-size: 15px;
-    flex: none;
-  }
   .q-day {
     --edge: clamp(20px, 6.1vw, 38px);
     --width: 540px;
@@ -317,7 +299,7 @@
   }
 }
 
-/* 一页的今日列表和录入行之间由录入行自身分隔。 */
+/* 极简清单的今日列表和录入行之间由录入行自身分隔。 */
 .q-day.layout-page .q-rows > .q-task:last-child:after {
   display: none;
 }
@@ -345,9 +327,22 @@
   background: light-dark(#1c273539, #0006);
   backdrop-filter: blur(3px);
 }
-.nav-sheet .q-utils button {
-  justify-content: flex-start;
-}
 .q-connection:not(:empty) {
   padding: 4px max(22px, 2.4vw) 8px;
+}
+
+.layout-page .q-entry .add-line {
+  color: var(--q-accent);
+}
+[data-phone] .q-day.layout-page {
+  --row-height: 58px;
+  --top-space: 18px;
+}
+[data-phone] .q-day .q-turns .q-icon,
+[data-phone] .q-day .q-turns .q-return {
+  min-width: 42px;
+  height: 44px;
+}
+[data-phone] .q-day .q-folds button {
+  min-height: 44px;
 }

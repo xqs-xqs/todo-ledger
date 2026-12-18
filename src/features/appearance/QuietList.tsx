@@ -51,7 +51,15 @@ export function SortableTask({
     />
   );
 }
-function Entry({ date, context }: { date: string; context: TaskContext }) {
+function Entry({
+  date,
+  context,
+  dates,
+}: {
+  date: string;
+  context: TaskContext;
+  dates: boolean;
+}) {
   const compose = useComposer();
   const more = () => {
     show(false);
@@ -72,22 +80,25 @@ function Entry({ date, context }: { date: string; context: TaskContext }) {
       if (
         e.target instanceof Element &&
         !holder.current?.contains(e.target) &&
-        !e.target.closest("[data-sonner-toaster]")
+        !e.target.closest(
+          "[data-sonner-toaster], [data-slot=popover-content], [role=dialog]",
+        )
       )
         close();
     }
-    document.addEventListener("pointerdown", away);
+    // 等手指松开再收起。按下时就缩短页面，会把刚点的日期或按钮挪出手指下方。
+    document.addEventListener("click", away, true);
     return () => {
-      document.removeEventListener("pointerdown", away);
+      document.removeEventListener("click", away, true);
     };
   }, [quick, show]);
   return (
-    <div className="q-entry" ref={holder}>
+    <div className={dates ? "q-entry flick-compose" : "q-entry"} ref={holder}>
       {quick ? (
         <NewTaskForm
           initialDate={date}
           {...context}
-          compact={{ cancel: () => show(false), details: more }}
+          compact={{ cancel: () => show(false), details: more, dates }}
           onAdded={() => {
             const input = holder.current?.querySelector("input");
             input?.focus({ preventScroll: true });
@@ -111,6 +122,7 @@ interface ListProps {
   review: () => void;
   change: (date: string) => void;
   design: Design;
+  sideCalendar: boolean;
 }
 export function QuietList(props: ListProps) {
   const { date, context } = props;
@@ -127,7 +139,14 @@ export function QuietList(props: ListProps) {
     );
   return <LiveList {...props} key={date} />;
 }
-function LiveList({ date, context, design, review, change }: ListProps) {
+function LiveList({
+  date,
+  context,
+  design,
+  review,
+  change,
+  sideCalendar,
+}: ListProps) {
   const { today, items } = context;
   const list: ListRef = { kind: "day", date };
   const isToday = today === date;
@@ -164,15 +183,15 @@ function LiveList({ date, context, design, review, change }: ListProps) {
       )}
       {design === "ink" ? (
         <InkEntry context={context} date={date} />
-      ) : design !== "flick" ? (
-        <Entry date={date} context={context} />
-      ) : null}
+      ) : (
+        <Entry date={date} context={context} dates={design === "flick"} />
+      )}
       {isToday && (
         <DayFooter
           context={context}
           review={review}
           change={change}
-          inDock={design === "flick"}
+          sideCalendar={sideCalendar}
         />
       )}
     </section>
@@ -182,10 +201,8 @@ function DayFooter({
   context,
   review,
   change,
-  inDock = false,
-}: Pick<ListProps, "context" | "review" | "change"> & {
-  inDock?: boolean;
-}) {
+  sideCalendar,
+}: Pick<ListProps, "context" | "review" | "change" | "sideCalendar">) {
   const { today, items, settings } = context;
   const offline = useOffline();
   const { done } = todayList(items, today);
@@ -197,7 +214,7 @@ function DayFooter({
       v === null || v === "done" || v === "due" || v === "later",
   );
   const due = dueSoonList(items, today, settings.due_lead_days);
-  const later = upcomingByDate(items, today);
+  const later = sideCalendar ? [] : upcomingByDate(items, today);
   const link = (key: NonNullable<typeof pane>, title: string, n?: number) => (
     <button
       aria-expanded={pane === key}
@@ -210,7 +227,7 @@ function DayFooter({
           requestAnimationFrame(() => {
             if (!toolbar?.isConnected) return;
             const r = toolbar.getBoundingClientRect();
-            const needed = inDock ? 248 : 166;
+            const needed = 210;
             if (r.bottom + needed > window.innerHeight)
               window.scrollBy({
                 top: Math.min(
@@ -235,20 +252,18 @@ function DayFooter({
         {done.length > 0 && link("done", copy.today.doneHeading, done.length)}
         {due.length > 0 && link("due", copy.today.dueSoonHeading, due.length)}
         {later.length > 0 && link("later", copy.agenda.later)}
-        {!inDock && (
-          <button
-            className="wrap-up"
-            aria-label={copy.agenda.review}
-            title={copy.agenda.review}
-            disabled={offline}
-            onClick={review}
-          >
-            <Moon />
-            <span>{copy.review.title}</span>
-          </button>
-        )}
+        <button
+          className="wrap-up"
+          aria-label={copy.agenda.review}
+          title={copy.agenda.review}
+          disabled={offline}
+          onClick={review}
+        >
+          <Moon />
+          <span>{copy.review.title}</span>
+        </button>
       </div>
-      {pane === "later" && (
+      {pane === "later" && !sideCalendar && (
         <ul className="q-later">
           {later.map((group) => (
             <li key={group.date}>
