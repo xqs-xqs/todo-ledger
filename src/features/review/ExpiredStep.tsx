@@ -33,14 +33,16 @@ interface Props {
 }
 
 /**
- * 收尾第 2 步：逐条处理事项池里放太久的条目。处理过的重新拉取后自己从队列里消失，
- * 处理完原地换成第 4 步（ReviewPage 决定）。
+ * 收尾第 2 步：逐条处理事项池里放太久的条目，列在第 1 步（今天没处理的任务）下面。
+ * 处理过的重新拉取后自己从队列里消失；排进今天的挪到上面一组。两组都空了才往下走（ReviewPage 决定）。
  */
 export function ExpiredStep({ queue, today, settings, scheduleItems }: Props) {
   return (
     <section className="space-y-3">
       <div className="space-y-0.5 px-1">
-        <h2 className="text-lg font-semibold">{copy.review.expired.title}</h2>
+        <h2 className="text-lg font-semibold">
+          {copy.review.expired.title(queue.length)}
+        </h2>
         <p className="text-muted-foreground text-sm">
           {copy.review.expired.hint}
         </p>

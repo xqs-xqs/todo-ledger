@@ -470,6 +470,8 @@ export const copy = {
     makeupHint:
       "跨过了日界线，之前还有没处理的任务，处理完才显示今天。新任务照常可以加。事项池里放太久的留到晚上的收尾。",
     remaining: (count: number) => `还剩 ${count} 条`,
+    /** 晚上的收尾里上面一组（第 1 步）的标题 */
+    tasksTitle: (count: number) => `今天没处理的 · ${count} 条`,
     back: "返回今天",
     finished: "今天的收尾做完了",
     makeupDone: "补做完了",
@@ -482,10 +484,10 @@ export const copy = {
     completed: "已完成",
     undo: "撤销",
     deferred: (date: string) => `已顺延到 ${date}`,
-    /** 第 2 步：事项池里放太久的（只在晚上的收尾里，补做没有） */
+    /** 第 2 步：事项池里放太久的（只在晚上的收尾里，和第 1 步列在同一页的下面，补做没有） */
     expired: {
-      title: "放太久的",
-      hint: "这些在事项池里放得超过了过期天数，逐条处理：安排进日程、完成、续期或放弃。",
+      title: (count: number) => `事项池里放太久的 · ${count} 条`,
+      hint: "在池子里放得超过了这个池子的过期天数（设置 → 事项池 → 各池过期天数），不是截止日期，也不会自己进日程。逐条决定：安排进日程、完成、续期或放弃。",
       renew: "续期",
       archive: "归档",
       renewBlocked: (count: number) => `已续期 ${count} 次，到了上限，不能再续`,
