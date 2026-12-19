@@ -408,7 +408,11 @@ export const copy = {
       pooled: (date: string) => `入池 ${date}`,
       days: (days: number) => `已放 ${days} 天`,
       renewed: (count: number) => `续期 ${count} 次`,
-      expired: "已过期",
+      /**
+       * 放得超过了这个池子的过期天数（设置里的“各池过期天数”）。原来写“已过期”，
+       * 和截止日期的“已过截止”像是一回事，看的人以为设过截止日期；写出天数才知道是按什么算的
+       */
+      expired: (days: number) => `放太久（超过 ${days} 天）`,
     },
     /** 页面顶部和标签上的名额 */
     quota: (name: string, count: number, limit: number) =>
@@ -470,6 +474,8 @@ export const copy = {
     makeupHint:
       "跨过了日界线，之前还有没处理的任务，处理完才显示今天。新任务照常可以加。事项池里放太久的留到晚上的收尾。",
     remaining: (count: number) => `还剩 ${count} 条`,
+    /** 晚上的收尾里上面一组（第 1 步）的标题 */
+    tasksTitle: (count: number) => `今天没处理的 · ${count} 条`,
     back: "返回今天",
     finished: "今天的收尾做完了",
     makeupDone: "补做完了",
@@ -482,10 +488,10 @@ export const copy = {
     completed: "已完成",
     undo: "撤销",
     deferred: (date: string) => `已顺延到 ${date}`,
-    /** 第 2 步：事项池里放太久的（只在晚上的收尾里，补做没有） */
+    /** 第 2 步：事项池里放太久的（只在晚上的收尾里，和第 1 步列在同一页的下面，补做没有） */
     expired: {
-      title: "放太久的",
-      hint: "这些在事项池里放得超过了过期天数，逐条处理：安排进日程、完成、续期或放弃。",
+      title: (count: number) => `事项池里放太久的 · ${count} 条`,
+      hint: "在池子里放得超过了这个池子的过期天数（设置 → 事项池 → 各池过期天数），不是截止日期，也不会自己进日程。逐条决定：安排进日程、完成、续期或放弃。",
       renew: "续期",
       archive: "归档",
       renewBlocked: (count: number) => `已续期 ${count} 次，到了上限，不能再续`,
@@ -529,6 +535,9 @@ export const copy = {
       `一共 ${total} 条，只列出最近改过的 ${shown} 条。多写几个字缩小范围。`,
     /** 已处理的那一组 */
     closed: "已处理",
+    /** 池子里直接完成的，在搜索里能取消完成，回到原来的池子 */
+    uncomplete: "取消完成",
+    uncompleted: (pool: string) => `已回到${pool}`,
     states: {
       /** 在后台手动改成已完成的可能没有完成日期，只写“已完成” */
       done: (date: string) => (date ? `已完成 ${date}` : "已完成"),

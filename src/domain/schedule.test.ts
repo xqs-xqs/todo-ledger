@@ -9,6 +9,7 @@ import {
   deferTarget,
   deferTask,
   isDayFull,
+  isPoolCompletion,
   MAX_SPLIT_PARTS,
   moveKind,
   moveTask,
@@ -626,6 +627,25 @@ describe("completeTask / uncompleteTask：完成和取消完成", () => {
         },
       ],
     });
+  });
+
+  test("搜索里能取消完成的只有池子里直接完成的", () => {
+    const poolDone = task({
+      state: "done",
+      planned_date: "",
+      done_date: TODAY,
+    });
+    expect(isPoolCompletion(poolDone)).toBe(true);
+    // 日程里完成的：今天的在“已完成”里，以前的取消完成会变成过期任务
+    expect(isPoolCompletion(task({ state: "done", done_date: TODAY }))).toBe(
+      false,
+    );
+    expect(
+      isPoolCompletion(task({ state: "abandoned", planned_date: "" })),
+    ).toBe(false);
+    expect(isPoolCompletion(task({ state: "pooled", planned_date: "" }))).toBe(
+      false,
+    );
   });
 
   test("没完成的不能取消完成", () => {

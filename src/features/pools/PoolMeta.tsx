@@ -15,8 +15,8 @@ interface Props {
 }
 
 /**
- * 池子卡片上的“入池 10/1 · 已放 39 天 · 续期 2 次”。过期了的整行用橙色，最后写“已过期”
- * （收尾第 2 步会要求处理它）；没过期的用弱化色。
+ * 池子卡片上的“入池 10/1 · 已放 39 天 · 续期 2 次”。过期了的整行用橙色，最后写“放太久（超过 14 天）”
+ * （收尾第 2 步会要求处理它；写出这个池子的过期天数，免得当成截止日期）；没过期的用弱化色。
  * 设了截止日期的（v0.3）前面多一段“截止 12/1 · 还有 10 天”，颜色按离截止还有几天，和过期各管各的。
  */
 export function PoolMeta({ item, today, settings, onOpen }: Props) {
@@ -26,7 +26,7 @@ export function PoolMeta({ item, today, settings, onOpen }: Props) {
     {
       pooledDate: pooledDate(item, settings.day_boundary),
       days: pooledDays(item, today, settings.day_boundary),
-      expired,
+      expiredAfter: expired ? settings.pool_expiry_days[item.pool] : null,
     },
     today,
   );

@@ -268,7 +268,13 @@ export function PoolLine({ item, board }: Props) {
                     disabled={blocked}
                     onClick={() => show("history")}
                   >
-                    {[due, expired && copy.pools.meta.expired]
+                    {[
+                      due,
+                      expired &&
+                        copy.pools.meta.expired(
+                          settings.pool_expiry_days[item.pool],
+                        ),
+                    ]
                       .filter(Boolean)
                       .join(" · ")}
                   </button>

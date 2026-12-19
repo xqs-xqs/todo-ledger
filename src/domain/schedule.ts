@@ -302,6 +302,20 @@ export function uncompleteTask(item: Item, ctx: ClockContext): ActionResult {
 }
 
 /**
+ * 池子里直接完成的（没有计划日期）：完成后不在池子里，也不在今天的“已完成”里，只有全局搜索搜得到。
+ * 搜索结果里给它“取消完成”，回到原来的池子（v0.5 合并后补的：原来只有完成后几秒的提示里能撤销，
+ * 圆圈误点了、提示没看到，这一条就像是没了）。日程里完成的不在这里：今天完成的在今天的“已完成”里；
+ * 以前完成的取消完成会变成过期任务、马上进补做，不在搜索里给。
+ */
+export function isPoolCompletion(
+  item: Pick<Item, "state" | "planned_date" | "recurring">,
+): boolean {
+  return (
+    item.state === "done" && item.planned_date === "" && item.recurring === ""
+  );
+}
+
+/**
  * 放弃：关闭，不再出现。要交代原因。计划日期留着，记录里写上原来排在哪天；
  * 池子里的条目没有计划日期，记录里写上离开了哪个池子。
  * 周期事项的那一期：放弃就是跳过这一期，周期事项同样推到下一期。

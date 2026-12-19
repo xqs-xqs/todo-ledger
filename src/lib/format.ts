@@ -127,12 +127,17 @@ export function formatDeadline(
 }
 
 /**
- * 池子卡片上的一行：“入池 10/1 · 已放 39 天 · 续期 2 次 · 曾放回 1 次 · 已过期”。
- * 已放、续期、放回是 0 时不显示，没过期时不写“已过期”。
+ * 池子卡片上的一行：“入池 10/1 · 已放 39 天 · 续期 2 次 · 曾放回 1 次 · 放太久（超过 14 天）”。
+ * 已放、续期、放回是 0 时不显示，没过期时不写最后一段。
  */
 export function formatPoolMeta(
   item: Pick<Item, "renew_count" | "return_count">,
-  aging: { pooledDate: DateString; days: number; expired: boolean },
+  aging: {
+    pooledDate: DateString;
+    days: number;
+    /** 过期了的写这个池子的过期天数，没过期是 null */
+    expiredAfter: number | null;
+  },
   today: DateString,
 ): string {
   const { meta } = copy.pools;
@@ -141,7 +146,7 @@ export function formatPoolMeta(
     aging.days > 0 && meta.days(aging.days),
     item.renew_count > 0 && meta.renewed(item.renew_count),
     item.return_count > 0 && copy.task.returnedCount(item.return_count),
-    aging.expired && meta.expired,
+    aging.expiredAfter !== null && meta.expired(aging.expiredAfter),
   ]
     .filter(Boolean)
     .join(copy.task.separator);
