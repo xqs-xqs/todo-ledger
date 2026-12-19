@@ -408,7 +408,11 @@ export const copy = {
       pooled: (date: string) => `入池 ${date}`,
       days: (days: number) => `已放 ${days} 天`,
       renewed: (count: number) => `续期 ${count} 次`,
-      expired: "已过期",
+      /**
+       * 放得超过了这个池子的过期天数（设置里的“各池过期天数”）。原来写“已过期”，
+       * 和截止日期的“已过截止”像是一回事，看的人以为设过截止日期；写出天数才知道是按什么算的
+       */
+      expired: (days: number) => `放太久（超过 ${days} 天）`,
     },
     /** 页面顶部和标签上的名额 */
     quota: (name: string, count: number, limit: number) =>

@@ -105,7 +105,7 @@ describe("formatPoolMeta", () => {
     expect(
       formatPoolMeta(
         { renew_count: 2, return_count: 0 },
-        { pooledDate: "2026-10-01", days: 39, expired: false },
+        { pooledDate: "2026-10-01", days: 39, expiredAfter: null },
         TODAY,
       ),
     ).toBe("入池 10/1 · 已放 39 天 · 续期 2 次");
@@ -115,20 +115,20 @@ describe("formatPoolMeta", () => {
     expect(
       formatPoolMeta(
         { renew_count: 0, return_count: 0 },
-        { pooledDate: TODAY, days: 0, expired: false },
+        { pooledDate: TODAY, days: 0, expiredAfter: null },
         TODAY,
       ),
     ).toBe("入池 11/10");
   });
 
-  test("放回过的写上次数，过期的最后写“已过期”", () => {
+  test("放回过的写上次数，过期的最后写放了超过几天（不写“已过期”，免得当成截止日期）", () => {
     expect(
       formatPoolMeta(
         { renew_count: 0, return_count: 1 },
-        { pooledDate: "2026-10-20", days: 21, expired: true },
+        { pooledDate: "2026-10-20", days: 21, expiredAfter: 14 },
         TODAY,
       ),
-    ).toBe("入池 10/20 · 已放 21 天 · 曾放回 1 次 · 已过期");
+    ).toBe("入池 10/20 · 已放 21 天 · 曾放回 1 次 · 放太久（超过 14 天）");
   });
 });
 
