@@ -1,5 +1,6 @@
 import { Search as SearchIcon } from "lucide-react";
 import { useState } from "react";
+import { toast } from "sonner";
 
 import { ItemTitle } from "@/components/item-title";
 import { ProgressBar } from "@/components/progress-bar";
@@ -10,10 +11,12 @@ import {
   DialogDescription,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { copy } from "@/copy";
 import { useItemActions, usePoolItems, useSearch } from "@/data/queries";
 import type { DateString } from "@/domain/dates";
+import { isPoolCompletion, uncompleteTask } from "@/domain/schedule";
 import {
   searchSections,
   searchTerms,
@@ -24,6 +27,7 @@ import { DeleteButton } from "@/features/deletion/DeleteButton";
 import { PoolItemCard } from "@/features/pools/PoolItemCard";
 import { TaskCard } from "@/features/today/TaskCard";
 import { useDebounced } from "@/hooks/useDebounced";
+import { useSubmit } from "@/hooks/useSubmit";
 import { formatLongDate, formatShortDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
@@ -159,6 +163,7 @@ function SearchResults({
                   key={item.id}
                   item={item}
                   today={today}
+                  settings={settings}
                   actions={actions?.get(item.id)}
                 />
               ),
@@ -198,18 +203,29 @@ function sectionHeading(section: SearchSection<Item>): string {
 }
 
 /**
- * 已处理的一条：只看，写着在哪个池子、怎么处理的；有链接的标题照样能点开。
+ * 已处理的一条：写着在哪个池子、怎么处理的；有链接的标题照样能点开。
  * 误放弃的（只有新建、放弃两条记录）右下角有“删除”（v0.3 M53），点两次确认。
+ * 池子里直接完成的右下角有“取消完成”，回到原来的池子（isPoolCompletion）：它不在任何列表里，
+ * 原来只有完成后几秒的提示里能撤销。
  */
 function ClosedResult({
   item,
   today,
+  settings,
   actions,
 }: {
   item: Item;
   today: DateString;
+  settings: Settings;
   actions: readonly EventAction[] | undefined;
 }) {
+  const { run, busy } = useSubmit();
+  async function uncomplete() {
+    const result = uncompleteTask(item, { now: new Date(), settings });
+    if (await run(result, { retry: () => void uncomplete() })) {
+      toast.success(copy.search.uncompleted(copy.pools.names[item.pool]));
+    }
+  }
   return (
     <li className="bg-card text-card-foreground space-y-0.5 rounded-xl border p-3">
       <ItemTitle
@@ -231,12 +247,24 @@ function ClosedResult({
             copy.task.separator,
           )}
         </p>
+        {isPoolCompletion(item) && (
+          <Button
+            variant="ghost"
+            size="sm"
+            // 不把这一行撑高：和卡片上的图标按钮一样往上下各借一点
+            className="text-muted-foreground -my-1.5 ml-auto h-7"
+            disabled={busy}
+            onClick={() => void uncomplete()}
+          >
+            {copy.search.uncomplete}
+          </Button>
+        )}
         <DeleteButton
           item={item}
           actions={actions}
           size="sm"
           // 不把这一行撑高：和卡片上的图标按钮一样往上下各借一点
-          className="-my-1.5 ml-auto h-7"
+          className={cn("-my-1.5 h-7", !isPoolCompletion(item) && "ml-auto")}
         />
       </div>
     </li>

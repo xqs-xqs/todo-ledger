@@ -535,6 +535,9 @@ export const copy = {
       `一共 ${total} 条，只列出最近改过的 ${shown} 条。多写几个字缩小范围。`,
     /** 已处理的那一组 */
     closed: "已处理",
+    /** 池子里直接完成的，在搜索里能取消完成，回到原来的池子 */
+    uncomplete: "取消完成",
+    uncompleted: (pool: string) => `已回到${pool}`,
     states: {
       /** 在后台手动改成已完成的可能没有完成日期，只写“已完成” */
       done: (date: string) => (date ? `已完成 ${date}` : "已完成"),
